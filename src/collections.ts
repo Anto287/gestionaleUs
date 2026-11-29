@@ -28,6 +28,8 @@ export const COLLECTIONS = [
   'divise',
   'tornei',
   'conti',
+  'serviziIncasso',
+  'partecipantiIncasso',
   'speseCondivise',
   'avversari',
   'loghi',

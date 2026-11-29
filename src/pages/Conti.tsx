@@ -632,6 +632,7 @@ export function Conti() {
         onTitleClick={tapTitolo}
         azioni={
           <Space wrap>
+            <Button onClick={() => navigate('/incassi')}>Incassi per servizio</Button>
             {importSbloccato && bottoneImporta}
             {items.length > 0 && (
               <Button

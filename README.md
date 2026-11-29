@@ -241,3 +241,26 @@ Per attivare il controllo server, aggiornare e ripubblicare il deployment
 Google Apps Script esistente con `docs/apps-script.gs`, conservando ID e SECRET,
 oppure aggiornare il blocco aggiuntivo con `docs/apps-script-aggiunta.gs`.
 Pubblicare anche la nuova build frontend.
+
+## Incassi per servizio e backup Conti
+
+Da **Conti → Incassi per servizio** si crea un servizio e si aggiungono persone
+dalla rosa o esterni. Il dovuto, gli importi pagati in contanti e con bonifico e
+le consegne fanno parte del servizio. I movimenti di cassa si registrano a mano
+nei Conti. I servizi sono condivisi tra le stagioni.
+
+Per rendere disponibili i comandi in **Impostazioni → Backup e reset Conti**,
+aggiorna il deployment esistente con il file completo
+[docs/apps-script.gs](docs/apps-script.gs), conservando gli ID, il SECRET e
+le proprietà del progetto. Pubblica una nuova versione del deployment e
+autorizza l'accesso di Apps Script ai trigger se richiesto da Google.
+Con una sessione Management attiva, premi **Attiva backup automatici**.
+Le due copie automatiche vengono aggiornate ogni giorno tra le 3 e le 4 e la
+domenica tra le 4 e le 5 (ora italiana). **Esegui backup ora** aggiorna la terza
+copia. Gli snapshot del bilancio globale sono nella sottocartella **Backup Conti**
+su Drive. Includono i riferimenti agli allegati già presenti su Drive.
+
+**Ripristina Conti** sostituisce il bilancio con la copia scelta. **Reset Conti**
+conserva i movimenti aperti e registra il saldo iniziale confermato dall'admin.
+Il saldo proposto è quello attuale. Per poter recuperare i movimenti saldati
+dopo un reset, salva una copia manuale prima di procedere.

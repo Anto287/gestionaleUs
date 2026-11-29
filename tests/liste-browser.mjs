@@ -55,7 +55,7 @@ try {
     await page.getByRole('heading', { name: 'Classifica', exact: true }).waitFor()
     await page.getByRole('button', { name: 'Salva fonte per 2026/27', exact: true }).waitFor()
     const boxes = page.locator('.impostazioni-grid > .ant-card')
-    assert.equal(await boxes.count(), 5)
+    assert.equal(await boxes.count(), 6)
     assert.equal(await page.getByRole('tablist').count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
     const torneiBox = await boxes.nth(0).boundingBox()
