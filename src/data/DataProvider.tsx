@@ -29,6 +29,8 @@ type Store = Record<string, Array<{ id: string }>>
 interface DataValue {
   documentiInCaricamento: boolean
   confermaCompleanno: (id: string) => Promise<void>
+  attendiConti: () => Promise<void>
+  applicaContiConfermati: (items: { id: string }[]) => void
 
   getItems: <T>(collection: string, vistaRosa?: VistaRosa) => T[]
   add: <T>(collection: string, item: Omit<T, 'id'>) => string
@@ -66,7 +68,7 @@ export function useDataSyncVersion(): number {
 // raccolte NON divise per stagione: la cassa è continua nel tempo, e così
 // anche i conti in sospeso con le altre società e le schede degli avversari
 // (si ritrovano l'anno dopo)
-const COLLEZIONI_GLOBALI = new Set(['conti', 'speseCondivise', 'avversari', 'loghi', 'manutenzioniPeriodiche', CONFERME_COMPLEANNI])
+const COLLEZIONI_GLOBALI = new Set(['conti', 'serviziIncasso', 'partecipantiIncasso', 'speseCondivise', 'avversari', 'loghi', 'manutenzioniPeriodiche', CONFERME_COMPLEANNI])
 const SEASON_GLOBALE = 'globale'
 // Il catalogo dei file Drive non è una tabella gestionale.
 const TABELLE = COLLECTIONS.filter((c) => c !== 'documenti')
@@ -479,10 +481,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     )
   }, [cambia, segnaModifica])
 
+  const attendiConti = useCallback(async () => {
+    await store.attendiScritture()
+    if ([...scritture.current.values()].some((v) => v.c === 'conti')) {
+      throw new Error('Ci sono modifiche ai Conti in attesa. Completa il salvataggio e riprova.')
+    }
+  }, [])
+
+  const applicaContiConfermati = useCallback((items: { id: string }[]) => {
+    segnaModifica('conti')
+    if ([...scritture.current.values()].some((v) => v.c === 'conti')) return
+    cambia('conti', () => items)
+  }, [cambia, segnaModifica])
+
   const valore = useMemo<DataValue>(
     () => ({
       documentiInCaricamento,
       confermaCompleanno,
+      attendiConti,
+      applicaContiConfermati,
       getItems,
       add,
       update,
@@ -496,6 +513,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [
       documentiInCaricamento,
       confermaCompleanno,
+      attendiConti,
+      applicaContiConfermati,
       getItems,
       add,
       update,

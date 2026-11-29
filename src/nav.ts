@@ -46,6 +46,7 @@ export const navItems: NavItem[] = [
   { to: '/magazzino', label: 'Magazzino', icon: InboxOutlined, descrizione: 'Scorte del bar.' },
   { to: '/manutenzioni-periodiche', label: 'Manutenzioni periodiche', icon: ToolOutlined, descrizione: 'Interventi ricorrenti e prossime scadenze.' },
   { to: '/conti', label: 'Conti', icon: WalletOutlined, descrizione: 'Entrate, uscite e insoluti.' },
+  { to: '/incassi', label: 'Incassi per servizio', icon: WalletOutlined, descrizione: 'Pagamenti e consegne per attività e ordini.' },
   { to: '/spese', label: 'Spese condivise', icon: SwapOutlined, descrizione: 'Conti in comune con altre società.' },
   { to: '/liste', label: 'Liste', icon: UnorderedListOutlined, descrizione: 'Liste e campi personalizzati per ogni attività.' },
   { to: '/documenti', label: 'Documenti', icon: FolderOpenOutlined, descrizione: 'Archivio della società.' },

@@ -1,3 +1,4 @@
+import { GestioneConti } from './impostazioni/GestioneConti'
 import { useState } from 'react'
 import {
   Button,
@@ -202,6 +203,7 @@ export function Impostazioni() {
           <>
             <ImpostazionePromemoriaTessere />
             <StagioniManager />
+            <GestioneConti />
             <Card title={<h2><BarChartOutlined aria-hidden="true" /> Classifica</h2>}>
               <ConfigClassifica />
             </Card>

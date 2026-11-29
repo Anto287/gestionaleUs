@@ -74,6 +74,7 @@ const Magazzino = lazy(() =>
 const Conti = lazy(() =>
   import('./pages/Conti').then((m) => ({ default: m.Conti })),
 )
+const IncassiServizi = lazy(() => import('./pages/IncassiServizi').then((m) => ({ default: m.IncassiServizi })))
 const Spese = lazy(() =>
   import('./pages/Spese').then((m) => ({ default: m.Spese })),
 )
@@ -116,6 +117,8 @@ function App() {
             <Route path="/manutenzioni-periodiche" element={<ManutenzioniPeriodiche />} />
             <Route path="/magazzino" element={<Magazzino />} />
             <Route path="/conti" element={<Conti />} />
+            <Route path="/incassi" element={<IncassiServizi />} />
+            <Route path="/incassi/:servizioId" element={<IncassiServizi />} />
             <Route path="/spese" element={<Spese />} />
             <Route path="/liste" element={<Liste />} />
             <Route path="/liste/:id" element={<Liste />} />

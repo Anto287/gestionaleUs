@@ -519,6 +519,17 @@ function presentazione_(collection, records) {
           return [r.nome || '', r.categoria || '', r.quantita != null ? r.quantita : '', r.scadenza || ''];
         }),
       };
+    case 'serviziIncasso':
+      return { headers: ['Servizio'], rows: records.map(function (r) { return [testoIncassi_(r.nome)]; }) };
+    case 'partecipantiIncasso':
+      return {
+        headers: ['ID servizio', 'Persona', 'Origine', 'Dovuto €', 'Contanti €', 'Bonifico €', 'Consegna', 'Da consegnare'],
+        rows: records.map(function (r) {
+          return [testoIncassi_(r.servizioId), testoIncassi_(r.nome), r.giocatoreId ? 'Rosa' : 'Esterno',
+            Number(r.previsto) || 0, Number(r.contanti) || 0, Number(r.bonifico) || 0,
+            r.consegna === 'completa' ? 'Completa' : 'In attesa', testoIncassi_(r.daConsegnare)];
+        }),
+      };
     case 'speseCondivise':
       return {
         headers: [
@@ -1413,6 +1424,11 @@ function mgmtMutation_(p) {
     return json(response);
   });
 }
+function testoIncassi_(value) {
+  var text = String(value || '');
+  return /^\s*=/.test(text) ? "'" + text : text;
+}
+
 function route(p) {
   try {
     p = p || {};
@@ -1421,6 +1437,9 @@ function route(p) {
     // nemmeno conoscendo l'id del suo file.
     var managementFile = mgmtProps_().getProperty('MANAGEMENT_FILE_ID');
     if (managementFile && String(p.id || '') === managementFile || /^(management|attivita|dispositivi|__)/i.test(String(p.collection || ''))) throw new Error('Operazione riservata');
+    if (p.id && ['giornaliero', 'settimanale', 'manuale'].some(function (tipo) {
+      return mgmtProps_().getProperty('CONTI_BACKUP_' + tipo) === String(p.id);
+    })) throw new Error('Operazione riservata');
     if (p.action === 'setSeasons' && !mgmtSession_(p)) return json({ ok: false, code: 'ADMIN_AUTH', error: 'Solo gli amministratori possono gestire le stagioni.' });
     if (p.action === 'managementLogin') { mgmtTouch_(p); return mgmtLogin_(p); }
     if (String(p.action || '').indexOf('management') === 0) {
@@ -1432,6 +1451,7 @@ function route(p) {
           return json({ ok: true });
         });
       }
+      if (String(p.action).indexOf('managementConti') === 0) return json(gestisciConti_(p));
       if (p.action === 'managementSession') return json({ ok: true, persistent: true });
       if (p.action === 'managementDevices') return json({ ok: true, devices: mgmtDevices_() });
       if (p.action === 'managementActivities') return json(mgmtActivities_(p.filters));
@@ -1590,6 +1610,135 @@ function uispPdf_(season) {
   var meta = uispLatest_(season), response = uispText_(meta.pdfUrl), bytes = response.getBlob().getBytes();
   if (bytes.length > 10000000 || bytes.length < 5 || bytes.slice(0, 5).map(function (b) { return String.fromCharCode((b + 256) % 256); }).join('') !== '%PDF-') throw new Error('Comunicato UISP PDF non valido o troppo grande');
   return json({ ok: true, dataBase64: Utilities.base64Encode(bytes), pdfUrl: meta.pdfUrl });
+}
+
+// ===== Backup e chiusura dei Conti (bilancio globale) =====
+
+var COPIE_CONTI = { giornaliero: 'Backup Conti giornaliero.json', settimanale: 'Backup Conti settimanale.json', manuale: 'Backup Conti manuale.json' };
+var TRIGGER_CONTI = ['backupContiGiornaliero_', 'backupContiSettimanale_'];
+
+function fileBackupConti_(tipo) {
+  var id = mgmtProps_().getProperty('CONTI_BACKUP_' + tipo);
+  if (!id) return null;
+  var file = DriveApp.getFileById(id);
+  return file.isTrashed() ? null : file;
+}
+
+function salvaBackupConti_(tipo) {
+  var items = listDalFoglio_('conti', 'globale');
+  var copia = { versione: 1, data: new Date().toISOString(), items: items };
+  var testo = JSON.stringify(copia);
+  var file = fileBackupConti_(tipo);
+  if (file) file.setContent(testo);
+  else {
+    var cartella = ensureChildFolder_(parentFolder_(), 'Backup Conti');
+    file = cartella.createFile(COPIE_CONTI[tipo], testo, MimeType.PLAIN_TEXT);
+    mgmtProps_().setProperty('CONTI_BACKUP_' + tipo, file.getId());
+  }
+}
+
+function backupContiGiornaliero_() {
+  withLock_(function () { salvaBackupConti_('giornaliero'); });
+}
+
+function backupContiSettimanale_() {
+  withLock_(function () { salvaBackupConti_('settimanale'); });
+}
+
+function statoBackupConti_() {
+  var triggers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  var copie = {};
+  Object.keys(COPIE_CONTI).forEach(function (tipo) {
+    var file = fileBackupConti_(tipo);
+    if (file) copie[tipo] = { data: file.getLastUpdated().toISOString() };
+  });
+  return { ok: true, automatici: TRIGGER_CONTI.every(function (nome) { return triggers.indexOf(nome) !== -1; }), copie: copie };
+}
+
+function attivaBackupConti_() {
+  var esistenti = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  if (esistenti.indexOf(TRIGGER_CONTI[0]) === -1) {
+    ScriptApp.newTrigger(TRIGGER_CONTI[0]).timeBased().inTimezone('Europe/Rome').atHour(3).everyDays(1).create();
+  }
+  if (esistenti.indexOf(TRIGGER_CONTI[1]) === -1) {
+    ScriptApp.newTrigger(TRIGGER_CONTI[1]).timeBased().inTimezone('Europe/Rome').atHour(4).onWeekDay(ScriptApp.WeekDay.SUNDAY).create();
+  }
+}
+
+function saldoContiCentesimi_(items) {
+  return items.reduce(function (totale, m) {
+    return m.saldato ? totale + (m.tipo === 'uscita' ? -1 : 1) * Math.round(Number(m.importo) * 100) : totale;
+  }, 0);
+}
+
+function leggiBackupConti_(tipo, dataAttesa) {
+  if (!Object.prototype.hasOwnProperty.call(COPIE_CONTI, tipo)) throw new Error('Seleziona una copia valida.');
+  var file = fileBackupConti_(tipo);
+  if (!file) throw new Error('Copia non disponibile.');
+  if (file.getLastUpdated().toISOString() !== dataAttesa) throw new Error('La copia è cambiata. Aggiorna l’elenco e riprova.');
+  var copia = JSON.parse(file.getBlob().getDataAsString('UTF-8'));
+  if (copia.versione !== 1 || !Array.isArray(copia.items) || copia.items.some(function (m) {
+    return !m || typeof m.id !== 'string' || !m.id || typeof m.data !== 'string' ||
+      (m.tipo !== 'entrata' && m.tipo !== 'uscita') || typeof m.saldato !== 'boolean' ||
+      !Number.isFinite(m.importo) || m.importo < 0;
+  })) throw new Error('Copia dei Conti non valida.');
+  return copia.items;
+}
+
+function gestisciConti_(p) {
+  return withLock_(function () {
+    if (!mgmtSession_(p)) throw new Error('Accesso amministratore richiesto.');
+    switch (p.action) {
+      case 'managementContiStatoBackup':
+        return statoBackupConti_();
+      case 'managementContiAttivaBackup':
+        attivaBackupConti_();
+        return statoBackupConti_();
+      case 'managementContiBackupManuale':
+        salvaBackupConti_('manuale');
+        return statoBackupConti_();
+      case 'managementContiAnteprima':
+      case 'managementContiRipristina':
+      case 'managementContiReset':
+        break;
+      default:
+        throw new Error('Azione Conti sconosciuta.');
+    }
+
+    var correnti = listDalFoglio_('conti', 'globale');
+    var revisione = mgmtDigest_(JSON.stringify(correnti));
+    var aperti = correnti.filter(function (m) { return !m.saldato; });
+    if (p.action === 'managementContiAnteprima') {
+      return { ok: true, revisione: revisione, saldo: saldoContiCentesimi_(correnti) / 100, aperti: aperti.length, totale: correnti.length };
+    }
+    if (p.revisione !== revisione) throw new Error('I Conti sono cambiati. Riapri la conferma e riprova.');
+
+    var items;
+    if (p.action === 'managementContiRipristina') {
+      items = leggiBackupConti_(p.tipo, p.dataBackup);
+    } else {
+      if (typeof p.saldo !== 'number' || !Number.isSafeInteger(Math.round(p.saldo * 100))) throw new Error('Saldo iniziale non valido.');
+      var saldo = Math.round(p.saldo * 100);
+      items = aperti.concat([{
+        id: Utilities.getUuid(),
+        data: Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd'),
+        descrizione: 'Saldo iniziale dopo il reset',
+        categoria: 'Saldo iniziale',
+        tipo: saldo < 0 ? 'uscita' : 'entrata',
+        importo: Math.abs(saldo) / 100,
+        saldato: true
+      }]);
+    }
+    try {
+      rebuildSheet_('conti', 'globale', items);
+      SpreadsheetApp.flush();
+    } catch (err) {
+      rebuildSheet_('conti', 'globale', correnti);
+      SpreadsheetApp.flush();
+      throw err;
+    }
+    return { ok: true, items: items };
+  });
 }
 
 // AVVIO VELOCE: incollare una volta in fondo allo script esistente.
