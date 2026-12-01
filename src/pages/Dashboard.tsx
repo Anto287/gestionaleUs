@@ -1,6 +1,6 @@
 import { createElement, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, Card, Checkbox, Col, Form, Input, Modal, Popconfirm, Row, Switch, Tag, Typography } from 'antd'
+import { Button, Card, Checkbox, Col, Collapse, Form, Input, List, Modal, Popconfirm, Row, Switch, Tag, Typography } from 'antd'
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
@@ -32,6 +32,7 @@ import { sottoScorta } from '../lib/scorta'
 import { statoCertificato } from '../lib/certificato'
 import { statoQuota } from '../lib/quota'
 import { isGiocatore } from '../lib/categoria'
+import { usePromemoriaIncassi } from '../components/PromemoriaIncassi'
 import { PulsanteInstallaApp } from '../components/PulsanteInstallaApp'
 import { StatCard } from '../components/StatCard'
 import { DataPicker, propsCampoData } from '../components/DataPicker'
@@ -78,8 +79,10 @@ export function Dashboard() {
   const partite = useCollection<Partita>('partite')
   const appuntamenti = useCollection<Appuntamento>('appuntamenti')
   const promemoria = useCollection<Promemoria>('promemoria')
+  const saldiPerServizio = usePromemoriaIncassi()
   const eliminaConUndo = useEliminaUndo()
   const [dettaglio, setDettaglio] = useState<VistaDettaglio | null>(null)
+  const [sezioniDaFare, setSezioniDaFare] = useState<string[]>([])
   const [modalePromemoria, setModalePromemoria] = useState(false)
   const [formP] = Form.useForm()
 
@@ -105,6 +108,7 @@ export function Dashboard() {
       assegnatoA: v.assegnatoA?.trim() || undefined,
       creato: oggiIso(),
     })
+    setSezioniDaFare((sezioni) => sezioni.includes('manuali') ? sezioni : [...sezioni, 'manuali'])
     setModalePromemoria(false)
   }
 
@@ -363,7 +367,7 @@ export function Dashboard() {
       <Card
         title="Da fare"
         style={{ marginBottom: 20, marginTop: 16 }}
-        styles={{ body: { padding: daFare.length || promemoriaOrdinati.length ? '4px 0' : 20 } }}
+        styles={{ body: { padding: '4px 0' } }}
         extra={
           <Button
             type="primary"
@@ -377,71 +381,85 @@ export function Dashboard() {
           </Button>
         }
       >
-        {daFare.length === 0 && promemoriaOrdinati.length === 0 ? (
-          <Text type="secondary">
+        {daFare.length === 0 && promemoriaOrdinati.length === 0 && saldiPerServizio.length === 0 ? (
+          <Text type="secondary" className="dafare-riga">
             <CheckCircleOutlined style={{ color: 'var(--verde)', marginRight: 8 }} />
             Tutto in ordine: certificati, documenti, quote, tessere e borsa medica sono a posto.
           </Text>
         ) : (
-          <>
-            {promemoriaOrdinati.map((p) => {
-              const scaduto = !p.fatto && p.entro && p.entro < oggi
-              return (
-                <div key={p.id} className="dafare-riga">
-                  <Checkbox
-                    checked={!!p.fatto}
-                    onChange={(e) => promemoria.update(p.id, { fatto: e.target.checked || undefined })}
-                  />
-                  <span
-                    className="dafare-testo"
-                    style={p.fatto ? { textDecoration: 'line-through', color: 'var(--testo-2, #75695a)' } : undefined}
-                  >
-                    {p.testo}
-                    {p.urgente && !p.fatto && (
-                      <Tag color="red" style={{ marginLeft: 8 }}>
-                        Urgente
-                      </Tag>
-                    )}
-                    {(p.entro || p.assegnatoA) && (
-                      <span className="dafare-dettaglio">
-                        {p.entro && (
-                          <span style={scaduto ? { color: 'var(--rosso-testo)', fontWeight: 600 } : undefined}>
-                            entro {formatData(p.entro, true)}
-                          </span>
-                        )}
-                        {p.entro && p.assegnatoA && ' · '}
-                        {p.assegnatoA && `se ne occupa ${p.assegnatoA}`}
+          <Collapse ghost activeKey={sezioniDaFare} onChange={setSezioniDaFare} items={[
+              ...saldiPerServizio,
+              ...(promemoriaOrdinati.length ? [{
+                key: 'manuali',
+                label: `Promemoria · ${promemoriaOrdinati.filter((p) => !p.fatto).length} aperti`,
+                children: <List rowKey="id" dataSource={promemoriaOrdinati}
+                  pagination={promemoriaOrdinati.length > 5 ? { pageSize: 5, size: 'small', simple: true } : false}
+                  renderItem={(p) => {
+                    const scaduto = !p.fatto && p.entro && p.entro < oggi
+                    return (
+                      <div key={p.id} className="dafare-riga">
+                        <Checkbox
+                          aria-label={`Completato: ${p.testo}`}
+                          checked={!!p.fatto}
+                          onChange={(e) => promemoria.update(p.id, { fatto: e.target.checked || undefined })}
+                        />
+                        <span
+                          className="dafare-testo"
+                          style={p.fatto ? { textDecoration: 'line-through', color: 'var(--testo-2, #75695a)' } : undefined}
+                        >
+                          {p.testo}
+                          {p.urgente && !p.fatto && (
+                            <Tag color="red" style={{ marginLeft: 8 }}>
+                              Urgente
+                            </Tag>
+                          )}
+                          {(p.entro || p.assegnatoA) && (
+                            <span className="dafare-dettaglio">
+                              {p.entro && (
+                                <span style={scaduto ? { color: 'var(--rosso-testo)', fontWeight: 600 } : undefined}>
+                                  entro {formatData(p.entro, true)}
+                                </span>
+                              )}
+                              {p.entro && p.assegnatoA && ' · '}
+                              {p.assegnatoA && `se ne occupa ${p.assegnatoA}`}
+                            </span>
+                          )}
+                        </span>
+                        <Popconfirm
+                          title="Eliminare il promemoria?"
+                          okText="Elimina"
+                          cancelText="Annulla"
+                          okButtonProps={{ danger: true }}
+                          onConfirm={() => eliminaConUndo(promemoria, p, 'Promemoria eliminato.')}
+                        >
+                          <Button type="text" danger size="small" aria-label="Elimina promemoria" icon={<DeleteOutlined />} />
+                        </Popconfirm>
+                      </div>
+                    )
+                  }} />,
+              }] : []),
+              ...(daFare.length ? [{
+                key: 'automatici',
+                label: `Altre scadenze e attività · ${daFare.length}`,
+                children: <List rowKey="key" dataSource={daFare}
+                  pagination={daFare.length > 5 ? { pageSize: 5, size: 'small', simple: true } : false}
+                  renderItem={(v) => (
+                    <Link key={v.key} to={v.to} className="dafare-riga">
+                      <span className="dafare-icona" style={{ color: TONI[v.tono].colore }}>
+                        {v.icona}
                       </span>
-                    )}
-                  </span>
-                  <Popconfirm
-                    title="Eliminare il promemoria?"
-                    okText="Elimina"
-                    cancelText="Annulla"
-                    okButtonProps={{ danger: true }}
-                    onConfirm={() => eliminaConUndo(promemoria, p, 'Promemoria eliminato.')}
-                  >
-                    <Button type="text" danger size="small" icon={<DeleteOutlined />} />
-                  </Popconfirm>
-                </div>
-              )
-            })}
-            {daFare.map((v) => (
-              <Link key={v.key} to={v.to} className="dafare-riga">
-                <span className="dafare-icona" style={{ color: TONI[v.tono].colore }}>
-                  {v.icona}
-                </span>
-                <span className="dafare-testo">
-                  {v.testo}
-                  {v.dettaglio && <span className="dafare-dettaglio">{v.dettaglio}</span>}
-                </span>
-                <Tag color={TONI[v.tono].tag} style={{ marginInlineEnd: 0 }}>
-                  {v.n}
-                </Tag>
-                <RightOutlined style={{ color: 'var(--testo-2)', fontSize: 12 }} />
-              </Link>
-            ))}
-          </>
+                      <span className="dafare-testo">
+                        {v.testo}
+                        {v.dettaglio && <span className="dafare-dettaglio" title={v.dettaglio}>{v.dettaglio}</span>}
+                      </span>
+                      <Tag color={TONI[v.tono].tag} style={{ marginInlineEnd: 0 }}>
+                        {v.n}
+                      </Tag>
+                      <RightOutlined style={{ color: 'var(--testo-2)', fontSize: 12 }} />
+                    </Link>
+                  )} />,
+              }] : []),
+          ]} />
         )}
       </Card>
 

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Button, Descriptions, Empty, Grid, Input, List, Popconfirm, Result, Space, Table, Typography } from 'antd'
+import { Button, Descriptions, Empty, Grid, Input, List, Popconfirm, Result, Space, Table, Tabs, Typography } from 'antd'
 import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
 import { PageHeader } from '../components/PageHeader'
 import { useCollection } from '../hooks/useCollection'
 import { useSeason } from '../season/SeasonContext'
+import { DatiSocieta } from './liste/DatiSocieta'
 import { EditorLista } from './liste/EditorLista'
 import { EditorVoce } from './liste/EditorVoce'
 import { filtraRighe, valoreTesto } from './liste/model'
@@ -22,6 +23,7 @@ function ListePronte({ id }: { id?: string }) {
   const { attiva } = useSeason()
   const navigate = useNavigate()
   const screens = Grid.useBreakpoint()
+  const [scheda, setScheda] = useState('liste')
   const [editor, setEditor] = useState(false)
   const [voce, setVoce] = useState<RigaLista | 'nuova' | null>(null)
   const [ricerca, setRicerca] = useState('')
@@ -49,12 +51,17 @@ function ListePronte({ id }: { id?: string }) {
   if (!lista) {
     const filtrate = liste.items.filter((l) => `${l.nome} ${l.descrizione}`.toLocaleLowerCase('it').includes(ricerca.trim().toLocaleLowerCase('it')))
     return <>
-      <PageHeader titolo="Liste" sottotitolo={`Liste personalizzate · Stagione ${attiva}`} azioni={<Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor(true)}>Nuova lista</Button>} />
-      <Input.Search aria-label="Cerca liste" placeholder="Cerca liste" allowClear value={ricerca} onChange={(e) => setRicerca(e.target.value)} style={{ maxWidth: 480, marginBottom: 16 }} />
-      {!liste.items.length ? <Empty description={<><Typography.Paragraph>Crea una lista e scegli quali informazioni raccogliere.</Typography.Paragraph><Typography.Text type="secondary">Ogni lista ha i propri campi e le proprie voci, modificabili in qualsiasi momento.</Typography.Text></>} /> : <List dataSource={filtrate} locale={{ emptyText: 'Nessuna lista trovata' }} renderItem={(l) => <List.Item className="liste-indice-riga">
-        <div className="liste-indice-testo"><Link to={`/liste/${l.id}`}><Typography.Text strong>{l.nome}</Typography.Text></Link>{l.descrizione && <Typography.Paragraph className="liste-descrizione" type="secondary">{l.descrizione}</Typography.Paragraph>}<Typography.Text type="secondary">{l.campi.length} campi · {voci.items.filter((r) => r.listaId === l.id).length} voci</Typography.Text></div>
-        <Space wrap><Link to={`/liste/${l.id}`}><Button>Apri lista</Button></Link>{eliminaButton(l)}</Space>
-      </List.Item>} />}
+      <PageHeader titolo="Liste" sottotitolo={scheda === 'liste' ? `Liste personalizzate · Stagione ${attiva}` : undefined} azioni={scheda === 'liste' && <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditor(true)}>Nuova lista</Button>} />
+      <Tabs activeKey={scheda} onChange={setScheda} destroyOnHidden items={[
+        { key: 'liste', label: 'Liste personalizzate', children: <>
+          <Input.Search aria-label="Cerca liste" placeholder="Cerca liste" allowClear value={ricerca} onChange={(e) => setRicerca(e.target.value)} style={{ maxWidth: 480, marginBottom: 16 }} />
+          {!liste.items.length ? <Empty description={<><Typography.Paragraph>Crea una lista e scegli quali informazioni raccogliere.</Typography.Paragraph><Typography.Text type="secondary">Ogni lista ha i propri campi e le proprie voci, modificabili in qualsiasi momento.</Typography.Text></>} /> : <List dataSource={filtrate} locale={{ emptyText: 'Nessuna lista trovata' }} renderItem={(l) => <List.Item className="liste-indice-riga">
+            <div className="liste-indice-testo"><Link to={`/liste/${l.id}`}><Typography.Text strong>{l.nome}</Typography.Text></Link>{l.descrizione && <Typography.Paragraph className="liste-descrizione" type="secondary">{l.descrizione}</Typography.Paragraph>}<Typography.Text type="secondary">{l.campi.length} campi · {voci.items.filter((r) => r.listaId === l.id).length} voci</Typography.Text></div>
+            <Space wrap><Link to={`/liste/${l.id}`}><Button>Apri lista</Button></Link>{eliminaButton(l)}</Space>
+          </List.Item>} />}
+        </> },
+        { key: 'societa', label: 'Dati società', children: <DatiSocieta /> },
+      ]} />
     </>
   }
   return <>

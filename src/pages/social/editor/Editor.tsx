@@ -1,3 +1,5 @@
+import { registraAzioneLocale } from '../../../management/azioniLocali'
+import { useSeason } from '../../../season/SeasonContext'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line, Text as KText, Image as KImage, Circle, Transformer } from 'react-konva'
 import type Konva from 'konva'
@@ -182,6 +184,7 @@ export function Editor({
   nomeFile: string
   onSalvaDrive?: (dataUrl: string) => Promise<void> | void
 }) {
+  const { attiva } = useSeason()
   const { message } = App.useApp()
   const editorRef = useRef<HTMLDivElement>(null)
   const [larghezzaEditor, setLarghezzaEditor] = useState(0)
@@ -643,6 +646,7 @@ export function Editor({
     document.body.appendChild(a)
     a.click()
     a.remove()
+    registraAzioneLocale('graficaPng', attiva)
     setSelId(null)
   }
 
@@ -665,6 +669,7 @@ export function Editor({
           el.testo.split('\n').length * el.fontSize * (el.interlinea ?? 1),
         nomeFile: nomeFile.replace(/\.png$/i, '') + '.pptx',
       })
+      registraAzioneLocale('graficaCanva', attiva)
       message.success('File pronto: su Canva trascinalo nella home (o Crea un design → Importa file)')
     } catch (err) {
       console.error(err)

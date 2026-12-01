@@ -1,3 +1,4 @@
+import { registraAzioneLocale } from '../management/azioniLocali'
 import { useMemo, useState } from 'react'
 import { useFiltro } from '../hooks/useFiltro'
 import { App, Button, Card, Col, Empty, Row, Select, Space, Statistic, Tabs, Tag, Typography } from 'antd'
@@ -215,6 +216,7 @@ export function Statistiche() {
         totaleSedute: allenamenti.length,
         bilancio: { entrate, uscite, saldo: entrate - uscite },
       })
+      registraAzioneLocale('reportStagione', attiva)
     } catch (e) {
       console.error(e)
       message.error('Non sono riuscito a creare il report. Riprova.')

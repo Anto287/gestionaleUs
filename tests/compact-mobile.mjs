@@ -7,7 +7,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5186, str
 await server.listen()
 let browser
 try {
- browser = await chromium.launch({ headless: true })
+ browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, headless: true })
  mkdirSync('/tmp/us-compatta', { recursive: true })
  for (const theme of ['chiaro', 'scuro']) for (const width of [320, 390, 768, 1440]) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'no-preference' })
@@ -18,6 +18,7 @@ try {
   await mockDrive(page, data)
   const noOverflow = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${theme} ${width}: pagina larga`)
   await page.goto('http://127.0.0.1:5186/#/')
+  await page.getByText('Altre scadenze e attività', { exact: false }).click()
   const summary = page.locator('.dafare-riga').filter({ hasText: 'Certificati medici da regolarizzare' })
   await summary.waitFor()
   assert.equal(await summary.locator('.dafare-dettaglio').evaluate((e) => e.clientHeight <= parseFloat(getComputedStyle(e).lineHeight) * 2 + 1), true)

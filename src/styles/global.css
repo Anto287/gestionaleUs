@@ -3233,3 +3233,14 @@ body {
 .rosa-card-dettagli { margin-top: 8px; padding-top: 4px; }
 .rosa-card-dettagli summary { min-height: 32px; padding: 4px 0; }
 .rosa-card-identita:hover { color: var(--inchiostro); }
+
+.dafare-saldo {
+  gap: 12px;
+}
+.dafare-saldo > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dafare-saldo > .ant-typography {
+  flex-shrink: 0;
+}

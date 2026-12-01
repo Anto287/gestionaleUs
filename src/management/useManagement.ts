@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 
 interface ManagementValue {
   sbloccato: boolean
+  apriAccesso: () => void
   logoClick: () => void
   chiudi: () => void
   request: <T>(action: string, body?: Record<string, unknown>) => Promise<T>

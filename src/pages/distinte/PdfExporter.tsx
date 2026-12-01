@@ -1,3 +1,4 @@
+import { registraAzioneLocale } from '../../management/azioniLocali'
 import { Button, App } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import jsPDF from 'jspdf'
@@ -252,6 +253,7 @@ export function PdfExporter({
         .toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
         .replace(/:/g, '-')
       pdf.save(`distinta-riolunato-${data}_${ora}.pdf`)
+      registraAzioneLocale('distintaPdf', stagione)
       message.success('PDF generato con successo')
       onStampato?.()
     } catch (err) {

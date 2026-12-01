@@ -63,6 +63,7 @@ try {
     uploads = 0,
     rejectWrite = false
   const docs = []
+  const eventiLocali = []
   await page.addInitScript(() => {
     localStorage.setItem('usriolunato:__secret', 'test-only')
   })
@@ -71,7 +72,10 @@ try {
     let data = { ok: true }
     if (b.action === 'seasons')
       Object.assign(data, { stagioni: ['2026/27'], attiva: '2026/27' })
-    else if (b.action === 'listAll') {
+    else if (b.action === 'localActivities') {
+      eventiLocali.push(...b.eventi)
+      data.registrati = b.eventi.map((e) => e.id)
+    } else if (b.action === 'listAll') {
       reads++
       data.liste = b.richieste.map((r) => ({
         collection: r.collection,
@@ -183,9 +187,19 @@ try {
   await page.getByRole('button', { name: /Esporta PDF/ }).click()
   await page.getByRole('button', { name: /Genera PDF/ }).click()
   await page.getByRole('link', { name: /Scarica PDF/ }).waitFor()
+  await page.context().setOffline(true)
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: /Scarica PDF/ }).click()
   await (await download).saveAs('/tmp/us-report.pdf')
+  const inCoda = await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('usriolunato:__eventoLocale/')))
+  if (!inCoda || eventiLocali.length) throw Error('Evento esportazione offline non accodato')
+  const sincronizzato = page.waitForResponse((response) => response.request().postDataJSON()?.action === 'localActivities')
+  await page.context().setOffline(false)
+  await sincronizzato
+  await page.waitForFunction(() => !Object.keys(localStorage).some((key) => key.startsWith('usriolunato:__eventoLocale/')))
+  if (eventiLocali.length !== 1 || eventiLocali[0].azione !== 'contiPdf' || eventiLocali[0].stagione !== '2026/27')
+    throw Error('Evento esportazione non registrato correttamente')
+
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: '/tmp/us-pdf-preview.png', fullPage: true })
   await page.getByRole('button', { name: /Close/ }).click()

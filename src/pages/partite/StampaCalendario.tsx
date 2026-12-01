@@ -1,3 +1,4 @@
+import { registraAzioneLocale } from '../../management/azioniLocali'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   App,
@@ -265,6 +266,7 @@ export function StampaCalendario({
     try {
       if (formato === 'pdf') await esportaCalendarioPdf(opzioni)
       else await esportaCalendarioPng(opzioni)
+      registraAzioneLocale(formato === 'pdf' ? 'calendarioPdf' : 'calendarioPng', stagione)
     } catch (e) {
       console.error(e)
       message.error('Non sono riuscito a creare il file. Riprova.')
