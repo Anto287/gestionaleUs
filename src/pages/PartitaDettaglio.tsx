@@ -24,14 +24,14 @@ import { useCollection } from '../hooks/useCollection'
 import { useEliminaUndo } from '../hooks/useEliminaUndo'
 import { DataPicker, propsCampoData } from '../components/DataPicker'
 import { formatData } from '../lib/format'
-import { isGiocatore } from '../lib/categoria'
 import { inAttesaDiRecupero, REGEX_ORA, problemiPartita, sommaEventi } from '../lib/partita'
 import { COLORI } from '../lib/chart'
+import { Cartellini } from './partite/Cartellini'
 import { EventoEditor } from './partite/EventoEditor'
 import { FormazioneCampo } from './partite/FormazioneCampo'
 import { RinvioModale } from './partite/RinvioModale'
 import { schedaDi } from '../lib/avversari'
-import type { Avversario, EventoGol, Giocatore, Partita, Torneo } from '../types'
+import type { Avversario, Distinta, EventoGol, Giocatore, Partita, Torneo } from '../types'
 
 const { Text } = Typography
 
@@ -42,6 +42,7 @@ export function PartitaDettaglio() {
   const { items, update } = partiteColl
   const giocatori = useCollection<Giocatore>('giocatori')
   const tornei = useCollection<Torneo>('tornei')
+  const { items: distinte } = useCollection<Distinta>('distinte')
   const avversari = useCollection<Avversario>('avversari')
   const eliminaConUndo = useEliminaUndo()
   const { message } = AntApp.useApp()
@@ -71,24 +72,6 @@ export function PartitaDettaglio() {
     const g = rosa.find((x) => x.id === gid)
     return g ? `${g.cognome} ${g.nome}` : 'Ex tesserato'
   }
-  // i dirigenti puri non giocano: si propongono solo i giocatori, ma chi è già
-  // segnato (es. riclassificato dirigente in seguito) resta visibile col suo nome.
-  // `esclusi` toglie chi è già nell'altro ruolo (titolare <-> subentrato).
-  // Gli id di tesserati eliminati restano come "Ex tesserato" (non come UUID),
-  // così si possono ancora togliere.
-  const opzioniGiocatori = (selezionati: string[], esclusi: string[] = []) => [
-    ...rosa
-      .filter(
-        (g) =>
-          (isGiocatore(g) || selezionati.includes(g.id)) &&
-          (!esclusi.includes(g.id) || selezionati.includes(g.id)),
-      )
-      .map((g) => ({ value: g.id, label: `${g.cognome} ${g.nome}` })),
-    ...selezionati
-      .filter((sid) => !rosa.some((g) => g.id === sid))
-      .map((sid) => ({ value: sid, label: 'Ex tesserato' })),
-  ]
-
   if (!p) {
     return (
       <Result
@@ -192,22 +175,14 @@ export function PartitaDettaglio() {
       </Button>
 
       <Card style={{ marginBottom: 16 }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="partita-testata">
           <Text type="secondary">
             {rinviata ? 'Data di recupero da definire' : formatData(p.data)}
             {!rinviata && p.ora ? ` · ore ${p.ora}` : ''} · {p.inCasa ? 'In casa' : 'In trasferta'}
             {nomeTorneo ? ` · ${nomeTorneo}` : ''}
             {p.amichevole ? ' · Amichevole' : ''}
           </Text>
-          <Space wrap>
+          <Space wrap className="partita-testata-azioni">
             <Button icon={<AimOutlined />} onClick={apriScheda}>
               Scheda avversario
             </Button>
@@ -229,7 +204,7 @@ export function PartitaDettaglio() {
                 navigate('/partite')
               }}
             >
-              <Button danger icon={<DeleteOutlined />} />
+              <Button danger icon={<DeleteOutlined />} aria-label="Elimina partita" />
             </Popconfirm>
           </Space>
         </div>
@@ -333,33 +308,8 @@ export function PartitaDettaglio() {
                 />
               </Card>
             </Col>
-            <Col xs={24} md={12}>
-              <Card title="Ammoniti (gialli)" size="small">
-                <Select
-                  mode="multiple"
-                  style={{ width: '100%' }}
-                  placeholder="Giocatori ammoniti"
-                  showSearch
-                  optionFilterProp="label"
-                  value={p.ammoniti ?? []}
-                  options={opzioniGiocatori(p.ammoniti ?? [])}
-                  onChange={(ammoniti) => update(p.id, { ammoniti })}
-                />
-              </Card>
-            </Col>
-            <Col xs={24} md={12}>
-              <Card title="Espulsi (rossi)" size="small">
-                <Select
-                  mode="multiple"
-                  style={{ width: '100%' }}
-                  placeholder="Giocatori espulsi"
-                  showSearch
-                  optionFilterProp="label"
-                  value={p.espulsi ?? []}
-                  options={opzioniGiocatori(p.espulsi ?? [])}
-                  onChange={(espulsi) => update(p.id, { espulsi })}
-                />
-              </Card>
+            <Col span={24}>
+              <Cartellini key={p.id} partita={p} rosa={rosa} distinte={distinte} onChange={(patch) => update(p.id, patch)} />
             </Col>
           </>
         ) : !rinviata && (
