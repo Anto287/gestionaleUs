@@ -183,7 +183,7 @@ Le esportazioni locali registrano l’azione, il dispositivo, la data e la stagi
 Se il browser è offline conserva l’evento e ritenta al ritorno della connessione.
 La generazione o apertura del PDF è registrabile dall’app. La stampa fisica dipende dal dispositivo.
 
-La scheda **Liste → Dati società** richiede la sessione Management.
+La scheda **Società → Dati società** richiede la sessione Management.
 I campi sono condivisi fra le stagioni e salvati nel foglio privato del Management.
 La spunta per nascondere un valore controlla la visualizzazione. Gli amministratori
 autorizzati e i proprietari del foglio possono leggerlo. Il registro conserva l’operazione senza nomi o valori dei campi.
