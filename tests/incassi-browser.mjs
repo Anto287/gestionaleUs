@@ -107,7 +107,12 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 
     await page.goto(url + '/liste')
-    await page.getByRole('tab', { name: 'Dati società' }).click()
+    await page.getByRole('heading', { name: 'Liste', exact: true }).waitFor()
+    assert.equal(await page.getByRole('tab', { name: 'Dati società' }).count(), 0)
+    if (width < 992) await page.getByRole('button', { name: 'Apri menu' }).click()
+    await page.getByRole('menuitem', { name: /Dati società/ }).click()
+    await page.getByRole('heading', { name: 'Dati società', exact: true }).waitFor()
+    assert.equal(new URL(page.url()).hash, '#/dati-societa')
     assert.equal(actions.some((r) => r.action === 'managementDatiSocieta'), false)
     await page.getByRole('button', { name: 'Accedi come amministratore' }).click()
     await page.getByLabel('Password amministratore').fill('test-password')

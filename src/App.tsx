@@ -5,6 +5,7 @@ import { SeasonProvider } from './season/SeasonContext'
 import { Gate } from './components/Gate'
 import { Layout } from './components/Layout'
 import { ManagementProvider } from './management/ManagementContext'
+const DatiSocieta = lazy(() => import('./pages/DatiSocieta').then((m) => ({ default: m.DatiSocieta })))
 const Liste = lazy(() => import('./pages/Liste').then((m) => ({ default: m.Liste })))
 const Loghi = lazy(() => import('./pages/Loghi').then((m) => ({ default: m.Loghi })))
 const Classifica = lazy(() => import('./pages/Classifica').then((m) => ({ default: m.Classifica })))
@@ -120,6 +121,7 @@ function App() {
             <Route path="/incassi" element={<IncassiServizi />} />
             <Route path="/incassi/:servizioId" element={<IncassiServizi />} />
             <Route path="/spese" element={<Spese />} />
+            <Route path="/dati-societa" element={<DatiSocieta />} />
             <Route path="/liste" element={<Liste />} />
             <Route path="/liste/:id" element={<Liste />} />
             <Route path="/documenti" element={<Documenti />} />

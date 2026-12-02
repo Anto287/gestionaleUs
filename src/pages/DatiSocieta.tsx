@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Alert, App, Button, Checkbox, Form, Input, List, Modal, Popconfirm, Result, Space, Typography } from 'antd'
 import { EditOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons'
-import { useManagement } from '../../management/useManagement'
+import { useManagement } from '../management/useManagement'
+
+import { PageHeader } from '../components/PageHeader'
+import '../styles/liste.css'
 
 interface DatoSocieta {
   id: string
@@ -14,10 +17,11 @@ type Campi = Omit<DatoSocieta, 'id'>
 
 export function DatiSocieta() {
   const { sbloccato, apriAccesso } = useManagement()
-  if (!sbloccato) return <Result icon={<LockOutlined />} title="Dati società riservati"
-    extra={<Button type="primary" onClick={apriAccesso}>Accedi come amministratore</Button>} />
-
-  return <EditorDatiSocieta />
+  return <>
+    <PageHeader titolo="Dati società" />
+    {sbloccato ? <EditorDatiSocieta /> : <Result icon={<LockOutlined />} title="Accesso riservato"
+      extra={<Button type="primary" onClick={apriAccesso}>Accedi come amministratore</Button>} />}
+  </>
 }
 
 function EditorDatiSocieta() {

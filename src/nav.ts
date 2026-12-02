@@ -19,6 +19,7 @@ import {
   IdcardOutlined,
   SettingOutlined,
   UnorderedListOutlined,
+  LockOutlined,
 } from '@ant-design/icons'
 
 export interface NavItem {
@@ -49,6 +50,7 @@ export const navItems: NavItem[] = [
   { to: '/incassi', label: 'Incassi per servizio', icon: WalletOutlined, descrizione: 'Pagamenti e consegne per attività e ordini.' },
   { to: '/spese', label: 'Spese condivise', icon: SwapOutlined, descrizione: 'Conti in comune con altre società.' },
   { to: '/liste', label: 'Liste', icon: UnorderedListOutlined, descrizione: 'Liste e campi personalizzati per ogni attività.' },
+  { to: '/dati-societa', label: 'Dati società', icon: LockOutlined, descrizione: 'Campi e informazioni riservate della società.' },
   { to: '/documenti', label: 'Documenti', icon: FolderOpenOutlined, descrizione: 'Archivio della società.' },
   { to: '/archivio', label: 'Archivio', icon: IdcardOutlined, descrizione: 'Documenti e foto dei tesserati.' },
   { to: '/impostazioni', label: 'Impostazioni', icon: SettingOutlined, descrizione: 'Stagioni e preferenze.' },
