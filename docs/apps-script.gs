@@ -520,7 +520,7 @@ function presentazione_(collection, records) {
         }),
       };
     case 'serviziIncasso':
-      return { headers: ['Servizio'], rows: records.map(function (r) { return [testoIncassi_(r.nome)]; }) };
+      return { headers: ['Servizio', 'Tipo'], rows: records.map(function (r) { return [testoIncassi_(r.nome), r.direzione === 'pagamento' ? 'Da pagare' : 'Da incassare']; }) };
     case 'partecipantiIncasso':
       return {
         headers: ['ID servizio', 'Persona', 'Origine', 'Dovuto €', 'Contanti €', 'Bonifico €', 'Consegna', 'Da consegnare'],
@@ -1429,6 +1429,78 @@ function testoIncassi_(value) {
   return /^\s*=/.test(text) ? "'" + text : text;
 }
 
+var MGMT_LOCAL_EVENTS = {
+  graficaPng: ['Esportazione grafica PNG', 'grafica'],
+  graficaCanva: ['Esportazione grafica per Canva', 'grafica'],
+  distintaPdf: ['Generazione distinta PDF', 'distinte'],
+  piazzatiPdf: ['Esportazione foglio PDF', 'calciPiazzati'],
+  calendarioPdf: ['Esportazione calendario PDF', 'partite'],
+  calendarioPng: ['Esportazione calendario PNG', 'partite'],
+  calendarioIcs: ['Esportazione impegni ICS', 'appuntamenti'],
+  reportStagione: ['Esportazione report PDF', 'statistiche'],
+  classificaPdf: ['Esportazione classifica PDF', 'classifica'],
+  classificaPng: ['Esportazione classifica PNG', 'classifica'],
+  contiPdf: ['Esportazione conti PDF', 'conti'],
+  contiStampa: ['Apertura PDF conti per stampa', 'conti'],
+  presenzePdf: ['Esportazione classifica presenze PDF', 'allenamenti']
+};
+
+function mgmtLocalActivities_(p) {
+  if (mgmtDeviceId_(p) === 'legacy' || !Array.isArray(p.eventi) || p.eventi.length > 20) {
+    throw new Error('Eventi locali non validi');
+  }
+  return withLock_(function () {
+    var sheet = mgmtSheet_('Attivita', true);
+    var registrati = [];
+    p.eventi.forEach(function (evento) {
+      if (!evento || typeof evento.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(evento.id) ||
+          !Object.prototype.hasOwnProperty.call(MGMT_LOCAL_EVENTS, evento.azione)) return;
+      var tipo = MGMT_LOCAL_EVENTS[evento.azione];
+      var stagione = String(evento.stagione || '').replace('/', '-');
+      var data = new Date(String(evento.data || ''));
+      if (!mgmtRow_(sheet, evento.id)) {
+        mgmtWrite_(sheet, 0, evento.id, { activity: {
+          id: evento.id, deviceId: mgmtDeviceId_(p),
+          data: isFinite(data.getTime()) && data.getTime() <= Date.now() ? data.toISOString() : new Date().toISOString(),
+          azione: tipo[0], sezione: tipo[1], stagione: /^\d{4}-\d{2}$/.test(stagione) ? stagione : '',
+          elemento: '', esito: 'riuscita', dettagli: []
+        } });
+      }
+      registrati.push(evento.id);
+    });
+    SpreadsheetApp.flush();
+    return { ok: true, registrati: registrati };
+  });
+}
+
+function mgmtDatiSocieta_(p) {
+  var name = 'Dati società';
+  return withLock_(function () {
+    if (!mgmtSession_(p)) return { ok: false, code: 'ADMIN_AUTH', error: 'Accesso Management revocato.' };
+    if (p.action === 'managementDatiSocieta') {
+      var dati = mgmtSheet_(name, false);
+      var righe = dati ? dati.getLastRow() - 1 : 0;
+      var items = righe <= 0 ? [] : dati.getRange(2, 2, righe, 1).getValues()
+        .map(function (riga) { return JSON.parse(riga[0]); });
+      return { ok: true, items: items };
+    }
+    var id = String(p.id || '');
+    if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error('Campo non valido');
+    var elimina = p.action === 'managementEliminaDatoSocieta';
+    var nome = typeof p.nome === 'string' ? p.nome.trim() : '';
+    if (!elimina && (!nome || nome.length > 120 || typeof p.valore !== 'string' || p.valore.length > 2000)) {
+      throw new Error('Controlla il nome e il valore del campo');
+    }
+    var sheet = mgmtSheet_(name, !elimina);
+    var row = mgmtRow_(sheet, id);
+    if ((elimina || p.modifica === true) && !row) throw new Error('Campo non più disponibile. Aggiorna la scheda.');
+    if (elimina) sheet.deleteRows(row, 1);
+    else mgmtWrite_(sheet, row, id, { id: id, nome: nome, valore: p.valore, riservato: p.riservato === true });
+    mgmtSimpleEvent_(p, elimina ? 'Eliminazione campo' : row ? 'Modifica campo' : 'Creazione campo', 'datiSocieta', 'riuscita');
+    return { ok: true };
+  });
+}
+
 function route(p) {
   try {
     p = p || {};
@@ -1452,6 +1524,7 @@ function route(p) {
         });
       }
       if (String(p.action).indexOf('managementConti') === 0) return json(gestisciConti_(p));
+      if (['managementDatiSocieta', 'managementSalvaDatoSocieta', 'managementEliminaDatoSocieta'].indexOf(p.action) >= 0) return json(mgmtDatiSocieta_(p));
       if (p.action === 'managementSession') return json({ ok: true, persistent: true });
       if (p.action === 'managementDevices') return json({ ok: true, devices: mgmtDevices_() });
       if (p.action === 'managementActivities') return json(mgmtActivities_(p.filters));
@@ -1486,6 +1559,7 @@ function route(p) {
     try { mgmtTouch_(p); } catch (err) { console.error('Management: ultimo contatto non aggiornato'); }
     if (p.action === 'standingsPdf') return uispPdf_(p.season);
     if (p.action === 'standings') return standingsRead_(p.season);
+    if (p.action === 'localActivities') return json(mgmtLocalActivities_(p));
     if (p.action === 'deviceHello') {
       withLock_(function () { mgmtSimpleEvent_(p, 'Apertura app', 'accessi', 'riuscita'); });
       return json({ ok: true });

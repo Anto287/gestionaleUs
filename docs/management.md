@@ -54,7 +54,7 @@ Il gestionale conta i tesseramenti della stagione attiva a partire dall’attiva
 
 Il frontend conserva lo stesso ID quando ritenta una scrittura dalla coda di recupero. Lo script conserva nel registro l’ID e l’impronta della richiesta: se la scrittura era già riuscita, restituisce l’esito senza eseguirla una seconda volta. In caso di esito incerto evita di ripeterla automaticamente. Questa protezione opera con lo script aggiornato e non sostituisce una transazione tra fogli e file, che qui non è disponibile.
 
-Lo storico inizia dall’attivazione dello script. Non include modifiche dirette ai fogli Google, navigazione tra pagine, preferenze o esportazioni locali, richieste respinte prima dell’autenticazione dell’app, né azioni in modalità locale senza Drive. Un errore di rete che impedisce alla richiesta di raggiungere lo script non può essere registrato sul server.
+Lo storico inizia dall’attivazione dello script. Non include modifiche dirette ai fogli Google, navigazione tra pagine, preferenze locali, richieste respinte prima dell’autenticazione dell’app, né azioni in modalità locale senza Drive. Le esportazioni locali rimangono in coda nel browser finché lo script può riceverle.
 
 L’identificativo distingue il browser/profilo, non certifica il computer fisico o la persona. Cancellando i dati del browser o usando un altro profilo compare un nuovo dispositivo. Non viene raccolto un fingerprint hardware. Il registro serve alla gestione quotidiana e non è un sistema forense non alterabile: il proprietario del Drive può comunque modificare il file.
 
@@ -173,3 +173,17 @@ La tabella espandibile permette la lettura completa e da tastiera. Le animazioni
 al cambio dei dati sono disattivate. Il bilancio e le categorie includono anche
 movimenti ancora da saldare; il saldo del mese non coincide con il saldo di cassa.
 Le presenze sono rapportate alla rosa attuale, anche per le sedute precedenti.
+
+## Esportazioni locali e Dati società
+
+Per attivare queste funzioni, usa la versione aggiornata di [apps-script.gs](apps-script.gs).
+Mantieni i quattro valori di configurazione iniziali e pubblica una nuova versione del deployment esistente, mantenendo lo stesso URL `/exec`.
+
+Le esportazioni locali registrano l’azione, il dispositivo, la data e la stagione.
+Se il browser è offline conserva l’evento e ritenta al ritorno della connessione.
+La generazione o apertura del PDF è registrabile dall’app. La stampa fisica dipende dal dispositivo.
+
+La scheda **Liste → Dati società** richiede la sessione Management.
+I campi sono condivisi fra le stagioni e salvati nel foglio privato del Management.
+La spunta per nascondere un valore controlla la visualizzazione. Gli amministratori
+autorizzati e i proprietari del foglio possono leggerlo. Il registro conserva l’operazione senza nomi o valori dei campi.

@@ -9,29 +9,9 @@ import { useCollection } from '../hooks/useCollection'
 import { formatEuro } from '../lib/format'
 import type { Giocatore } from '../types'
 
-interface Servizio {
-  id: string
-  nome: string
-}
-
-interface Partecipante {
-  id: string
-  servizioId: string
-  giocatoreId?: string
-  nome: string
-  previsto: number
-  contanti: number
-  bonifico: number
-  consegna: 'completa' | 'in-attesa'
-  daConsegnare?: string
-}
+import { pagato, residuo, statoPagamento, type Partecipante, type Servizio } from '../lib/incassiServizi'
 
 type ModuloPersona = Pick<Partecipante, 'giocatoreId' | 'nome' | 'previsto' | 'contanti' | 'bonifico' | 'consegna' | 'daConsegnare'>
-
-const centesimi = (valore: number) => Math.round(valore * 100)
-const pagato = (p: Partecipante) => centesimi(p.contanti) + centesimi(p.bonifico)
-const residuo = (p: Partecipante) => Math.max(0, centesimi(p.previsto) - pagato(p))
-const statoPagamento = (p: Partecipante) => residuo(p) === 0 ? 'Saldato' : pagato(p) > 0 ? 'Acconto' : 'Da pagare'
 
 export function IncassiServizi() {
   const { servizioId } = useParams()
@@ -40,11 +20,11 @@ export function IncassiServizi() {
   const servizio = servizi.items.find((s) => s.id === servizioId)
   const navigate = useNavigate()
   const [modale, setModale] = useState(false)
-  const [form] = Form.useForm<Pick<Servizio, 'nome'>>()
+  const [form] = Form.useForm<Omit<Servizio, 'id'>>()
   const dettaglio = !!servizioId
 
-  function nuovoServizio({ nome }: Pick<Servizio, 'nome'>) {
-    const id = servizi.add({ nome: nome.trim() })
+  function nuovoServizio({ nome, direzione }: Omit<Servizio, 'id'>) {
+    const id = servizi.add({ nome: nome.trim(), direzione })
     setModale(false)
     navigate('/incassi/' + id)
   }
@@ -75,7 +55,7 @@ export function IncassiServizi() {
                       <Link to={'/incassi/' + s.id}>{s.nome}</Link>
                     </Typography.Title>
                     <Typography.Text type="secondary">{partecipanti.length} persone</Typography.Text>
-                    <Typography.Text strong>{formatEuro(partecipanti.reduce((tot, p) => tot + pagato(p), 0) / 100)} incassati</Typography.Text>
+                    <Typography.Text strong>{formatEuro(partecipanti.reduce((tot, p) => tot + pagato(p), 0) / 100)} {s.direzione === 'pagamento' ? 'versati' : 'incassati'}</Typography.Text>
                   </Space>
                 </Card>
               </Col>
@@ -85,9 +65,12 @@ export function IncassiServizi() {
         </Row>
       )}
       <Modal title="Nuovo servizio" open={modale} onCancel={() => setModale(false)} onOk={() => form.submit()} okText="Crea servizio" cancelText="Annulla" forceRender>
-        <Form form={form} layout="vertical" onFinish={nuovoServizio}>
+        <Form form={form} layout="vertical" initialValues={{ direzione: 'incasso' }} onFinish={nuovoServizio}>
           <Form.Item name="nome" label="Nome del servizio" rules={[{ required: true, whitespace: true, message: 'Inserisci il nome del servizio.' }]}>
             <Input maxLength={120} placeholder="Es. Seconda stampa di tute societarie" />
+          </Form.Item>
+          <Form.Item name="direzione" label="Tipo di servizio" rules={[{ required: true }]}>
+            <Select options={[{ value: 'incasso', label: 'Da incassare' }, { value: 'pagamento', label: 'Da pagare' }]} />
           </Form.Item>
         </Form>
       </Modal>
@@ -107,6 +90,7 @@ function DettaglioServizio({ servizio }: { servizio: Servizio }) {
   const giocatoreId = Form.useWatch('giocatoreId', form)
   const statoConsegna = Form.useWatch('consegna', form)
 
+  const inUscita = servizio.direzione === 'pagamento'
   const elenco = persone.items.filter((p) => p.servizioId === servizio.id)
   const mostrate = elenco.filter((p) => (
     (!pagamento || statoPagamento(p) === pagamento) &&
@@ -155,10 +139,10 @@ function DettaglioServizio({ servizio }: { servizio: Servizio }) {
       />
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} sm={12}>
-          <StatCard icona={<WalletOutlined />} titolo="Totale incassato" valore={formatEuro(elenco.reduce((tot, p) => tot + pagato(p), 0) / 100)} />
+          <StatCard icona={<WalletOutlined />} titolo={inUscita ? 'Totale versato' : 'Totale incassato'} valore={formatEuro(elenco.reduce((tot, p) => tot + pagato(p), 0) / 100)} />
         </Col>
         <Col xs={24} sm={12}>
-          <StatCard icona={<DollarOutlined />} titolo="Da incassare" valore={formatEuro(elenco.reduce((tot, p) => tot + residuo(p), 0) / 100)} />
+          <StatCard icona={<DollarOutlined />} titolo={inUscita ? 'Da pagare' : 'Da incassare'} valore={formatEuro(elenco.reduce((tot, p) => tot + residuo(p), 0) / 100)} />
         </Col>
       </Row>
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>

@@ -355,3 +355,41 @@ test('stagioni: creazione, selezione e rimozione richiedono una sessione admin v
     assert.equal(s.call({ action: 'setSeasons', adminToken: token, stagioni: [], attiva: '', requestId: randomUUID() }).code, 'ADMIN_AUTH')
   }
 })
+
+test('management: esportazioni locali autorizzate, attribuite al dispositivo e deduplicate', () => {
+  const s = setup()
+  const id = randomUUID()
+  const data = new Date(Date.now() - 1000).toISOString()
+  const request = { action: 'localActivities', eventi: [
+    { id, azione: 'graficaPng', stagione: '2026/27', data, nome: 'contenuto privato' },
+    { id: randomUUID(), azione: 'toString' },
+  ] }
+  assert.equal(s.call({ ...request, secret: '' }).ok, false)
+  assert.deepEqual(s.call(request), { ok: true, registrati: [id] })
+  assert.deepEqual(s.call(request), { ok: true, registrati: [id] })
+  const eventi = s.logs().filter(({ activity }) => activity.id === id)
+  assert.equal(eventi.length, 1)
+  assert.deepEqual(eventi[0].activity, {
+    id, deviceId: s.device.id, data, azione: 'Esportazione grafica PNG',
+    sezione: 'grafica', stagione: '2026-27', elemento: '', esito: 'riuscita', dettagli: [],
+  })
+})
+
+test('dati società: lettura e scrittura amministrative, valori assenti dal registro', () => {
+  const s = setup()
+  const adminToken = s.login().token
+  const campo = { id: randomUUID(), nome: 'Password della casella', valore: '=cred-test-123', riservato: true }
+  const salva = { action: 'managementSalvaDatoSocieta', ...campo }
+  const leggi = { action: 'managementDatiSocieta', adminToken }
+  assert.equal(s.call(salva).code, 'ADMIN_AUTH')
+  assert.equal(s.call({ ...salva, adminToken }).ok, true)
+  assert.equal(s.call({ ...leggi, adminToken: '' }).code, 'ADMIN_AUTH')
+  assert.equal(s.call({ ...leggi, device: { id: randomUUID() } }).code, 'ADMIN_AUTH')
+  assert.equal(s.call({ action: 'exportPdf', id: s.ss.getId() }).ok, false)
+  assert.deepEqual(s.call(leggi).items, [campo])
+  assert.equal(s.call({ ...salva, adminToken, modifica: true, nome: 'Nuovo nome' }).ok, true)
+  assert.equal(s.call(leggi).items[0].nome, 'Nuovo nome')
+  assert.equal(s.call({ action: 'managementEliminaDatoSocieta', adminToken, id: campo.id }).ok, true)
+  assert.deepEqual(s.call(leggi).items, [])
+  assert.doesNotMatch(JSON.stringify(s.logs()), /Password della casella|cred-test-123|Nuovo nome/)
+})

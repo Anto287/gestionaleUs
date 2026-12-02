@@ -9,7 +9,7 @@ import type { Activity, ActivityFilters, Device } from '../management/types'
 
 const { Text, Paragraph } = Typography
 const date = (value: string) => value ? new Date(value).toLocaleString('it-IT', { timeZone: 'Europe/Rome' }) : 'Mai'
-const sectionNames: Record<string, string> = { giocatori: 'Rosa', allenamenti: 'Allenamenti', partite: 'Partite', appuntamenti: 'Calendario', promemoria: 'Promemoria', distinte: 'Distinte', calciPiazzati: 'Calci piazzati', magazzino: 'Bar', materiale: 'Materiale', manutenzione: 'Manutenzione', borsaMedica: 'Borsa medica', divise: 'Divise', tornei: 'Tornei', conti: 'Conti', speseCondivise: 'Spese condivise', avversari: 'Avversari', loghi: 'Loghi squadre', documenti: 'Documenti', archivio: 'Archivio', stagioni: 'Stagioni', liste: 'Liste', righeLista: 'Voci delle liste', grafica: 'Grafiche', accessi: 'Accessi', management: 'Management' }
+const sectionNames: Record<string, string> = { giocatori: 'Rosa', allenamenti: 'Allenamenti', partite: 'Partite', appuntamenti: 'Calendario', promemoria: 'Promemoria', distinte: 'Distinte', calciPiazzati: 'Calci piazzati', magazzino: 'Bar', materiale: 'Materiale', manutenzione: 'Manutenzione', borsaMedica: 'Borsa medica', divise: 'Divise', tornei: 'Tornei', conti: 'Conti', speseCondivise: 'Spese condivise', avversari: 'Avversari', loghi: 'Loghi squadre', documenti: 'Documenti', archivio: 'Archivio', stagioni: 'Stagioni', liste: 'Liste', righeLista: 'Voci delle liste', grafica: 'Grafiche', statistiche: 'Statistiche', classifica: 'Classifica', datiSocieta: 'Dati società', accessi: 'Accessi', management: 'Management' }
 
 export function Management() {
   const { sbloccato } = useManagement()
@@ -137,6 +137,6 @@ function ManagementPronto() {
         ]} />
       </> },
     ]} />}
-    <Paragraph type="secondary" className="management-note">Lo storico parte dall’attivazione dello script aggiornato. Registra le operazioni passate dall’app; le modifiche dirette ai fogli Google e le esportazioni locali non sono incluse. L’accesso al Management resta attivo su questo browser fino alla disconnessione.</Paragraph>
+    <Paragraph type="secondary" className="management-note">Lo storico parte dall’attivazione dello script aggiornato. Include le modifiche effettuate dall’app e le esportazioni registrate. Per le stampe indica la generazione o l’apertura del PDF. L’accesso al Management resta attivo su questo browser fino alla disconnessione.</Paragraph>
   </>
 }

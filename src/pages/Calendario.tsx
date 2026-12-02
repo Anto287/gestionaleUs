@@ -1,3 +1,4 @@
+import { registraAzioneLocale } from '../management/azioniLocali'
 import { useMemo, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import {
@@ -161,6 +162,7 @@ export function Calendario() {
       return
     }
     scaricaIcs(eventi, `U.S. Riolunato ${attiva}`, `riolunato-calendario-${attiva.replace('/', '-')}.ics`)
+    registraAzioneLocale('calendarioIcs', attiva)
     message.success('Calendario scaricato: aprilo per importarlo in Google/Apple Calendar')
   }
 

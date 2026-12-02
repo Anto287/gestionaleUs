@@ -1,3 +1,4 @@
+import { registraAzioneLocale } from '../management/azioniLocali'
 import { useMemo, useState } from 'react'
 import {
   App as AntApp,
@@ -131,6 +132,7 @@ export function Piazzati() {
         nomeDi,
         note: scheda?.note,
       })
+      registraAzioneLocale('piazzatiPdf', attiva)
     } catch (e) {
       message.error(`Stampa non riuscita: ${String((e as Error)?.message || e)}`)
     } finally {

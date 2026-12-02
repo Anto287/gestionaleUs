@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { callDrive, driveAttivo, getSecret } from '../services/driveStore'
 import { loadValue, removeValue, saveValue } from '../services/storage'
 
+import { sincronizzaAzioniLocali } from './azioniLocali'
 import { Context } from './useManagement'
 
 const SESSION_KEY = '__management_token'
@@ -20,6 +21,7 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
   const clicks = useRef({ count: 0, start: 0 })
   const generation = useRef(0)
   const hello = useRef(false)
+  const destinazione = useRef<string | null>(null)
   const credentials = useRef<{ token: string; secret: string } | null>(session ? { token: session, secret: getSecret() } : null)
 
   const chiudi = useCallback(() => {
@@ -57,6 +59,17 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
   }, [accessoApp, chiudi])
 
   useEffect(() => {
+    if (!accessoApp || !driveAttivo()) return
+    sincronizzaAzioniLocali()
+    window.addEventListener('online', sincronizzaAzioniLocali)
+    const timer = window.setInterval(sincronizzaAzioniLocali, 30_000)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('online', sincronizzaAzioniLocali)
+    }
+  }, [accessoApp])
+
+  useEffect(() => {
     if (!session) return
     let active = true
     void callDrive({ action: 'managementSession', secret: getSecret(), adminToken: session }).then((res) => {
@@ -72,6 +85,11 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
     if (count < 5) return
     clicks.current.count = 0
     if (session) { navigate('/management'); return }
+    apriAccesso('/management')
+  }
+
+  function apriAccesso(dopoAccesso?: string) {
+    destinazione.current = dopoAccesso ?? null
     setError('')
     setOpen(true)
   }
@@ -102,7 +120,7 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
       setSession(res.token)
       setOpen(false)
       form.resetFields()
-      navigate('/management')
+      if (destinazione.current) navigate(destinazione.current)
     } catch (e) { if (generation.current === current) setError((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -117,7 +135,7 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
     return res as T
   }, [session, chiudi])
 
-  return <Context.Provider value={{ sbloccato: !!session && accessoApp, logoClick, chiudi, request }}>
+  return <Context.Provider value={{ sbloccato: !!session && accessoApp, apriAccesso: () => apriAccesso(), logoClick, chiudi, request }}>
     {children}
     <Modal title="Accesso Management" open={open && accessoApp} onCancel={chiudi} onOk={() => form.submit()} okText="Accedi" okButtonProps={{ 'aria-label': 'Accedi' }} cancelText="Annulla" confirmLoading={busy} forceRender>
       <p>L’accesso resta attivo su questo browser fino alla disconnessione. La voce Management rimarrà nel menu.</p>

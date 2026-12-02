@@ -15,6 +15,12 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
     page.setDefaultTimeout(12_000)
     const data = { ...fixtures(), serviziIncasso: [], partecipantiIncasso: [] }
+    data.serviziIncasso.push({ id: 'uscita', nome: 'Rimborsi trasferte', direzione: 'pagamento' })
+    data.partecipantiIncasso.push(...Array.from({ length: 6 }, (_, i) => ({
+      id: 'rimborso-' + i, servizioId: 'uscita', nome: `Persona ${i + 1} con nome particolarmente lungo`,
+      previsto: 20, contanti: 5, bonifico: 0, consegna: 'completa',
+    })))
+    let campiSocieta = []
     const actions = []
     const errors = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -27,6 +33,17 @@ try {
       if (r.action === 'archivioList') Object.assign(res, { documenti: [], foto: [] })
       if (r.action === 'listAll') res.liste = r.richieste.map(({ collection }) => ({ collection, items: data[collection] || [] }))
       if (r.action === 'seasons') Object.assign(res, { stagioni: ['2026/27'], attiva: '2026/27' })
+      if (r.action === 'managementLogin') Object.assign(res, { persistent: true, token: 'test-admin' })
+      if (r.action === 'managementDatiSocieta') {
+        assert.equal(r.adminToken, 'test-admin')
+        res.items = campiSocieta
+      }
+      if (r.action === 'managementSalvaDatoSocieta') {
+        assert.equal(r.adminToken, 'test-admin')
+        const { id, nome, valore, riservato } = r
+        campiSocieta = [...campiSocieta.filter((x) => x.id !== id), { id, nome, valore, riservato }]
+      }
+      if (r.action === 'localActivities') res.registrati = r.eventi.map((e) => e.id)
       if (r.action === 'managementStandingsConfig') res.config = { tipo: 'nessuna' }
       if (r.action === 'managementContiStatoBackup') Object.assign(res, backup)
       if (r.action === 'managementContiAnteprima') Object.assign(res, { revisione: 'rev', saldo: -7, aperti: 2, totale: 12 })
@@ -74,7 +91,45 @@ try {
     assert.ok(scritture.every((r) => r.season === 'globale'))
     assert.equal(scritture[1].record.giocatoreId, 'g0')
 
+    await page.goto(url + '/')
+    const incassi = page.getByRole('button', { name: /Da incassare per servizio/ })
+    const uscite = page.getByRole('button', { name: /Da pagare per servizio/ })
+    assert.match(await incassi.innerText(), /40,00/)
+    assert.match(await uscite.innerText(), /90,00/)
+    await incassi.click()
+    await page.getByRole('link', { name: /Cognome Composto Molto Lungo.*Seconda stampa/ }).waitFor()
+    assert.equal(await page.getByRole('link', { name: /Mario Esterno/ }).count(), 0)
+    await uscite.click()
+    const righeUscita = page.getByRole('link', { name: /Persona .*Rimborsi trasferte/ })
+    assert.equal(await righeUscita.count(), 5)
+    await page.locator('.ant-collapse-item').filter({ has: uscite }).locator('.ant-pagination-next').click()
+    await page.getByRole('link', { name: /Persona 6.*Rimborsi trasferte/ }).waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+
+    await page.goto(url + '/liste')
+    await page.getByRole('tab', { name: 'Dati società' }).click()
+    assert.equal(actions.some((r) => r.action === 'managementDatiSocieta'), false)
+    await page.getByRole('button', { name: 'Accedi come amministratore' }).click()
+    await page.getByLabel('Password amministratore').fill('test-password')
+    await page.getByRole('button', { name: 'Accedi', exact: true }).click()
+    await page.getByRole('button', { name: 'Aggiungi campo' }).click()
+    await page.getByLabel(etichetta('Nome')).fill('Password posta societaria')
+    await page.getByLabel(etichetta('Valore')).fill('valore-test')
+    await page.getByRole('button', { name: 'Salva', exact: true }).click()
+    await page.getByText('Password posta societaria', { exact: true }).waitFor()
+    assert.equal(await page.getByText('valore-test', { exact: true }).count(), 0)
+    await page.getByRole('button', { name: 'Mostra', exact: true }).click()
+    await page.getByText('valore-test', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Modifica', exact: true }).click()
+    await page.getByLabel(etichetta('Nome')).fill('Accesso posta societaria')
+    await page.getByRole('button', { name: 'Salva', exact: true }).click()
+    await page.getByText('Accesso posta societaria', { exact: true }).waitFor()
+    assert.equal(await page.getByText('valore-test', { exact: true }).count(), 0)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    await page.evaluate(() => localStorage.removeItem('usriolunato:__management_token'))
+
     await page.goto(url + '/impostazioni')
+    await page.reload()
     await page.getByRole('heading', { name: 'Info sull’app', exact: true }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'Reset Conti' }).count(), 0)
     await page.evaluate(() => localStorage.setItem('usriolunato:__management_token', 'test-admin'))

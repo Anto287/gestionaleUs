@@ -1,3 +1,5 @@
+import { registraAzioneLocale } from '../../management/azioniLocali'
+import { useSeason } from '../../season/SeasonContext'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Alert,
@@ -33,6 +35,7 @@ export function EsportaConti({
   iniziali: FiltriConti
   onClose: () => void
 }) {
+  const { attiva } = useSeason()
   const [filtri, setFiltri] = useState(iniziali)
   const [pdf, setPdf] = useState<{
     base64: string
@@ -103,10 +106,11 @@ export function EsportaConti({
               href={pdf.url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => registraAzioneLocale('contiStampa', attiva)}
             >
               Apri / stampa
             </Button>
-            <Button type="primary" href={pdf.url} download={pdf.nome}>
+            <Button type="primary" href={pdf.url} download={pdf.nome} onClick={() => registraAzioneLocale('contiPdf', attiva)}>
               Scarica PDF
             </Button>
           </Space>

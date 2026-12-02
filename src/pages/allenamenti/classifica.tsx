@@ -1,3 +1,4 @@
+import { registraAzioneLocale } from '../../management/azioniLocali'
 import { coloreAffluenza } from '../../lib/chart'
 
 export interface RigaClassifica {
@@ -158,6 +159,7 @@ export async function esportaClassificaPdf(
     }
     const oggi = new Date().toLocaleDateString('it-IT').replace(/\//g, '-')
     pdf.save(`classifica-presenze-${oggi}.pdf`)
+    registraAzioneLocale('presenzePdf', stagione)
   } finally {
     box.remove()
   }
