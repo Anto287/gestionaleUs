@@ -3244,3 +3244,42 @@ body {
 .dafare-saldo > .ant-typography {
   flex-shrink: 0;
 }
+
+.partita-testata {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.partita-testata > .ant-typography { overflow-wrap: anywhere; min-width: 0; }
+.partita-testata-azioni { max-width: 100%; }
+.partita-cartellini-comandi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.partita-cartellini-elenco { list-style: none; padding: 0; margin: 0; }
+.partita-cartellini-elenco > li {
+  border-top: 1px solid var(--linea);
+  padding: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.partita-cartellini-nome {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.partita-cartellini-esiti { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.partita-cartellino-esito { display: inline-flex; align-items: center; gap: 4px; }
+.partita-cartellino-esito .ant-tag { margin-inline-end: 0; }
+@media (max-width: 575px) {
+  .partita-cartellini-comandi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .partita-cartellini-comandi > .ant-select { grid-column: 1 / -1; }
+}

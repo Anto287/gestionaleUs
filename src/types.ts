@@ -130,9 +130,9 @@ export interface Partita {
   golSubiti: number
   marcatori: EventoGol[]
   assist: EventoGol[]
-  /** id giocatori ammoniti (un giallo a testa) */
+  /** id tesserati ammoniti (un giallo a testa) */
   ammoniti: string[]
-  /** id giocatori espulsi */
+  /** id tesserati espulsi */
   espulsi: string[]
   /** id giocatori scesi in campo dal 1' (per le presenze partita) */
   titolari?: string[]

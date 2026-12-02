@@ -57,7 +57,7 @@ export function problemiPartita(p: Partita, nome: (id: string) => string): strin
     if (titolari.includes(id)) out.push(`${nome(id)} è segnato sia titolare che subentrato.`)
   }
 
-  // se la formazione è tracciata, chi ha eventi deve risultare in campo
+  // Gol e assist richiedono un ingresso in campo. I cartellini valgono anche in panchina.
   const inCampo = new Set([...titolari, ...subentrati])
   if (inCampo.size > 0) {
     const controlla = (ids: string[], cosa: string) => {
@@ -66,8 +66,6 @@ export function problemiPartita(p: Partita, nome: (id: string) => string): strin
     }
     controlla((p.marcatori ?? []).map((m) => m.giocatoreId), 'i marcatori')
     controlla((p.assist ?? []).map((m) => m.giocatoreId), 'gli assist')
-    controlla(p.ammoniti ?? [], 'gli ammoniti')
-    controlla(p.espulsi ?? [], 'gli espulsi')
   }
   return out
 }
