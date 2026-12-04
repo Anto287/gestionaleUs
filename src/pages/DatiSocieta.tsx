@@ -9,6 +9,7 @@ import '../styles/liste.css'
 interface DatoSocieta {
   id: string
   nome: string
+  alias?: string
   valore: string
   riservato: boolean
 }
@@ -29,6 +30,7 @@ function EditorDatiSocieta() {
   const { message } = App.useApp()
   const [form] = Form.useForm<Campi>()
   const [campi, setCampi] = useState<DatoSocieta[]>([])
+  const [aliasSupportati, setAliasSupportati] = useState(false)
   const [ricerca, setRicerca] = useState('')
   const [editor, setEditor] = useState<DatoSocieta | 'nuovo' | null>(null)
   const [visibili, setVisibili] = useState<string[]>([])
@@ -41,8 +43,11 @@ function EditorDatiSocieta() {
     let attivo = true
     setCaricamento(true)
     setErrore('')
-    void request<{ items: DatoSocieta[] }>('managementDatiSocieta').then(({ items }) => {
-      if (attivo) setCampi(items)
+    void request<{ items: DatoSocieta[]; aliasSupportati?: boolean }>('managementDatiSocieta').then(({ items, aliasSupportati }) => {
+      if (attivo) {
+        setCampi(items)
+        setAliasSupportati(aliasSupportati === true)
+      }
     }).catch((e: Error) => {
       if (attivo) setErrore(e.message)
     }).finally(() => {
@@ -62,7 +67,11 @@ function EditorDatiSocieta() {
     const id = editor === 'nuovo' ? crypto.randomUUID() : editor.id
     setSalvataggio(true)
     try {
-      await request('managementSalvaDatoSocieta', { ...valori, valore: valori.valore ?? '', id, modifica: editor !== 'nuovo' })
+      await request('managementSalvaDatoSocieta', {
+        nome: valori.nome, valore: valori.valore ?? '', riservato: valori.riservato,
+        ...(aliasSupportati ? { alias: valori.alias?.trim() ?? '' } : {}),
+        id, modifica: editor !== 'nuovo',
+      })
       setVisibili((prima) => prima.filter((visibile) => visibile !== id))
       setEditor(null)
       form.resetFields()
@@ -89,12 +98,13 @@ function EditorDatiSocieta() {
     }
   }
 
-  const risultati = campi.filter((dato) => dato.nome.toLocaleLowerCase('it').includes(ricerca.trim().toLocaleLowerCase('it')))
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
+  const testoCercato = ricerca.trim().toLocaleLowerCase('it')
+  const risultati = campi.filter((dato) => [dato.nome, dato.alias].some((testo) => testo?.toLocaleLowerCase('it').includes(testoCercato)))
+    .sort((a, b) => (a.alias || a.nome).localeCompare(b.alias || b.nome, 'it') || a.nome.localeCompare(b.nome, 'it'))
 
   return <>
     <div className="liste-toolbar">
-      <Input.Search aria-label="Cerca campi" placeholder="Cerca per nome" allowClear value={ricerca}
+      <Input.Search aria-label="Cerca campi" placeholder="Cerca per nome o alias" allowClear value={ricerca}
         onChange={(e) => setRicerca(e.target.value)} style={{ maxWidth: 480 }} />
       <Button type="primary" icon={<PlusOutlined />} disabled={caricamento || salvataggio || !!errore}
         onClick={() => apri('nuovo')}>Aggiungi campo</Button>
@@ -108,7 +118,10 @@ function EditorDatiSocieta() {
           const visibile = visibili.includes(dato.id)
           return <List.Item className="liste-indice-riga">
             <div className="liste-indice-testo">
-              <Typography.Text strong className="liste-valore">{dato.nome}</Typography.Text>
+              <Typography.Text strong className="liste-valore">{dato.alias || dato.nome}</Typography.Text>
+              {dato.alias && dato.alias !== dato.nome && <div>
+                <Typography.Text type="secondary" className="liste-valore">{dato.nome}</Typography.Text>
+              </div>}
               <Typography.Paragraph className="liste-valore">
                 {dato.riservato && !visibile ? '••••••••' : dato.valore || '—'}
               </Typography.Paragraph>
@@ -132,6 +145,11 @@ function EditorDatiSocieta() {
         <Form.Item name="nome" label="Nome" rules={[{ required: true, whitespace: true, message: 'Inserisci il nome del campo.' }]}>
           <Input maxLength={120} />
         </Form.Item>
+        {aliasSupportati ? <Form.Item name="alias" label="Alias" extra="Facoltativo. Il nome originale rimane visibile e ricercabile.">
+          <Input maxLength={120} />
+        </Form.Item> : <Form.Item>
+          <Typography.Text type="secondary">Per usare gli alias, aggiorna il servizio Apps Script.</Typography.Text>
+        </Form.Item>}
         <Form.Item noStyle shouldUpdate={(prima, dopo) => prima.riservato !== dopo.riservato}>
           {({ getFieldValue }) => <Form.Item name="valore" label="Valore">
             {getFieldValue('riservato') ? <Input.Password aria-label="Valore" maxLength={2000} autoComplete="new-password" /> : <Input.TextArea aria-label="Valore" maxLength={2000} autoSize={{ minRows: 2, maxRows: 6 }} />}

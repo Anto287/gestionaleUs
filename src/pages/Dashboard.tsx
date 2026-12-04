@@ -1,6 +1,6 @@
 import { createElement, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Button, Card, Checkbox, Col, Collapse, Form, Input, List, Modal, Popconfirm, Row, Switch, Tag, Typography } from 'antd'
+import { Button, Card, Checkbox, Collapse, Form, Input, List, Modal, Popconfirm, Switch, Tag, Typography } from 'antd'
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
@@ -312,57 +312,47 @@ export function Dashboard() {
         <PulsanteInstallaApp />
       </div>
 
-      <Row gutter={[16, 16]} style={{ marginBottom: 8 }}>
-        <Col xs={24} sm={8}>
-          <StatCard
-            icona={<WalletOutlined />}
-            titolo="Saldo di cassa"
-            valore={formatEuro(saldo)}
-            colore={saldo < 0 ? 'var(--rosso-testo)' : undefined}
-            onApri={() => setDettaglio('cassa')}
-            apriLabel="vedi gli ultimi movimenti"
-          />
-        </Col>
-        <Col xs={12} sm={8}>
-          <StatCard
-            icona={<RiseOutlined />}
-            titolo="Da incassare"
-            valore={formatEuro(daIncassare)}
-            colore="var(--verde)"
-            onApri={() => setDettaglio('daIncassare')}
-            apriLabel="vedi da chi dobbiamo ricevere soldi"
-          />
-        </Col>
-        <Col xs={12} sm={8}>
-          <StatCard
-            icona={<CreditCardOutlined />}
-            titolo="Da pagare"
-            valore={formatEuro(daPagare)}
-            colore={daPagare > 0 ? 'var(--ocra)' : undefined}
-            onApri={() => setDettaglio('daPagare')}
-            apriLabel="vedi a chi dobbiamo dare soldi"
-          />
-        </Col>
-        <Col xs={12} sm={12}>
-          <StatCard
-            icona={<TeamOutlined />}
-            titolo="Giocatori in rosa"
-            valore={giocatori.items.filter(isGiocatore).length}
-            onApri={() => navigate('/rosa?filtro=giocatori')}
-            apriLabel="apri la Rosa"
-          />
-        </Col>
-        <Col xs={12} sm={12}>
-          <StatCard
-            icona={<ClockCircleOutlined />}
-            titolo="Articoli in scadenza"
-            valore={inScadenza}
-            colore={inScadenza > 0 ? 'var(--ocra)' : undefined}
-            onApri={() => navigate('/magazzino?filtro=scadenze')}
-            apriLabel="apri il Magazzino"
-          />
-        </Col>
-      </Row>
+      <div className="panoramica-statistiche">
+        <StatCard
+          icona={<WalletOutlined />}
+          titolo="Saldo di cassa"
+          valore={formatEuro(saldo)}
+          colore={saldo < 0 ? 'var(--rosso-testo)' : undefined}
+          onApri={() => setDettaglio('cassa')}
+          apriLabel="vedi gli ultimi movimenti"
+        />
+        <StatCard
+          icona={<RiseOutlined />}
+          titolo="Da incassare"
+          valore={formatEuro(daIncassare)}
+          colore="var(--verde)"
+          onApri={() => setDettaglio('daIncassare')}
+          apriLabel="vedi da chi dobbiamo ricevere soldi"
+        />
+        <StatCard
+          icona={<CreditCardOutlined />}
+          titolo="Da pagare"
+          valore={formatEuro(daPagare)}
+          colore={daPagare > 0 ? 'var(--ocra)' : undefined}
+          onApri={() => setDettaglio('daPagare')}
+          apriLabel="vedi a chi dobbiamo dare soldi"
+        />
+        <StatCard
+          icona={<TeamOutlined />}
+          titolo="Giocatori in rosa"
+          valore={giocatori.items.filter(isGiocatore).length}
+          onApri={() => navigate('/rosa?filtro=giocatori')}
+          apriLabel="apri la Rosa"
+        />
+        <StatCard
+          icona={<ClockCircleOutlined />}
+          titolo="Articoli in scadenza"
+          valore={inScadenza}
+          colore={inScadenza > 0 ? 'var(--ocra)' : undefined}
+          onApri={() => navigate('/magazzino?filtro=scadenze')}
+          apriLabel="apri il Magazzino"
+        />
+      </div>
 
       <Card
         title="Da fare"
@@ -494,23 +484,21 @@ export function Dashboard() {
       </Modal>
 
       <Text className="section-label">Sezioni</Text>
-      <Row gutter={[16, 16]}>
+      <div className="panoramica-sezioni">
         {navItems
           .filter((n) => n.to !== '/' && n.to !== '/impostazioni')
           .map((n) => (
-            <Col xs={12} md={8} lg={6} key={n.to}>
-              <Link to={n.to}>
-                <Card hoverable className="tile-card">
-                  <span className="tile-icon">{createElement(n.icon)}</span>
-                  <div className="tile-label">{n.label}</div>
-                  <Text type="secondary" style={{ fontSize: 13 }}>
-                    {n.descrizione}
-                  </Text>
-                </Card>
-              </Link>
-            </Col>
+            <Link to={n.to} key={n.to} className="panoramica-sezione" aria-label={n.label} aria-describedby={`sezione-${n.to.slice(1)}`}>
+              <Card hoverable className="tile-card">
+                <span className="tile-icon" aria-hidden>{createElement(n.icon)}</span>
+                <div className="tile-label">{n.label}</div>
+                <Text type="secondary" className="panoramica-descrizione" id={`sezione-${n.to.slice(1)}`}>
+                  {n.descrizione}
+                </Text>
+              </Card>
+            </Link>
           ))}
-      </Row>
+      </div>
 
       <DettaglioMovimenti
         vista={dettaglio}

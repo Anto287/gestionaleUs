@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Modal } from 'antd'
+import { CheckOutlined, ClockCircleOutlined, GiftOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { CONFERME_COMPLEANNI } from '../collections'
 import { useData } from '../data/DataProvider'
 import { compleanniDaVedere, giornoCompleanni } from '../lib/compleanni'
@@ -47,10 +48,19 @@ export function PromemoriaCompleanni() {
 
   return (
     <Modal
-      title="Promemoria compleanni"
+      className="compleanni-dialog"
+      title={
+        <span className="compleanni-intestazione">
+          <span className="compleanni-fregio" aria-hidden><GiftOutlined /></span>
+          <span>Promemoria compleanni</span>
+        </span>
+      }
+      width={430}
+      centered
       open={compleanni.length > 0 && rimandato !== giorno}
-      okText="Conferma di aver visto"
-      cancelText="Ricordamelo al prossimo accesso"
+      okText="Ho visto"
+      cancelText="Al prossimo accesso"
+      okButtonProps={{ icon: <CheckOutlined /> }}
       onOk={conferma}
       onCancel={() => {
         if (inCorso.current) return
@@ -58,15 +68,25 @@ export function PromemoriaCompleanni() {
         setRimandato(giorno)
       }}
       confirmLoading={salvataggio}
-      cancelButtonProps={{ disabled: salvataggio }}
+      cancelButtonProps={{
+        disabled: salvataggio,
+        icon: <ClockCircleOutlined />,
+      }}
       closable={false}
       maskClosable={false}
-      styles={{ body: { maxHeight: '50dvh', overflowY: 'auto' } }}
     >
-      <ul>{compleanni.map(({ id, nome, data }) => (
-        <li key={id}>{nome} · {data === giorno ? 'Oggi' : formatData(data)}</li>
+      <ul className="compleanni-elenco">{compleanni.map(({ id, nome, data }) => (
+        <li key={id} className="compleanni-riga">
+          <span className="compleanni-nome">{nome}</span>
+          <time dateTime={data} className={data === giorno ? 'compleanni-oggi' : 'compleanni-data'}>
+            {data === giorno ? 'Oggi' : formatData(data)}
+          </time>
+        </li>
       ))}</ul>
-      <p>La conferma chiude questo avviso per tutta la dirigenza.</p>
+      <p className="compleanni-nota">
+        <InfoCircleOutlined aria-hidden />
+        <span>La conferma chiude l’avviso per tutta la dirigenza.</span>
+      </p>
       {errore && <Alert type="error" showIcon message="Alcune conferme non sono state salvate. Riprova." />}
     </Modal>
   )

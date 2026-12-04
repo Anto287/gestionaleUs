@@ -45,6 +45,7 @@ import { ScansionaDocumento } from './rosa/ScansionaDocumento'
 import { FiltriDrawer, FiltroCampo } from '../components/FiltriDrawer'
 import { DataPicker, propsCampoData } from '../components/DataPicker'
 import { coloreRuolo, ordineRuolo, OPZIONI_RUOLI, RUOLO_BY_CODE, type Area } from '../ruoli'
+import { cercaTesserato, LUNGHEZZA_ALIAS_GIOCATORE, nominativoConAlias } from '../lib/aliasGiocatore'
 import { statoCertificato } from '../lib/certificato'
 import { statoScadenza } from '../lib/scadenza'
 import { riepilogoQuote, statoQuota } from '../lib/quota'
@@ -58,6 +59,7 @@ type Bozza = Pick<
   Giocatore,
   | 'nome'
   | 'cognome'
+  | 'alias'
   | 'categoria'
   | 'ruoloDirigenza'
   | 'ruoloPreferito'
@@ -245,8 +247,7 @@ export function Rosa() {
   const filtrati = useMemo(
     () =>
       ordinati.filter((g) => {
-        const nome = `${g.cognome} ${g.nome}`.toLowerCase()
-        if (q && !nome.includes(q.toLowerCase())) return false
+        if (!cercaTesserato(g, q)) return false
         if (repartoF && !inReparto(g, repartoF)) return false
         if (ruoloF && g.ruoloPreferito !== ruoloF && !(g.ruoliAdattati ?? []).includes(ruoloF))
           return false
@@ -387,10 +388,11 @@ export function Rosa() {
           <span
             className="tronca"
             style={{ maxWidth: 140, fontWeight: 600 }}
-            title={`${g.cognome} ${g.nome}`}
+            title={nominativoConAlias(g)}
           >
             {g.cognome} {g.nome}
           </span>
+          {g.alias && <Tag title={g.alias} style={{ maxWidth: 140, overflowWrap: 'anywhere', whiteSpace: 'normal', marginInlineStart: 8 }}>{g.alias}</Tag>}
           {isDirigente(g) && (
             <Tag color="purple" style={{ marginLeft: 8 }}>
               {g.categoria === 'entrambi' ? 'Gioc. + Dir.' : 'Dirigente'}
@@ -653,7 +655,7 @@ export function Rosa() {
               allowClear
               autoComplete="off"
               prefix={<SearchOutlined />}
-              placeholder="Cerca giocatore"
+              placeholder="Cerca per nome o alias" aria-label="Cerca giocatore"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -809,6 +811,9 @@ export function Rosa() {
             rules={[{ required: true, whitespace: true, message: 'Inserisci il cognome' }]}
           >
             <Input autoComplete="off" />
+          </Form.Item>
+          <Form.Item label="Alias (facoltativo)" name="alias">
+            <Input aria-label="Alias (facoltativo)" placeholder="Soprannome" maxLength={LUNGHEZZA_ALIAS_GIOCATORE} autoComplete="off" />
           </Form.Item>
           <Form.Item label="Categoria" name="categoria">
             <Select options={OPZIONI_CATEGORIA} />
