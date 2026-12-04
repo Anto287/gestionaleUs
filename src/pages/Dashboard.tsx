@@ -494,23 +494,21 @@ export function Dashboard() {
       </Modal>
 
       <Text className="section-label">Sezioni</Text>
-      <Row gutter={[16, 16]}>
+      <div className="panoramica-sezioni">
         {navItems
           .filter((n) => n.to !== '/' && n.to !== '/impostazioni')
           .map((n) => (
-            <Col xs={12} md={8} lg={6} key={n.to}>
-              <Link to={n.to}>
-                <Card hoverable className="tile-card">
-                  <span className="tile-icon">{createElement(n.icon)}</span>
-                  <div className="tile-label">{n.label}</div>
-                  <Text type="secondary" style={{ fontSize: 13 }}>
-                    {n.descrizione}
-                  </Text>
-                </Card>
-              </Link>
-            </Col>
+            <Link to={n.to} key={n.to} className="panoramica-sezione" aria-label={n.label} aria-describedby={`sezione-${n.to.slice(1)}`}>
+              <Card hoverable className="tile-card">
+                <span className="tile-icon" aria-hidden>{createElement(n.icon)}</span>
+                <div className="tile-label">{n.label}</div>
+                <Text type="secondary" className="panoramica-descrizione" id={`sezione-${n.to.slice(1)}`}>
+                  {n.descrizione}
+                </Text>
+              </Card>
+            </Link>
           ))}
-      </Row>
+      </div>
 
       <DettaglioMovimenti
         vista={dettaglio}

@@ -185,5 +185,9 @@ La generazione o apertura del PDF è registrabile dall’app. La stampa fisica d
 
 La scheda **Società → Dati società** richiede la sessione Management.
 I campi sono condivisi fra le stagioni e salvati nel foglio privato del Management.
+Un alias facoltativo consente di trovare una voce anche con un nome breve,
+senza sostituire il nome originale. Per abilitarlo occorre ripubblicare lo
+script aggiornato sullo stesso deployment. Le voci già salvate non richiedono
+una migrazione.
 La spunta per nascondere un valore controlla la visualizzazione. Gli amministratori
-autorizzati e i proprietari del foglio possono leggerlo. Il registro conserva l’operazione senza nomi o valori dei campi.
+autorizzati e i proprietari del foglio possono leggerlo. Il registro conserva l’operazione senza nomi, alias o valori dei campi.

@@ -16,6 +16,8 @@ export interface Giocatore {
   id: string
   nome: string
   cognome: string
+  /** Soprannome facoltativo per l’uso interno; non sostituisce il nominativo ufficiale. */
+  alias?: string
   /** Ospite della rosa, disponibile solo per le presenze agli allenamenti. */
   soloAllenamento?: true
   categoria?: Categoria

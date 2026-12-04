@@ -3283,3 +3283,145 @@ body {
   .partita-cartellini-comandi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .partita-cartellini-comandi > .ant-select { grid-column: 1 / -1; }
 }
+
+/* Scorciatoie di Panoramica: dimensioni uniformi, anche su righe diverse. */
+.panoramica-sezioni {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+.panoramica-sezione { display: block; min-width: 0; border-radius: 12px; }
+.panoramica-sezione:focus-visible { outline: 2px solid var(--rosso); outline-offset: 3px; }
+.panoramica-sezione .tile-card { height: 100%; }
+.panoramica-sezione .tile-card .ant-card-body { padding: 14px; }
+.panoramica-sezione .tile-icon { flex: 0 0 auto; }
+.panoramica-sezione .tile-label { line-height: 1.3; overflow-wrap: anywhere; }
+.panoramica-sezione .panoramica-descrizione {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: auto;
+  padding-top: 4px;
+  min-height: calc(2lh + 4px);
+  font-size: 13px;
+  line-height: 1.35;
+}
+@media (min-width: 768px) {
+  .panoramica-sezioni {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .panoramica-sezione .tile-card .ant-card-body { padding: 18px; }
+}
+@media (min-width: 992px) {
+  .panoramica-sezioni { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Compleanni: decorazione coerente con il club, azioni della stessa misura. */
+.ant-modal-root .ant-modal.compleanni-dialog {
+  top: 0;
+  max-width: calc(100vw - 32px);
+  margin: 0 auto;
+  padding: 0;
+}
+.compleanni-dialog .ant-modal-content {
+  max-height: calc(100dvh - 28px);
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid var(--linea);
+  border-radius: 20px;
+}
+.compleanni-dialog .ant-modal-title {
+  padding-inline-end: 0;
+  text-transform: none;
+  letter-spacing: .01em;
+}
+.compleanni-dialog .ant-modal-header { margin-bottom: 16px; }
+.compleanni-intestazione {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 5.5vw, 25px);
+  line-height: 1.08;
+}
+.compleanni-fregio {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  background: var(--rosso-tenue);
+  color: var(--rosso-testo);
+  border-radius: 12px;
+  font-size: 21px;
+}
+.compleanni-dialog .ant-modal-body {
+  max-height: none;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.compleanni-elenco {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.compleanni-riga {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--cartoncino);
+}
+.compleanni-nome { overflow-wrap: anywhere; font-weight: 600; }
+.compleanni-oggi,
+.compleanni-data {
+  color: var(--testo-2);
+  font-size: 12px;
+  text-align: right;
+}
+.compleanni-oggi {
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: var(--rosso-testo);
+  background: var(--rosso-tenue);
+  font-weight: 600;
+}
+.compleanni-nota {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--testo-2);
+  margin: 12px 0 0;
+}
+.compleanni-nota > .anticon { flex: 0 0 auto; }
+.compleanni-dialog .ant-alert { margin-top: 10px; }
+.compleanni-dialog .ant-modal-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0;
+}
+.compleanni-dialog .ant-modal-footer .ant-btn {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 7px 8px;
+  line-height: 1.25;
+}
+.compleanni-dialog .ant-modal-footer > .ant-btn + .ant-btn { margin-inline-start: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-modal-root .compleanni-dialog { animation-duration: .01ms !important; }
+}
