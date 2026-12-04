@@ -8,9 +8,16 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5181, str
 await server.listen()
 let browser
 try {
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+    headless: true,
+  })
   for (const width of [1440, 390]) {
-    const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
+    const context = await browser.newContext({
+      viewport: { width, height: 950 },
+      reducedMotion: 'reduce',
+      colorScheme: width < 576 ? 'dark' : 'light',
+    })
     const page = await context.newPage(), data = fixtures(), errors = []
     let saved, config = { tipo: 'api', url: '' }, cleared = false, legacy = false
     data.allenamenti = [{ id: 'seduta-test', data: '2026-10-30', presenze: {} }]
@@ -38,7 +45,9 @@ try {
       await route.fulfill({ json: res })
     })
     await page.goto('http://127.0.0.1:5181/#/rosa')
-    await page.getByRole('button', { name: 'Aggiungi ospite', exact: true }).click()
+    const sezioneOspiti = page.getByRole('region', { name: 'Solo allenamento', exact: true })
+    await sezioneOspiti.getByText('Nessun ospite nella lista.', { exact: true }).waitFor()
+    await sezioneOspiti.getByRole('button', { name: 'Aggiungi ospite', exact: true }).click()
     const editor = page.getByRole('dialog', { name: 'Aggiungi ospite' })
     assert.equal(await editor.getByRole('textbox').count(), 2)
     // L'app separa le lettere delle etichette con U+2060 per bloccare l'autofill.
@@ -50,7 +59,25 @@ try {
     await editor.getByRole('button', { name: 'Aggiungi', exact: true }).click()
     const ospite = (await salvataggio).postDataJSON().record
     assert.deepEqual(ospite, { id: ospite.id, nome: 'Mario', cognome: 'Ospitetest', soloAllenamento: true })
-    await page.getByText('Ospitetest Mario', { exact: true }).waitFor()
+    await sezioneOspiti.getByText('Ospitetest Mario', { exact: true }).waitFor()
+    await sezioneOspiti.getByText('1 ospite', { exact: true }).waitFor()
+    const rigaOspite = sezioneOspiti.locator('.ospiti-allenamento-row')
+    await rigaOspite.getByRole('button', { name: 'Modifica Mario Ospitetest', exact: true }).waitFor()
+    const dimensioniProva = width < 576 ? [320, width] : [820, width]
+    for (const w of dimensioniProva) {
+      await page.setViewportSize({ width: w, height: 950 })
+      assert.ok(await rigaOspite.evaluate((riga) => {
+        const nome = riga.querySelector('.ospiti-allenamento-name')
+        const azioni = riga.querySelector('.ospiti-allenamento-azioni')
+        if (!nome || !azioni) return false
+        const rect = riga.getBoundingClientRect()
+        const testo = nome.getBoundingClientRect()
+        const comandi = azioni.getBoundingClientRect()
+        return riga.scrollWidth <= riga.clientWidth + 1
+          && rect.right <= window.innerWidth + 1 && comandi.right <= rect.right
+          && (testo.right <= comandi.left || testo.bottom <= comandi.top)
+      }), 'Nome e azioni degli ospiti non si sovrappongono né escono dalla riga')
+    }
     await page.goto('http://127.0.0.1:5181/#/archivio')
     await page.getByRole('heading', { name: 'Archivio tesserati', exact: true }).waitFor()
     await page.getByText(data.giocatori[0].cognome + ' ' + data.giocatori[0].nome, { exact: true }).waitFor()

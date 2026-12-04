@@ -1,20 +1,29 @@
 import { execFileSync } from 'node:child_process'
 
+const REPO = 'https://github.com/Anto287/gestionaleUs'
+const VERSIONE_INIZIALE = '1.2.0'
+const MAX_VOCI = 20
+
+// Le note di una funzionalità ritirata non devono più descriverla come disponibile.
+const noteRiviste = new Map([
+  [26, 'Rinnova il promemoria compleanni e uniforma le scorciatoie di Panoramica'],
+  [27, 'Ripristina il comportamento precedente dei campi di Rosa e Dati società'],
+])
+
 function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim()
 }
 
-function tipoModifica(titolo) {
-  const match = /^(fix|feat|perf)(?:\([^)]+\))?(!)?:\s+\S/.exec(titolo)
+function modifica(titolo) {
+  const match = /^(fix|feat|perf)(?:\([^)]+\))?(!)?:\s+(\S.*)$/.exec(titolo)
   if (!match || (match[1] !== 'feat' && match[2])) {
     throw new Error(`Titolo o commit non valido: «${titolo}». Inizia con fix:, feat:, feat!: o perf: e aggiungi una descrizione.`)
   }
-  if (match[2]) return 'major'
-  return match[1] === 'feat' ? 'minor' : 'patch'
+  return { tipo: match[1], salto: match[2] ? 'major' : match[1] === 'feat' ? 'minor' : 'patch', nota: match[3] }
 }
 
 if (process.argv[2] === '--titolo') {
-  tipoModifica(process.argv[3] ?? '')
+  modifica(process.argv[3] ?? '')
   process.exit(0)
 }
 
@@ -22,28 +31,50 @@ if (process.argv[2] === '--titolo') {
 const partenza = git('log', '--first-parent', '--diff-filter=A', '--format=%H', '-1', '--', 'scripts/versione-app.mjs')
 if (!partenza) throw new Error('Impossibile trovare il commit iniziale della versione dell’app')
 
-let major = 1
-let minor = 2
-let patch = 0
+let [major, minor, patch] = VERSIONE_INIZIALE.split('.').map(Number)
+const novita = [{
+  versione: VERSIONE_INIZIALE,
+  tipo: 'feat',
+  nota: 'Introduzione del numero di versione del gestionale',
+  giorno: git('show', '-s', '--format=%cs', partenza),
+  url: `${REPO}/commit/${partenza}`,
+}]
 
-const messaggi = git('log', '--first-parent', '--reverse', '--format=%B%x00', `${partenza}..HEAD`)
-for (const messaggio of messaggi.split('\0').map((testo) => testo.trim()).filter(Boolean)) {
+const messaggi = git('log', '--first-parent', '--reverse', '--format=%H%x00%cs%x00%B%x00', `${partenza}..HEAD`)
+const campi = messaggi ? messaggi.split('\0') : []
+for (let i = 0; i + 2 < campi.length; i += 3) {
+  const [hash, giorno, messaggio] = campi.slice(i, i + 3).map((campo) => campo.trim())
   const [oggetto, ...corpo] = messaggio.split('\n')
-  const titolo = /^Merge pull request #\d+ from /.test(oggetto)
-    ? corpo.find((riga) => riga.trim())?.trim() ?? oggetto
-    : oggetto
+  const merge = /^Merge pull request #(\d+) from /.exec(oggetto)
+  const titolo = merge ? corpo.find((riga) => riga.trim())?.trim() ?? oggetto : oggetto
+  const { tipo, salto, nota } = modifica(titolo)
+  const squash = / \(#(\d+)\)$/.exec(nota)
+  const numero = Number(merge?.[1] ?? squash?.[1] ?? 0)
 
-  const tipo = tipoModifica(titolo)
-  if (tipo === 'major') {
+  if (salto === 'major') {
     major += 1
     minor = 0
     patch = 0
-  } else if (tipo === 'minor') {
+  } else if (salto === 'minor') {
     minor += 1
     patch = 0
   } else {
     patch += 1
   }
+
+  novita.push({
+    versione: `${major}.${minor}.${patch}`,
+    tipo,
+    nota: numero
+      ? (noteRiviste.get(numero) ?? nota.replace(/ \(#\d+\)$/, '')).slice(0, 180)
+      : 'Aggiornamento del gestionale',
+    giorno,
+    url: numero ? `${REPO}/pull/${numero}` : `${REPO}/commit/${hash}`,
+  })
 }
 
-console.log(`${major}.${minor}.${patch}`)
+if (process.argv[2] === '--changelog') {
+  console.log(JSON.stringify(novita.reverse().slice(0, MAX_VOCI)))
+} else {
+  console.log(`${major}.${minor}.${patch}`)
+}

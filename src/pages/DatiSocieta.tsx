@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Alert, App, Button, Checkbox, Form, Input, List, Modal, Popconfirm, Result, Space, Typography } from 'antd'
-import { EditOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Checkbox, Form, Input, List, Modal, Popconfirm, Result } from 'antd'
+import { DeleteOutlined, EditOutlined, EyeInvisibleOutlined, EyeOutlined, IdcardOutlined, LockOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { useManagement } from '../management/useManagement'
 
 import { PageHeader } from '../components/PageHeader'
-import '../styles/liste.css'
+import './datiSocieta.css'
 
 interface DatoSocieta {
   id: string
@@ -18,8 +18,9 @@ type Campi = Omit<DatoSocieta, 'id'>
 export function DatiSocieta() {
   const { sbloccato, apriAccesso } = useManagement()
   return <>
-    <PageHeader titolo="Dati società" />
-    {sbloccato ? <EditorDatiSocieta /> : <Result icon={<LockOutlined />} title="Accesso riservato"
+    <PageHeader titolo="Dati società" sottotitolo="L’archivio dei riferimenti della società." />
+    {sbloccato ? <EditorDatiSocieta /> : <Result className="dati-societa-accesso" icon={<LockOutlined />} title="Accesso riservato"
+      subTitle="L’archivio è disponibile dopo l’accesso come amministratore."
       extra={<Button type="primary" onClick={apriAccesso}>Accedi come amministratore</Button>} />}
   </>
 }
@@ -89,42 +90,62 @@ function EditorDatiSocieta() {
     }
   }
 
-  const risultati = campi.filter((dato) => dato.nome.toLocaleLowerCase('it').includes(ricerca.trim().toLocaleLowerCase('it')))
+  const filtro = ricerca.trim().toLocaleLowerCase('it')
+  const risultati = campi.filter((dato) => dato.nome.toLocaleLowerCase('it').includes(filtro))
     .sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
+  const statoElenco = filtro
+    ? `${risultati.length} ${risultati.length === 1 ? 'risultato' : 'risultati'} su ${campi.length}`
+    : `${campi.length} ${campi.length === 1 ? 'campo' : 'campi'}`
 
-  return <>
-    <div className="liste-toolbar">
-      <Input.Search aria-label="Cerca campi" placeholder="Cerca per nome" allowClear value={ricerca}
-        onChange={(e) => setRicerca(e.target.value)} style={{ maxWidth: 480 }} />
-      <Button type="primary" icon={<PlusOutlined />} disabled={caricamento || salvataggio || !!errore}
+  return <section className="dati-societa" aria-labelledby="dati-societa-archivio">
+    <header className="dati-societa-intro">
+      <span className="dati-societa-emblema" aria-hidden><IdcardOutlined /></span>
+      <div>
+        <h2 id="dati-societa-archivio">Archivio societario</h2>
+        <p>I valori riservati restano nascosti nell’elenco finché non li mostri.</p>
+      </div>
+      <Button className="dati-societa-aggiungi" type="primary" icon={<PlusOutlined aria-hidden />} disabled={caricamento || salvataggio || !!errore}
         onClick={() => apri('nuovo')}>Aggiungi campo</Button>
-    </div>
+    </header>
     {errore ? <Alert type="error" showIcon message="Impossibile caricare i dati della società" description={errore}
-      action={<Button onClick={() => aggiorna((prima) => prima + 1)}>Riprova</Button>} /> :
-      <List rowKey="id" loading={caricamento} dataSource={risultati}
+      action={<Button onClick={() => aggiorna((prima) => prima + 1)}>Riprova</Button>} /> : <>
+      <div className="dati-societa-ricerca">
+        <Input aria-label="Cerca campi" prefix={<SearchOutlined aria-hidden />} placeholder="Cerca per nome" allowClear value={ricerca}
+          onChange={(e) => setRicerca(e.target.value)} />
+        <span className="dati-societa-conteggio" role="status">{caricamento ? 'Caricamento…' : statoElenco}</span>
+      </div>
+      <List className="dati-societa-elenco" rowKey="id" loading={caricamento} dataSource={risultati} split={false}
         pagination={risultati.length > 10 ? { pageSize: 10, simple: true } : false}
-        locale={{ emptyText: ricerca ? 'Nessun campo trovato' : 'Nessun campo inserito' }}
+        locale={{ emptyText: <div className="dati-societa-vuoto">
+          <strong>{filtro ? 'Nessun campo trovato' : 'Nessun campo inserito'}</strong>
+          <span>{filtro ? 'Prova a cercare un altro nome.' : 'Usa «Aggiungi campo» per creare la prima voce.'}</span>
+        </div> }}
         renderItem={(dato) => {
           const visibile = visibili.includes(dato.id)
-          return <List.Item className="liste-indice-riga">
-            <div className="liste-indice-testo">
-              <Typography.Text strong className="liste-valore">{dato.nome}</Typography.Text>
-              <Typography.Paragraph className="liste-valore">
-                {dato.riservato && !visibile ? '••••••••' : dato.valore || '—'}
-              </Typography.Paragraph>
+          const nascosto = dato.riservato && !visibile
+          return <List.Item className="dati-societa-riga">
+            <div className="dati-societa-testo">
+              <div className="dati-societa-titolo">
+                <h3>{dato.nome}</h3>
+                {dato.riservato && <span className="dati-societa-riservato"><LockOutlined aria-hidden /> Riservato</span>}
+              </div>
+              <p className="dati-societa-valore" data-nascosto={nascosto || undefined}>
+                {nascosto ? <><span aria-hidden>••••••••</span><span className="dati-societa-sr">Valore nascosto</span></> : dato.valore || '—'}
+              </p>
             </div>
-            <Space wrap>
-              {dato.riservato && <Button onClick={() => setVisibili((prima) =>
+            <div className="dati-societa-azioni" data-riservato={dato.riservato}>
+              {dato.riservato && <Button icon={visibile ? <EyeInvisibleOutlined aria-hidden /> : <EyeOutlined aria-hidden />} onClick={() => setVisibili((prima) =>
                 visibile ? prima.filter((id) => id !== dato.id) : [...prima, dato.id]
               )}>{visibile ? 'Nascondi' : 'Mostra'}</Button>}
-              <Button icon={<EditOutlined />} aria-label="Modifica" disabled={salvataggio} onClick={() => apri(dato)}>Modifica</Button>
+              <Button icon={<EditOutlined aria-hidden />} aria-label="Modifica" disabled={salvataggio} onClick={() => apri(dato)}>Modifica</Button>
               <Popconfirm title="Eliminare questo campo?" okText="Elimina" cancelText="Annulla"
                 okButtonProps={{ danger: true }} onConfirm={() => elimina(dato.id)}>
-                <Button danger disabled={salvataggio}>Elimina</Button>
+                <Button danger icon={<DeleteOutlined aria-hidden />} disabled={salvataggio}>Elimina</Button>
               </Popconfirm>
-            </Space>
+            </div>
           </List.Item>
-        }} />}
+        }} />
+    </>}
     <Modal title={editor === 'nuovo' ? 'Aggiungi campo' : 'Modifica campo'} open={editor !== null}
       onCancel={() => { if (!salvataggio) { setEditor(null); form.resetFields() } }}
       onOk={() => form.submit()} confirmLoading={salvataggio} okButtonProps={{ 'aria-label': 'Salva' }} okText="Salva" cancelText="Annulla" forceRender>
@@ -142,5 +163,5 @@ function EditorDatiSocieta() {
         </Form.Item>
       </Form>
     </Modal>
-  </>
+  </section>
 }

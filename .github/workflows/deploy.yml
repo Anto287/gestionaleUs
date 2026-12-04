@@ -38,6 +38,8 @@ jobs:
         run: |
           versione="$(node scripts/versione-app.mjs)"
           printf 'VITE_APP_VERSION=%s\n' "$versione" >> "$GITHUB_ENV"
+          changelog="$(node scripts/versione-app.mjs --changelog)"
+          printf 'VITE_APP_CHANGELOG=%s\n' "$changelog" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run lint
