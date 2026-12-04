@@ -100,20 +100,26 @@ try {
     assert.ok(ok.y + ok.height <= misura.height, 'azioni visibili')
     await page.keyboard.press('Escape')
     await dialogo(page).waitFor({ state: 'hidden' })
-    for (const selettore of ['.panoramica-statistiche .stat-card', '.panoramica-sezioni .tile-card']) {
-      const gruppo = page.locator(selettore)
-      await gruppo.first().waitFor()
-      const misure = await gruppo.evaluateAll((card) =>
-        card.map((el) => {
-          const { width, height, left, right } = el.getBoundingClientRect()
-          return { width, height, left, right }
-        }),
-      )
-      assert.ok(misure.length > 1, 'card mostrate in Panoramica')
-      for (const card of misure) {
-        assert.ok(Math.abs(card.width - misure[0].width) < 1 && Math.abs(card.height - misure[0].height) < 1, `card uniformi in ${selettore}`)
-        assert.ok(card.left >= 0 && card.right <= misura.width + 1, 'card senza overflow orizzontale')
-      }
+    const riepilogo = page.locator('.stat-card')
+    await riepilogo.nth(4).waitFor()
+    const alto = await riepilogo.evaluateAll((card) => card.slice(0, 5).map((el) => el.getBoundingClientRect().width))
+    if (misura.width < 576) assert.ok(alto[0] > alto[1] * 1.8, 'Saldo a tutta larghezza su telefono, come prima')
+    else {
+      assert.ok(Math.abs(alto[0] - alto[1]) < 1 && Math.abs(alto[0] - alto[2]) < 1, 'prime tre card del riepilogo in terzi')
+      assert.ok(alto[3] > alto[0] * 1.4 && Math.abs(alto[3] - alto[4]) < 1, 'ultime due card del riepilogo a metà')
+    }
+    const scorciatoie = page.locator('.panoramica-sezioni .tile-card')
+    await scorciatoie.first().waitFor()
+    const misure = await scorciatoie.evaluateAll((card) =>
+      card.map((el) => {
+        const { width, height, left, right } = el.getBoundingClientRect()
+        return { width, height, left, right }
+      }),
+    )
+    assert.ok(misure.length > 1, 'scorciatoie mostrate in Panoramica')
+    for (const card of misure) {
+      assert.ok(Math.abs(card.width - misure[0].width) < 1 && Math.abs(card.height - misure[0].height) < 1, 'scorciatoie uniformi')
+      assert.ok(card.left >= 0 && card.right <= misura.width + 1, 'scorciatoie senza overflow orizzontale')
     }
     await page.close()
   }

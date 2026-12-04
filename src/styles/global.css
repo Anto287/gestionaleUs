@@ -3284,36 +3284,12 @@ body {
   .partita-cartellini-comandi > .ant-select { grid-column: 1 / -1; }
 }
 
-/* Panoramica: tutti gli elementi di un gruppo condividono la stessa misura,
-   anche su righe diverse. I contenuti lunghi possono aumentare l'intera griglia. */
-.panoramica-statistiche,
+/* Scorciatoie di Panoramica: dimensioni uniformi, anche su righe diverse. */
 .panoramica-sezioni {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 12px;
-}
-.panoramica-statistiche { margin-bottom: 8px; }
-.panoramica-statistiche .stat-card .ant-card-body {
-  padding: 38px 12px 12px;
-}
-.panoramica-statistiche .stat-card .stat-icon {
-  top: 12px;
-  right: auto;
-  inset-inline-start: 12px;
-  font-size: 19px;
-  line-height: 1;
-}
-.panoramica-statistiche .stat-card .stat-freccia {
-  position: absolute;
-  inset-block-start: 17px;
-  inset-inline-end: 12px;
-}
-.panoramica-statistiche .stat-card .stat-corpo { min-width: 0; }
-.panoramica-statistiche .stat-card .ant-statistic-title { padding-right: 0; }
-.panoramica-statistiche .stat-card .ant-statistic-content {
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
 }
 .panoramica-sezione { display: block; min-width: 0; border-radius: 12px; }
 .panoramica-sezione:focus-visible { outline: 2px solid var(--rosso); outline-offset: 3px; }
@@ -3333,36 +3309,15 @@ body {
   font-size: 13px;
   line-height: 1.35;
 }
-@media (min-width: 576px) {
-  .panoramica-statistiche,
+@media (min-width: 768px) {
   .panoramica-sezioni {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-  }
-  .panoramica-statistiche .stat-card .ant-card-body {
-    padding: 44px 16px 16px;
-  }
-  .panoramica-statistiche .stat-card .stat-icon {
-    top: 14px;
-    inset-inline-start: 16px;
-    font-size: 22px;
-  }
-  .panoramica-statistiche .stat-card .stat-freccia {
-    inset-block-start: 20px;
-    inset-inline-end: 16px;
   }
   .panoramica-sezione .tile-card .ant-card-body { padding: 18px; }
 }
 @media (min-width: 992px) {
   .panoramica-sezioni { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 1200px) {
-  .panoramica-statistiche { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-@media (max-width: 575.98px) {
-  .panoramica-statistiche .stat-card .ant-statistic-content {
-    font-size: clamp(17px, 5vw, 22px) !important;
-  }
 }
 
 /* Compleanni: decorazione coerente con il club, azioni della stessa misura. */
