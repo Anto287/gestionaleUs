@@ -1482,7 +1482,7 @@ function mgmtDatiSocieta_(p) {
       var righe = dati ? dati.getLastRow() - 1 : 0;
       var items = righe <= 0 ? [] : dati.getRange(2, 2, righe, 1).getValues()
         .map(function (riga) { return JSON.parse(riga[0]); });
-      return { ok: true, items: items, aliasSupportati: true };
+      return { ok: true, items: items };
     }
     var id = String(p.id || '');
     if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error('Campo non valido');
@@ -1491,22 +1491,11 @@ function mgmtDatiSocieta_(p) {
     if (!elimina && (!nome || nome.length > 120 || typeof p.valore !== 'string' || p.valore.length > 2000)) {
       throw new Error('Controlla il nome e il valore del campo');
     }
-    var aliasFornito = Object.prototype.hasOwnProperty.call(p, 'alias');
-    var alias = typeof p.alias === 'string' ? p.alias.trim() : '';
-    if (!elimina && aliasFornito && (typeof p.alias !== 'string' || alias.length > 120)) {
-      throw new Error('L’alias deve avere al massimo 120 caratteri');
-    }
     var sheet = mgmtSheet_(name, !elimina);
     var row = mgmtRow_(sheet, id);
     if ((elimina || p.modifica === true) && !row) throw new Error('Campo non più disponibile. Aggiorna la scheda.');
     if (elimina) sheet.deleteRows(row, 1);
-    else {
-      var campo = { id: id, nome: nome, valore: p.valore, riservato: p.riservato === true };
-      // I client precedenti non inviano l'alias: non perderlo quando aggiornano un campo.
-      if (!aliasFornito && row) alias = mgmtRead_(sheet, row).alias;
-      if (alias) campo.alias = alias;
-      mgmtWrite_(sheet, row, id, campo);
-    }
+    else mgmtWrite_(sheet, row, id, { id: id, nome: nome, valore: p.valore, riservato: p.riservato === true });
     mgmtSimpleEvent_(p, elimina ? 'Eliminazione campo' : row ? 'Modifica campo' : 'Creazione campo', 'datiSocieta', 'riuscita');
     return { ok: true };
   });

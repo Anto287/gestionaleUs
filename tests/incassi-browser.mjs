@@ -37,12 +37,11 @@ try {
       if (r.action === 'managementDatiSocieta') {
         assert.equal(r.adminToken, 'test-admin')
         res.items = campiSocieta
-        if (width !== 820) res.aliasSupportati = true
       }
       if (r.action === 'managementSalvaDatoSocieta') {
         assert.equal(r.adminToken, 'test-admin')
-        const { id, nome, valore, riservato, alias } = r
-        campiSocieta = [...campiSocieta.filter((x) => x.id !== id), { id, nome, valore, riservato, alias }]
+        const { id, nome, valore, riservato } = r
+        campiSocieta = [...campiSocieta.filter((x) => x.id !== id), { id, nome, valore, riservato }]
       }
       if (r.action === 'localActivities') res.registrati = r.eventi.map((e) => e.id)
       if (r.action === 'managementStandingsConfig') res.config = { tipo: 'nessuna' }
@@ -120,43 +119,16 @@ try {
     await page.getByRole('button', { name: 'Accedi', exact: true }).click()
     await page.getByRole('button', { name: 'Aggiungi campo' }).click()
     await page.getByLabel(etichetta('Nome')).fill('Password posta societaria')
-    if (width === 820) {
-      await page.getByText('Per usare gli alias, aggiorna il servizio Apps Script.').waitFor()
-      assert.equal(await page.getByLabel(etichetta('Alias')).count(), 0)
-    } else await page.getByLabel(etichetta('Alias')).fill(' Posta club ')
     await page.getByLabel(etichetta('Valore')).fill('valore-test')
     await page.getByRole('button', { name: 'Salva', exact: true }).click()
     await page.getByText('Password posta societaria', { exact: true }).waitFor()
-    if (width !== 820) {
-      const campo = page.locator('.liste-indice-riga').filter({ hasText: 'Posta club' })
-      await campo.getByText('Password posta societaria', { exact: true }).waitFor()
-      const cerca = page.getByLabel('Cerca campi')
-      await cerca.fill('inesistente')
-      await campo.waitFor({ state: 'hidden' })
-      await cerca.fill('POSTA CLUB')
-      await campo.waitFor()
-      await cerca.fill('societaria')
-      await campo.waitFor()
-      await cerca.clear()
-      await page.reload()
-      await campo.waitFor()
-      assert.equal(actions.find((r) => r.action === 'managementSalvaDatoSocieta').alias, 'Posta club')
-    } else {
-      assert.equal('alias' in actions.find((r) => r.action === 'managementSalvaDatoSocieta'), false)
-    }
     assert.equal(await page.getByText('valore-test', { exact: true }).count(), 0)
     await page.getByRole('button', { name: 'Mostra', exact: true }).click()
     await page.getByText('valore-test', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Modifica', exact: true }).click()
     await page.getByLabel(etichetta('Nome')).fill('Accesso posta societaria')
-    if (width !== 820) {
-      const alias = page.getByLabel(etichetta('Alias'))
-      assert.equal(await alias.inputValue(), 'Posta club')
-      await alias.clear()
-    }
     await page.getByRole('button', { name: 'Salva', exact: true }).click()
     await page.getByText('Accesso posta societaria', { exact: true }).waitFor()
-    assert.equal(await page.getByText('Posta club', { exact: true }).count(), 0)
     assert.equal(await page.getByText('valore-test', { exact: true }).count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     await page.evaluate(() => localStorage.removeItem('usriolunato:__management_token'))
