@@ -22,10 +22,8 @@ fileIdSezione_ = (function (precedente) {
   var cartelle = Object.create(null);
   return function (collection, season) {
     if (typeof Drive === 'undefined') return precedente(collection, season);
-    var key = seasonKey_(season), cacheKey = 'file/' + key + '/' + collection;
+    var key = seasonKey_(season);
     try {
-      var cached = CacheService.getScriptCache().get(cacheKey);
-      if (cached) return cached;
       var folder = FILE_RADICE[collection] ? PARENT_FOLDER_ID : cercaPerNome_(PARENT_FOLDER_ID, key, MIME_CARTELLA);
       if (!folder) return null;
       if (!Object.prototype.hasOwnProperty.call(cartelle, folder)) {
@@ -44,7 +42,6 @@ fileIdSezione_ = (function (precedente) {
       }
       var name = FILE_RADICE[collection] || FILE_STAGIONE[collection] || nomeFile_(collection);
       var id = cartelle[folder][name] || null;
-      if (id) CacheService.getScriptCache().put(cacheKey, id, CACHE_FILE_SECONDI);
       return id;
     } catch (err) { return precedente(collection, season); }
   };
@@ -111,3 +108,4 @@ listAllItems = (function (precedente) {
     return out.concat(precedente(fallback));
   };
 })(listAllItems);
+

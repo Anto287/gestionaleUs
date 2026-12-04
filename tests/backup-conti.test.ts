@@ -14,6 +14,7 @@ function setup() {
   const accesso = randomUUID()
   const sessione = randomUUID()
   const context = vm.createContext({
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => accesso }) },
     Date: ClockDate,
     SpreadsheetApp: { flush() {} },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
@@ -26,7 +27,7 @@ function setup() {
     },
   })
   const source = readFileSync(new URL('../docs/apps-script.gs', import.meta.url), 'utf8')
-  vm.runInContext('const accessoTest = ' + JSON.stringify(accesso) + '\n' + source.replace("const SECRET = '';", 'const SECRET = accessoTest;'), context)
+  vm.runInContext(source, context)
   context.mgmtProps_ = () => ({ getProperty: (k: string) => props.get(k), setProperty: (k: string, v: string) => props.set(k, v) })
   context.mgmtSession_ = (p: { adminToken?: string }) => p.adminToken === sessione
   context.listDalFoglio_ = (c: string, season: string) => structuredClone(records.get(c + '/' + season) || [])
@@ -107,3 +108,4 @@ test('conti: tre copie indipendenti, ripristino riservato e reset con insoluti',
   assert.equal(admin('Ripristina', { revisione, tipo: 'manuale', dataBackup: prima.copie.manuale.data }).ok, false)
   assert.deepEqual(admin('Ripristina', { revisione, tipo: 'settimanale', dataBackup: dopo.copie.settimanale.data }).items, originale)
 })
+

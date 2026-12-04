@@ -1,10 +1,9 @@
 // ====== DA COMPILARE ======
-const PARENT_FOLDER_ID = '';
-const SECRET = '';
-const ARCHIVIO_DOCUMENTI_ID = '';
-const ARCHIVIO_FOTO_ID = '';
+const PARENT_FOLDER_ID = PropertiesService.getScriptProperties().getProperty('PARENT_FOLDER_ID') || '';
+const SECRET = PropertiesService.getScriptProperties().getProperty('APP_SECRET') || '';
+const ARCHIVIO_DOCUMENTI_ID = PropertiesService.getScriptProperties().getProperty('ARCHIVIO_DOCUMENTI_ID') || '';
+const ARCHIVIO_FOTO_ID = PropertiesService.getScriptProperties().getProperty('ARCHIVIO_FOTO_ID') || '';
 var CACHE_SECONDI = 600; // 10 minuti: gli elenchi
-var CACHE_FILE_SECONDI = 21600; // 6 ore: gli id dei file, che non cambiano mai
 var CACHE_PEZZO = 90000;
 // ===========================
 
@@ -49,7 +48,21 @@ const DATO_COL = 'dato_json'; // colonna tecnica (nascosta) col record esatto
 // quando i dati arrivano in fondo, il foglio si allunga da solo di altre 1000
 const RIGHE_LIBERE = 1000;
 
-function doGet(e) { return route(e.parameter); }
+function calendarToken_(season) {
+  if (typeof season !== 'string' || !/^\d{4}[/\-]\d{2}$/.test(season)) return '';
+  var key = mgmtProps_().getProperty('CALENDAR_SECRET');
+  if (!key || key.length < 32 || key === SECRET) return '';
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(seasonKey_(season), key));
+}
+
+function doGet(e) {
+  var p = e.parameter || {};
+  var expected = p.action === 'ics' && calendarToken_(p.season);
+  if (!expected || p.secret !== undefined || !mgmtEqual_(expected, p.token || '')) {
+    return json({ ok: false, error: 'non autorizzato' });
+  }
+  return icsCalendar(p.season);
+}
 function doPost(e) {
   var body = {};
   try { body = JSON.parse(e.postData.contents); } catch (err) {}
@@ -65,7 +78,7 @@ function doPost(e) {
 function secretOk_(candidate) {
   var a = String(candidate == null ? '' : candidate);
   var b = String(SECRET);
-  if (a.length !== b.length) return false;
+  if (b.length < 32 || a.length !== b.length) return false;
   var diff = 0;
   for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
@@ -96,7 +109,9 @@ function routeOriginal_(p) {
       case 'archivioFile':  return json(archivioFile(p.id));
       case 'archivioUpload':return json({ ok: true, item: archivioUpload(p.cartella, p.nome, p.tipo, p.dataBase64) });
       case 'archivioDelete':return json({ ok: true, deletedId: archivioDelete(p.id) });
-      case 'ics':           return icsCalendar(p.season); // feed calendario (GET, per abbonarsi)
+      case 'calendarToken':
+        var token = calendarToken_(p.season);
+        return token ? json({ ok: true, token: token }) : json({ ok: false, error: 'Feed calendario non configurato' });
       case 'listAll':       return json({ ok: true, liste: listAllItems(p.richieste) });
       case 'promemoriaTessere':
       case 'confermaStampaTessere':
@@ -127,13 +142,39 @@ function withLock_(fn) {
   try { return fn(); } finally { mgmtLockHeld_ = false; lock.releaseLock(); }
 }
 
+// Eseguire dall'editor. Legge soltanto metadati delle tre radici configurate.
+function verificaCondivisioniDrive() {
+  var visitati = new Set(), pubblici = 0;
+  function controlla(elemento) {
+    var accesso = elemento.getSharingAccess();
+    if (accesso === DriveApp.Access.ANYONE || accesso === DriveApp.Access.ANYONE_WITH_LINK) {
+      pubblici++;
+      console.log('Accesso pubblico: ' + elemento.getId() + ' (' + accesso + ')');
+    }
+  }
+  function visita(cartella) {
+    if (visitati.has(cartella.getId())) return;
+    visitati.add(cartella.getId());
+    controlla(cartella);
+    var files = cartella.getFiles(), folders = cartella.getFolders();
+    while (files.hasNext()) controlla(files.next());
+    while (folders.hasNext()) visita(folders.next());
+  }
+  [PARENT_FOLDER_ID, ARCHIVIO_DOCUMENTI_ID, ARCHIVIO_FOTO_ID].forEach(function (id) {
+    if (!id) throw new Error('Configura tutti e tre gli ID delle cartelle');
+    visita(DriveApp.getFolderById(id));
+  });
+  console.log('Controllo completato. Elementi pubblici rilevati: ' + pubblici);
+}
+
 function parentFolder_() {
   return DriveApp.getFolderById(PARENT_FOLDER_ID);
 }
 
 /** Nel Drive la "/" del nome stagione diventa "-" (2025/26 → 2025-26). */
 function seasonKey_(season) {
-  return String(season).replace(/\//g, '-').trim();
+  if (typeof season !== 'string' || !/^(?:globale|\d{4}[/\-]\d{2})$/.test(season)) throw new Error('Stagione non valida');
+  return season.replace(/\//g, '-');
 }
 
 // ===== cartelle e file =====
@@ -225,9 +266,26 @@ function docMeta_(file) {
   };
 }
 
-/** Chi ha il link può modificare: così tutta la società lavora sugli stessi file. */
-function condividiViaLink_(file) {
-  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); } catch (e) {}
+// I file ereditano i permessi della cartella. I riferimenti ricevuti
+// dal browser vengono verificati prima di ogni accesso al file.
+function documentoAutorizzato_(id, season) {
+  var file = DriveApp.getFileById(String(id));
+  if (PARENT_FOLDER_ID && !file.isTrashed() && file.getMimeType() !== 'application/vnd.google-apps.shortcut') {
+    var parents = file.getParents();
+    while (parents.hasNext()) {
+      var docs = parents.next();
+      if (docs.isTrashed() || docs.getName() !== DOCUMENTI_FOLDER) continue;
+      var seasons = docs.getParents();
+      while (seasons.hasNext()) {
+        var folder = seasons.next();
+        if (folder.isTrashed() || !/^\d{4}-\d{2}$/.test(folder.getName())) continue;
+        if (season !== undefined && folder.getName() !== seasonKey_(season)) continue;
+        var roots = folder.getParents();
+        while (roots.hasNext()) if (roots.next().getId() === PARENT_FOLDER_ID) return file;
+      }
+    }
+  }
+  throw new Error('Documento non autorizzato');
 }
 
 // ===== scrittura (sempre sotto lock) =====
@@ -329,7 +387,7 @@ function promemoriaTessere_(p) {
 
 function deleteItem(collection, season, id) {
   if (collection === 'documenti') {
-    DriveApp.getFileById(id).setTrashed(true);
+    documentoAutorizzato_(id, season).setTrashed(true);
     return id;
   }
   return withLock_(function () {
@@ -345,7 +403,6 @@ function uploadDoc(season, nome, tipo, dataBase64) {
     var docFolder = ensureChildFolder_(seasonFolder, DOCUMENTI_FOLDER);
     var blob = Utilities.newBlob(Utilities.base64Decode(dataBase64), tipo || 'application/octet-stream', nome);
     var file = docFolder.createFile(blob);
-    condividiViaLink_(file);
     return docMeta_(file);
   });
 }
@@ -359,7 +416,6 @@ function uploadGrafica(nome, dataBase64) {
     var folder = ensureChildFolder_(parentFolder_(), GRAFICA_FOLDER);
     var blob = Utilities.newBlob(Utilities.base64Decode(dataBase64), 'image/png', nome);
     var file = folder.createFile(blob);
-    condividiViaLink_(file);
     return docMeta_(file);
   });
 }
@@ -379,7 +435,6 @@ function createDoc(season, nome, tipo) {
       : DocumentApp.create(nomePulito).getId();
     var file = DriveApp.getFileById(id);
     file.moveTo(docFolder);
-    condividiViaLink_(file);
     return docMeta_(file);
   });
 }
@@ -391,7 +446,7 @@ function createDoc(season, nome, tipo) {
  */
 function renameDoc(id, nome) {
   return withLock_(function () {
-    var file = DriveApp.getFileById(String(id));
+    var file = documentoAutorizzato_(id);
     var nomePulito = String(nome || '').trim();
     if (nomePulito) file.setName(nomePulito);
     return docMeta_(file);
@@ -410,7 +465,7 @@ function renameDoc(id, nome) {
  * la vista "riflowata" del visualizzatore Google.
  */
 function exportPdf(id) {
-  var file = DriveApp.getFileById(String(id));
+  var file = documentoAutorizzato_(id);
   var tipo = file.getMimeType();
   if (tipo === 'application/pdf') return Utilities.base64Encode(file.getBlob().getBytes());
   if (tipo.indexOf('application/vnd.google-apps') === 0)
@@ -781,6 +836,8 @@ function readSeasons() {
 
 function writeSeasons(stagioni, attiva) {
   return withLock_(function () {
+    stagioni.forEach(seasonKey_);
+    if (attiva) seasonKey_(attiva);
     var sh = ensureSeasonsSheet_();
     sh.clear();
     var rows = [['Stagione', 'Attiva']];
@@ -805,7 +862,8 @@ function archivioFolderId_(cartella) {
  */
 function archivioFileById_(id) {
   var file = DriveApp.getFileById(String(id));
-  var ammesse = [ARCHIVIO_DOCUMENTI_ID, ARCHIVIO_FOTO_ID];
+  if (file.isTrashed() || file.getMimeType() === 'application/vnd.google-apps.shortcut') throw new Error('File non autorizzato');
+  var ammesse = [ARCHIVIO_DOCUMENTI_ID, ARCHIVIO_FOTO_ID].filter(Boolean);
   var genitori = file.getParents();
   while (genitori.hasNext()) {
     if (ammesse.indexOf(genitori.next().getId()) >= 0) return file;
@@ -967,15 +1025,9 @@ function cercaPerNome_(parentId, nome, mimeType) {
 var MIME_FOGLIO = 'application/vnd.google-apps.spreadsheet';
 var MIME_CARTELLA = 'application/vnd.google-apps.folder';
 
-/** L'id del foglio di una sezione; una volta trovato resta in memoria 6 ore. */
+/** L'id del foglio di una sezione; la posizione viene verificata in ogni richiesta. */
 function fileIdSezione_(collection, season) {
   var key = seasonKey_(season);
-  var chiave = 'file/' + key + '/' + collection;
-  try {
-    var salvato = CacheService.getScriptCache().get(chiave);
-    if (salvato) return salvato;
-  } catch (err) {}
-
   var id = null;
   if (FILE_RADICE[collection]) {
     id = cercaPerNome_(PARENT_FOLDER_ID, FILE_RADICE[collection], MIME_FOGLIO);
@@ -983,17 +1035,9 @@ function fileIdSezione_(collection, season) {
     var cartella = cercaPerNome_(PARENT_FOLDER_ID, key, MIME_CARTELLA);
     if (cartella) id = cercaPerNome_(cartella, FILE_STAGIONE[collection] || nomeFile_(collection), MIME_FOGLIO);
   }
-  if (id) {
-    try { CacheService.getScriptCache().put(chiave, id, CACHE_FILE_SECONDI); } catch (err) {}
-  }
   return id;
 }
 
-function dimenticaFileId_(collection, season) {
-  try {
-    CacheService.getScriptCache().remove('file/' + seasonKey_(season) + '/' + collection);
-  } catch (err) {}
-}
 
 // ===== lettura (sostituisce la listItems attuale) =====
 
@@ -1043,7 +1087,6 @@ function listItems(collection, season) {
     } catch (err) {
       // id vecchio (file spostato o rinominato), scheda che non c'è ancora,
       // servizio non disponibile: si riprova alla maniera di prima
-      dimenticaFileId_(collection, season);
       items = null;
     }
   }
@@ -1247,7 +1290,7 @@ function mgmtSession_(p) {
   var raw = mgmtProps_().getProperty('MANAGEMENT_SESSION_' + deviceId);
   if (!raw) return false;
   var data = JSON.parse(raw);
-  return data.tokenHash === mgmtDigest_(token) && data.passwordHash === mgmtDigest_(password);
+  return Number.isFinite(data.expiresAt) && Date.now() < data.expiresAt && data.tokenHash === mgmtDigest_(token) && data.passwordHash === mgmtDigest_(password);
 }
 function mgmtLogin_(p) {
   return withLock_(function () {
@@ -1267,8 +1310,8 @@ function mgmtLogin_(p) {
     }
     props.deleteProperty('MANAGEMENT_LOGIN_ATTEMPTS');
     var token = Utilities.getUuid() + Utilities.getUuid();
-    // Un solo token attivo per browser; conserva soltanto impronte, senza scadenza.
-    props.setProperty('MANAGEMENT_SESSION_' + deviceId, JSON.stringify({ tokenHash: mgmtDigest_(token), passwordHash: mgmtDigest_(password) }));
+    // Un solo token attivo per browser, valido per otto ore.
+    props.setProperty('MANAGEMENT_SESSION_' + deviceId, JSON.stringify({ expiresAt: now + 8 * 60 * 60 * 1000, tokenHash: mgmtDigest_(token), passwordHash: mgmtDigest_(password) }));
     mgmtSimpleEvent_(p, 'Accesso Management', 'management', 'riuscita');
     return json({ ok: true, token: token, persistent: true });
   });
@@ -1368,7 +1411,7 @@ function mgmtSnapshot_(p) {
       if (label) a.elemento = String(label.descrizione || (label.nome ? label.nome + (label.cognome ? ' ' + label.cognome : '') : '') || label.avversario || label.id || '').slice(0, 160);
       if (p.action === 'put') a.azione = before ? 'Modifica' : 'Creazione';
       a.dettagli = mgmtDiff_(before, p.action === 'delete' ? null : p.record);
-    } else if (p.action === 'delete') a.elemento = DriveApp.getFileById(p.id).getName();
+    } else if (p.action === 'delete') a.elemento = documentoAutorizzato_(p.id, p.season).getName();
   } else if (p.action === 'putAll') {
     a.dettagli = [{ campo: 'Record nella raccolta', prima: String(listDalFoglio_(p.collection, p.season).length), dopo: String((p.records || []).length) }];
   } else if (p.action === 'setSeasons') {
@@ -1382,7 +1425,7 @@ function mgmtSnapshot_(p) {
     a.sezione = p.action.indexOf('archivio') === 0 ? 'archivio' : p.action === 'uploadGrafica' ? 'grafica' : 'documenti';
     if (p.action === 'archivioDelete') a.elemento = archivioFileById_(p.id).getName();
     if (p.action === 'renameDoc') {
-      a.dettagli = [{ campo: 'Nome', prima: DriveApp.getFileById(p.id).getName(), dopo: String(p.nome || '').slice(0, 240) }];
+      a.dettagli = [{ campo: 'Nome', prima: documentoAutorizzato_(p.id, p.season).getName(), dopo: String(p.nome || '').slice(0, 240) }];
     }
   }
   return a;
@@ -1501,10 +1544,21 @@ function mgmtDatiSocieta_(p) {
   });
 }
 
+var RACCOLTE_AMMESSE = ['confermeCompleanni', 'giocatori', 'allenamenti', 'partite', 'appuntamenti', 'promemoria', 'distinte', 'calciPiazzati', 'magazzino', 'materiale', 'manutenzione', 'manutenzioniPeriodiche', 'borsaMedica', 'divise', 'tornei', 'conti', 'serviziIncasso', 'partecipantiIncasso', 'speseCondivise', 'avversari', 'loghi', 'documenti', 'liste', 'righeLista'];
+function validaRaccolta_(r) {
+  if (!r || RACCOLTE_AMMESSE.indexOf(r.collection) < 0) throw new Error('Raccolta non valida');
+  seasonKey_(r.season);
+}
+
 function route(p) {
   try {
     p = p || {};
     if (!SECRET || !secretOk_(p.secret)) { Utilities.sleep(1000); return json({ ok: false, error: 'non autorizzato' }); }
+    if (['put', 'list', 'putAll', 'delete'].indexOf(p.action) >= 0) validaRaccolta_(p);
+    if (p.action === 'listAll') {
+      if (!Array.isArray(p.richieste)) throw new Error('Richiesta non valida');
+      p.richieste.forEach(validaRaccolta_);
+    }
     // Il registro non è mai accessibile attraverso gli endpoint normali,
     // nemmeno conoscendo l'id del suo file.
     var managementFile = mgmtProps_().getProperty('MANAGEMENT_FILE_ID');
@@ -1839,10 +1893,8 @@ fileIdSezione_ = (function (precedente) {
   var cartelle = Object.create(null);
   return function (collection, season) {
     if (typeof Drive === 'undefined') return precedente(collection, season);
-    var key = seasonKey_(season), cacheKey = 'file/' + key + '/' + collection;
+    var key = seasonKey_(season);
     try {
-      var cached = CacheService.getScriptCache().get(cacheKey);
-      if (cached) return cached;
       var folder = FILE_RADICE[collection] ? PARENT_FOLDER_ID : cercaPerNome_(PARENT_FOLDER_ID, key, MIME_CARTELLA);
       if (!folder) return null;
       if (!Object.prototype.hasOwnProperty.call(cartelle, folder)) {
@@ -1861,7 +1913,6 @@ fileIdSezione_ = (function (precedente) {
       }
       var name = FILE_RADICE[collection] || FILE_STAGIONE[collection] || nomeFile_(collection);
       var id = cartelle[folder][name] || null;
-      if (id) CacheService.getScriptCache().put(cacheKey, id, CACHE_FILE_SECONDI);
       return id;
     } catch (err) { return precedente(collection, season); }
   };
@@ -1928,3 +1979,4 @@ listAllItems = (function (precedente) {
     return out.concat(precedente(fallback));
   };
 })(listAllItems);
+
