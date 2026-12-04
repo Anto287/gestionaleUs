@@ -24,7 +24,7 @@ import { scaricaIcs, type EventoCal } from '../lib/ics'
 import { chiaveGara, chiaviGare, inAttesaDiRecupero } from '../lib/partita'
 import { formatData } from '../lib/format'
 import { config } from '../config'
-import { driveAttivo, getSecret } from '../services/driveStore'
+import { callDrive, driveAttivo, getSecret } from '../services/driveStore'
 import type { Allenamento, Partita, Torneo } from '../types'
 import { StampaCalendario } from './partite/StampaCalendario'
 import { ImpegnoModale, type Selezione } from './calendario/ImpegnoModale'
@@ -166,10 +166,22 @@ export function Calendario() {
     message.success('Calendario scaricato: aprilo per importarlo in Google/Apple Calendar')
   }
 
-  // link del feed (azione "ics" dello script sul Drive): si aggiorna da solo
-  const urlFeed = driveAttivo()
-    ? `${config.drive.url}?action=ics&secret=${encodeURIComponent(getSecret())}&season=${encodeURIComponent(attiva)}`
-    : null
+  const [feed, setFeed] = useState<{ season: string, token: string } | null>(null)
+  const urlFeed = feed?.season === attiva
+    ? `${config.drive.url}?action=ics&token=${encodeURIComponent(feed.token)}&season=${encodeURIComponent(attiva)}`
+    : ''
+
+  async function caricaFeed(aperto: boolean) {
+    if (!aperto) return
+    setFeed(null)
+    try {
+      const result = await callDrive({ action: 'calendarToken', season: attiva, secret: getSecret() })
+      if (!result.ok || !result.token) throw new Error()
+      setFeed({ season: attiva, token: result.token })
+    } catch {
+      message.error('Link non disponibile. Verifica la configurazione del calendario.')
+    }
+  }
 
   async function copiaFeed() {
     if (!urlFeed) return
@@ -188,9 +200,10 @@ export function Calendario() {
         sottotitolo="Partite, allenamenti e impegni: tocca un impegno per modificarlo"
         azioni={
           <Space wrap>
-            {urlFeed && (
+            {driveAttivo() && (
               <Popover
                 trigger="click"
+                onOpenChange={caricaFeed}
                 title="Connetti dal telefono"
                 content={
                   <div style={{ maxWidth: 340 }}>
@@ -200,10 +213,10 @@ export function Calendario() {
                     </Text>
                     <Space.Compact style={{ width: '100%', marginTop: 10 }}>
                       <Input readOnly value={urlFeed} onFocus={(e) => e.target.select()} />
-                      <Button icon={<CopyOutlined />} onClick={copiaFeed} />
+                      <Button disabled={!urlFeed} icon={<CopyOutlined />} onClick={copiaFeed} />
                     </Space.Compact>
                     <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
-                      ⚠️ Il link contiene la chiave della società: condividilo solo con dirigenti e mister.
+                      Chi riceve il link può leggere il calendario di questa stagione.
                     </Text>
                   </div>
                 }

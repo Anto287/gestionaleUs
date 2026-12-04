@@ -4,19 +4,26 @@
 
 1. Conserva una copia del codice Apps Script attualmente pubblicato.
 2. Sostituisci il vecchio codice con **l’intero contenuto di `docs/apps-script.gs`**. Non aggiungerlo in fondo alla vecchia versione: le funzioni avrebbero nomi duplicati. Se il progetto Google contiene più file, sostituisci le vecchie definizioni corrispondenti.
-3. Ripristina nelle prime righe i tuoi valori di `PARENT_FOLDER_ID`, `SECRET`, `ARCHIVIO_DOCUMENTI_ID` e `ARCHIVIO_FOTO_ID`. Il file consegnato li contiene vuoti. Mantieni la stessa `SECRET` dell’app per non cambiare l’accesso abituale. Le configurazioni dei servizi avanzati Drive/Sheets già presenti restano necessarie.
+3. In **Impostazioni progetto → Proprietà script**, trasferisci gli ID esistenti in `PARENT_FOLDER_ID`, `ARCHIVIO_DOCUMENTI_ID` e `ARCHIVIO_FOTO_ID`. Conserva le altre proprietà, inclusa `MANAGEMENT_FILE_ID`. Genera due valori casuali distinti (per ciascuno puoi eseguire `openssl rand -hex 32` sul tuo computer). Salva il primo come `APP_SECRET`, nuova password condivisa, e il secondo come `CALENDAR_SECRET`. Distribuisci soltanto la nuova password ai dirigenti tramite un canale privato.
 4. In **Impostazioni progetto → Proprietà script**, aggiungi `ADMIN_PASSWORD` e scegli una password amministratore distinta da quella dell’app, lunga almeno 12 caratteri. Non scriverla nel frontend e non condividerla con gli altri utilizzatori.
 5. Salva e aggiorna il **deployment esistente**: **Distribuisci → Gestisci deployment → Modifica → Nuova versione → Distribuisci**. Mantieni l’esecuzione come proprietario e le impostazioni d’accesso del deployment già in uso. L’indirizzo `/exec` deve restare lo stesso.
 6. Pubblica anche il frontend aggiornato con la consueta procedura del progetto. Il push su `main` avvia il workflow GitHub Pages, che pubblica il frontend dopo il superamento dei controlli. Lo script Google va aggiornato separatamente come descritto sopra.
 
-Lo script crea automaticamente un file **Management - U.S. Riolunato** nel Drive del proprietario, fuori dalle cartelle condivise della società. Contiene le schede `Dispositivi` e `Attivita`. Il suo ID viene salvato nella proprietà `MANAGEMENT_FILE_ID`: non cancellarla e non condividere il file con gli utilizzatori normali. Non viene usata la funzione di condivisione via link prevista per gli altri documenti.
+Lo script crea automaticamente un file **Management - U.S. Riolunato** nel Drive del proprietario, fuori dalle cartelle condivise della società. Contiene le schede `Dispositivi` e `Attivita`. Il suo ID viene salvato nella proprietà `MANAGEMENT_FILE_ID`: non cancellarla e non condividere il file con gli utilizzatori normali. I nuovi documenti mantengono le autorizzazioni della cartella di destinazione.
+
+## Completare la migrazione
+
+1. Controlla in **Gestisci deployment** che ogni vecchio endpoint eseguibile sia stato aggiornato o archiviato. Un deployment della versione precedente può ancora accettare la vecchia chiave.
+2. Fai accedere di nuovo i dirigenti. In **Calendario → Connetti** copia il nuovo URL della stagione e sostituisci i vecchi abbonamenti. Cambiare `CALENDAR_SECRET` invalida tutti gli abbonamenti generati con la chiave precedente.
+3. Dall’editor esegui `verificaCondivisioniDrive`. La funzione percorre le tre cartelle e registra gli ID degli elementi pubblici usando soltanto i metadati. Verifica che il log riporti “Controllo completato”. Per ciascun ID imposta **Accesso generale → Con limitazioni** in Drive, intervenendo sulla cartella di origine per i permessi ereditati. Mantieni l’accesso esplicito agli account della società che devono aprire i documenti. Ripeti il controllo.
+4. Su una copia con cartelle fittizie prova login, nuovo abbonamento, apertura e modifica di un documento autorizzato e logout amministratore. Il cambio delle chiavi blocca le richieste successive al server. Le copie già scaricate e i dati offline dei dispositivi richiedono gestione separata.
 
 ## Aprire la sezione
 
 - Accedi normalmente all’app.
 - Fai **5 click o tocchi sul logo entro 3 secondi**. Funziona sul logo laterale desktop e sul logo della barra superiore mobile; da tastiera il logo riceve focus e accetta Invio o Spazio.
 - Inserisci la password amministratore. Compare la voce **Management** nel menu e si apre la pagina.
-- L’accesso resta attivo **fino alla disconnessione esplicita**, anche ricaricando la pagina o riaprendo l’app. La voce **Management** rimane nel menu, subito sotto **Panoramica**. Il pulsante **Disconnetti Management** e l’uscita dall’app cancellano il token da questo browser e lo revocano sul server, quando la connessione è disponibile. Le altre schede aperte nello stesso browser ricevono la disconnessione. Il token viene memorizzato nel browser; la password amministratore non viene salvata.
+- L’accesso resta attivo **per un massimo di otto ore dal login**, anche ricaricando la pagina o riaprendo l’app. La voce **Management** rimane nel menu, subito sotto **Panoramica**. Il pulsante **Disconnetti Management** e l’uscita dall’app cancellano il token da questo browser e lo revocano sul server, quando la connessione è disponibile. Le altre schede aperte nello stesso browser ricevono la disconnessione. Il token viene memorizzato nel browser; la password amministratore non viene salvata.
 - Dopo cinque password amministratore errate, i nuovi tentativi vengono bloccati per cinque minuti. Il limite è condiviso per il progetto.
 
 ## Dispositivi e attività
@@ -58,9 +65,9 @@ Lo storico inizia dall’attivazione dello script. Non include modifiche dirette
 
 L’identificativo distingue il browser/profilo, non certifica il computer fisico o la persona. Cancellando i dati del browser o usando un altro profilo compare un nuovo dispositivo. Non viene raccolto un fingerprint hardware. Il registro serve alla gestione quotidiana e non è un sistema forense non alterabile: il proprietario del Drive può comunque modificare il file.
 
-Le sessioni amministratore persistenti sono registrate nelle Proprietà script come `MANAGEMENT_SESSION_<id_dispositivo>`, conservando soltanto l’impronta del token e della password. Non usano la cache e non hanno una scadenza temporale. Ogni browser ha una sola sessione attiva: un nuovo login sostituisce il token precedente su quel browser. Cambiare `ADMIN_PASSWORD` invalida i token già emessi; cancellare la relativa proprietà revoca la sessione del dispositivo. Cancellando i dati del browser sarà necessario accedere di nuovo.
+Le sessioni amministratore persistenti sono registrate nelle Proprietà script come `MANAGEMENT_SESSION_<id_dispositivo>`, conservando soltanto l’impronta del token e della password. Il server controlla la scadenza a ogni richiesta amministrativa e rifiuta i token delle versioni precedenti. Ogni browser ha una sola sessione attiva: un nuovo login sostituisce il token precedente su quel browser. Cambiare `ADMIN_PASSWORD` invalida i token già emessi; cancellare la relativa proprietà revoca la sessione del dispositivo. Cancellando i dati del browser sarà necessario accedere di nuovo.
 
-Se provieni dalla versione con sessioni di 30 minuti, aggiorna nuovamente lo script e il deployment esistente mantenendo i tuoi ID, `SECRET` e `ADMIN_PASSWORD`, poi effettua un nuovo accesso Management. Il frontend segnala esplicitamente se lo script pubblicato non supporta ancora la persistenza.
+Dopo la migrazione effettua un nuovo accesso Management.
 
 ## Verifica locale
 
@@ -93,7 +100,7 @@ Aprendo una seduta, oltre alle presenze, puoi scrivere **Programma di allenament
 
 ## Aggiornamento tramite blocco aggiuntivo
 
-Se hai già la versione con Management persistente e preferisci conservare il file esistente, incolla **una sola volta, in fondo allo stesso file**, l’intero contenuto di `docs/apps-script-aggiunta.gs`. Il blocco aggiorna le funzioni di smistamento e le scritture e aggiunge il supporto classifiche/LOG; non cambia gli ID né `SECRET`. È verificato anche contro la versione su main precedente a questa PR. Non usarlo su script precedenti al Management persistente. In alternativa sostituisci il file intero con `docs/apps-script.gs`, ripristinando i tuoi valori iniziali. Sono due alternative: non occorre applicarle entrambe. Salva e pubblica una nuova versione del deployment esistente, mantenendo l’URL `/exec`. Per l’API autorizza le richieste esterne se Google lo richiede.
+Per aggiornare usa il file completo seguendo le istruzioni iniziali. I vecchi blocchi incrementali possono ripristinare lo smistamento precedente.
 
 ## Loghi squadre
 
