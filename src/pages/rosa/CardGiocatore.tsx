@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Avatar, Button, Popconfirm, Tag, Typography } from 'antd'
+import { Avatar, Button, Popconfirm, Tag } from 'antd'
 import { DeleteOutlined } from '@ant-design/icons'
 import { iniziali, formatData } from '../../lib/format'
 import { statoCertificato } from '../../lib/certificato'
@@ -17,7 +17,6 @@ export function CardGiocatore({ g, foto, presenze, quota, azioneSoloAllenamento,
       <Avatar src={foto} size={52} style={{ background: 'var(--rosso)', flex: 'none' }}>{iniziali(g)}</Avatar>
       <div className="rosa-card-nome">
         <strong>{g.cognome} {g.nome}</strong>
-        {g.alias && <Typography.Text type="secondary" style={{ display: 'block', overflowWrap: 'anywhere', fontSize: 13 }}>{g.alias}</Typography.Text>}
         <div className="rosa-card-ruolo">
           {g.numeroMaglia != null && <span className="rosa-card-numero">#{g.numeroMaglia}</span>}
           {g.ruoloPreferito && <Tag color={coloreRuolo(g.ruoloPreferito)}>{g.ruoloPreferito}</Tag>}

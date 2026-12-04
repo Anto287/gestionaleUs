@@ -48,7 +48,6 @@ import { useCollection } from '../hooks/useCollection'
 import { useEliminaUndo } from '../hooks/useEliminaUndo'
 import { DataPicker, propsCampoData } from '../components/DataPicker'
 import { coloreRuolo, ordineRuolo, OPZIONI_RUOLI, RUOLO_BY_CODE } from '../ruoli'
-import { LUNGHEZZA_ALIAS_GIOCATORE } from '../lib/aliasGiocatore'
 import { statoCertificato } from '../lib/certificato'
 import { statoScadenza } from '../lib/scadenza'
 import { isDirigente, isExtra, isGiocatore, OPZIONI_CATEGORIA, OPZIONI_RUOLI_DIRIGENZA, ripulisciTesserato } from '../lib/categoria'
@@ -176,7 +175,7 @@ export function GiocatoreDettaglio() {
   }
   function salvaModifica(valori: Partial<Giocatore>) {
     valori = ripulisciTesserato(valori)
-    update(g!.id, { ...valori, alias: valori.alias || undefined })
+    update(g!.id, valori)
     setModale(false)
   }
 
@@ -263,7 +262,6 @@ export function GiocatoreDettaglio() {
             <Title level={3} style={{ margin: 0 }}>
               {g.cognome} {g.nome}
             </Title>
-            {g.alias && <Text type="secondary" style={{ display: 'block', overflowWrap: 'anywhere' }}>Alias: {g.alias}</Text>}
             <Space size={[6, 6]} wrap style={{ marginTop: 6 }}>
               {isDirigente(g) && (
                 <Tag color="purple">
@@ -570,9 +568,6 @@ export function GiocatoreDettaglio() {
           </Form.Item>
           <Form.Item label="Cognome" name="cognome" rules={[{ required: true, whitespace: true, message: 'Inserisci il cognome' }]}>
             <Input />
-          </Form.Item>
-          <Form.Item label="Alias (facoltativo)" name="alias">
-            <Input aria-label="Alias (facoltativo)" placeholder="Soprannome" maxLength={LUNGHEZZA_ALIAS_GIOCATORE} autoComplete="off" />
           </Form.Item>
           <Form.Item label="Categoria" name="categoria">
             <Select options={OPZIONI_CATEGORIA} />
