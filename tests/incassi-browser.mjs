@@ -32,6 +32,7 @@ try {
       const res = { ok: true }
       if (r.action === 'archivioList') Object.assign(res, { documenti: [], foto: [] })
       if (r.action === 'listAll') res.liste = r.richieste.map(({ collection }) => ({ collection, items: data[collection] || [] }))
+      if (r.action === 'list') res.items = data[r.collection] || []
       if (r.action === 'seasons') Object.assign(res, { stagioni: ['2026/27'], attiva: '2026/27' })
       if (r.action === 'managementLogin') Object.assign(res, { persistent: true, token: 'test-admin' })
       if (r.action === 'managementDatiSocieta') {
@@ -119,6 +120,8 @@ try {
     await page.getByRole('button', { name: 'Accedi', exact: true }).click()
     await page.getByRole('button', { name: 'Aggiungi campo' }).click()
     await page.getByLabel(etichetta('Nome')).fill('Password posta societaria')
+    assert.equal(await page.getByLabel(etichetta('Alias')).count(), 0)
+    assert.equal(await page.getByText(/per usare gli alias/i).count(), 0)
     await page.getByLabel(etichetta('Valore')).fill('valore-test')
     await page.getByRole('button', { name: 'Salva', exact: true }).click()
     await page.getByText('Password posta societaria', { exact: true }).waitFor()
@@ -127,11 +130,25 @@ try {
     await page.getByText('valore-test', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Modifica', exact: true }).click()
     await page.getByLabel(etichetta('Nome')).fill('Accesso posta societaria')
+    assert.equal(await page.getByLabel(etichetta('Alias')).count(), 0)
     await page.getByRole('button', { name: 'Salva', exact: true }).click()
     await page.getByText('Accesso posta societaria', { exact: true }).waitFor()
     assert.equal(await page.getByText('valore-test', { exact: true }).count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    assert.ok(actions.filter((r) => r.action === 'managementSalvaDatoSocieta').every((r) => !('alias' in r)))
     await page.evaluate(() => localStorage.removeItem('usriolunato:__management_token'))
+
+    await page.goto(url + '/rosa')
+    await page.getByRole('button', { name: 'Aggiungi giocatore' }).click()
+    const nuovoGiocatore = page.getByRole('dialog', { name: 'Nuovo giocatore' })
+    await nuovoGiocatore.waitFor()
+    assert.equal(await nuovoGiocatore.getByLabel(etichetta('Alias')).count(), 0)
+    await nuovoGiocatore.getByRole('button', { name: 'Annulla', exact: true }).click()
+    await page.goto(url + '/rosa/g0')
+    await page.getByRole('button', { name: /Modifica$/ }).click()
+    const modificaGiocatore = page.getByRole('dialog', { name: 'Modifica giocatore' })
+    await modificaGiocatore.waitFor()
+    assert.equal(await modificaGiocatore.getByLabel(etichetta('Alias')).count(), 0)
 
     await page.goto(url + '/impostazioni')
     await page.reload()

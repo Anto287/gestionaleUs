@@ -3,7 +3,17 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import fs from 'node:fs/promises'
 import { mockDrive } from './fixtures.mjs'
-const server = await createServer({ server: { host: '127.0.0.1', port: 5176, strictPort: true } })
+const storico = [{
+  versione: '1.3.0',
+  tipo: 'feat',
+  nota: 'Una descrizione piuttosto lunga delle modifiche pubblicate, per verificare che lo storico rimanga leggibile anche sugli schermi più stretti.',
+  giorno: '2026-12-04',
+  url: 'https://github.com/Anto287/gestionaleUs/pull/42',
+}]
+const server = await createServer({
+  define: { 'import.meta.env.VITE_APP_CHANGELOG': JSON.stringify(JSON.stringify(storico)) },
+  server: { host: '127.0.0.1', port: 5176, strictPort: true },
+})
 await server.listen()
 let browser
 const checks = [], errors = []
@@ -15,7 +25,7 @@ try {
   page.on('pageerror', (e) => errors.push(e.message))
   await mockDrive(page)
   const cases = [
-    ['/', 'Aggiungi'], ['/rosa/g0', 'Aggiungi$'],
+    ['/impostazioni', 'Novità e aggiornamenti'], ['/', 'Aggiungi'], ['/rosa/g0', 'Aggiungi$'],
     ['/rosa', 'Aggiungi giocatore'], ['/allenamenti', 'Nuova seduta'], ['/partite', 'Nuova partita'],
     ['/avversari', 'Nuova squadra'], ['/calendario', 'Nuovo impegno'], ['/magazzino', 'Nuovo articolo'],
     ['/conti', 'Nuovo movimento'], ['/conti', 'Esporta PDF'], ['/spese', 'Nuova spesa'],
@@ -27,6 +37,14 @@ try {
     const button = page.getByRole('button', { name: new RegExp(action) }).first()
     await button.click()
     await page.getByRole('dialog').waitFor()
+    if (route === '/impostazioni') {
+      const dialogo = page.getByRole('dialog')
+      assert.equal(await dialogo.locator('time').getAttribute('datetime'), '2026-12-04')
+      assert.equal(
+        await dialogo.getByRole('link', { name: /Versione 1.3.0 su GitHub/ }).getAttribute('href'),
+        storico[0].url,
+      )
+    }
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     await waitForDialog(page)
     for (const width of [320, 768, 1024, 1440]) {

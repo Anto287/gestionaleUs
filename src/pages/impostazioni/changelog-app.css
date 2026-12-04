@@ -1,0 +1,59 @@
+.changelog-app__lista {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  max-height: min(52dvh, 500px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.changelog-app__voce {
+  padding: 10px 12px;
+  background: var(--panna);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.changelog-app__intestazione {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.changelog-app__intestazione .ant-tag {
+  margin-inline-end: 0;
+}
+
+.changelog-app__intestazione time {
+  color: var(--testo-2);
+  font-size: 12px;
+}
+
+.changelog-app__voce p {
+  margin: 6px 0 3px;
+  color: var(--inchiostro);
+}
+
+.changelog-app__voce a {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--rosso-testo);
+}
+
+.changelog-app__voce a:hover {
+  text-decoration: underline;
+}
+
+.changelog-app__tutto.ant-btn {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+}

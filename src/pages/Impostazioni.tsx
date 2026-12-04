@@ -24,6 +24,7 @@ import { PulsanteInstallaApp } from '../components/PulsanteInstallaApp'
 import { PageHeader } from '../components/PageHeader'
 import { ImpostazionePromemoriaTessere } from '../components/PromemoriaTessere'
 import { TorneiManager } from './impostazioni/TorneiManager'
+import { ChangelogApp } from './impostazioni/ChangelogApp'
 import type { Giocatore, Divisa, Torneo } from '../types'
 import { plurale } from '../lib/format'
 import './impostazioni/impostazioni.css'
@@ -196,6 +197,7 @@ export function Impostazioni() {
               <Text type="secondary">Versione dell’app</Text>
               <Text code>{import.meta.env.VITE_APP_VERSION || 'Sviluppo locale'}</Text>
             </Space>
+            <ChangelogApp />
             <PulsanteInstallaApp />
           </Space>
         </Card>

@@ -1,0 +1,143 @@
+.dati-societa {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dati-societa-accesso,
+.dati-societa-intro,
+.dati-societa-elenco .dati-societa-riga.ant-list-item,
+.dati-societa-vuoto {
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--cartoncino);
+  box-shadow: var(--ombra-card);
+}
+
+.dati-societa-accesso .ant-result-icon .anticon { color: var(--rosso-testo); }
+.dati-societa-accesso .ant-result-extra .ant-btn { white-space: normal; height: auto; min-height: 36px; }
+
+.dati-societa-intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 22px);
+}
+
+.dati-societa-emblema {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--rosso-testo);
+  background: var(--rosso-tenue);
+  font-size: 21px;
+}
+
+.dati-societa-intro h2 {
+  margin: 0;
+  color: var(--inchiostro);
+  font-family: var(--font-display);
+  font-size: clamp(23px, 4vw, 27px);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.dati-societa-intro p { margin: 4px 0 0; color: var(--testo-2); font-size: 13px; }
+.dati-societa-aggiungi { grid-column: 1 / -1; }
+
+.dati-societa-ricerca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.dati-societa-ricerca .ant-input-affix-wrapper { flex: 1 1 240px; min-width: 0; max-width: 450px; }
+.dati-societa-ricerca .ant-input-prefix { color: var(--testo-2); margin-inline-end: 8px; }
+.dati-societa-conteggio { color: var(--testo-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.dati-societa-elenco .ant-list-items { display: grid; gap: 10px; }
+
+.dati-societa-elenco .dati-societa-riga.ant-list-item {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px;
+  min-width: 0;
+}
+
+.dati-societa-testo { min-width: 0; }
+.dati-societa-titolo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 9px; }
+.dati-societa-titolo h3 {
+  margin: 0;
+  min-width: 0;
+  color: var(--inchiostro);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.dati-societa-riservato {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 20px;
+  color: var(--ocra);
+  background: var(--panna);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.dati-societa-valore { margin: 5px 0 0; color: var(--testo-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dati-societa-valore[data-nascosto] { letter-spacing: 0.16em; }
+.dati-societa-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dati-societa-azioni {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--linea);
+}
+
+.dati-societa-azioni[data-riservato='false'] > :first-child { grid-column: 2; }
+.dati-societa-azioni .ant-btn { min-width: 0; padding-inline: 5px; }
+.dati-societa-azioni .ant-btn > .ant-btn-icon { display: none; }
+
+.dati-societa-vuoto { display: grid; gap: 5px; padding: 24px 12px; color: var(--testo-2); }
+.dati-societa-vuoto strong { color: var(--inchiostro); }
+
+@media (min-width: 620px) {
+  .dati-societa-intro { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .dati-societa-aggiungi { grid-column: auto; }
+  .dati-societa-azioni .ant-btn { padding-inline: 9px; }
+  .dati-societa-azioni .ant-btn > .ant-btn-icon { display: inline-flex; }
+}
+
+@media (min-width: 720px) {
+  .dati-societa-elenco .dati-societa-riga.ant-list-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+  }
+  .dati-societa-azioni {
+    grid-template-columns: repeat(3, 104px);
+    border: 0;
+    padding-top: 0;
+  }
+}

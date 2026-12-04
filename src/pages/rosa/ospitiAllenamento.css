@@ -1,5 +1,93 @@
-.ospiti-allenamento-list {
+.ospiti-allenamento.ant-card {
   container-type: inline-size;
+  margin-bottom: 16px;
+  min-width: 0;
+  box-shadow: var(--ombra-card);
+}
+
+.ospiti-allenamento.ant-card > .ant-card-body {
+  padding: clamp(12px, 3cqw, 20px);
+}
+
+.ospiti-allenamento-header {
+  display: grid;
+  gap: 12px 20px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.ospiti-allenamento-header > .ant-btn {
+  justify-self: start;
+}
+
+.ospiti-allenamento-intro,
+.ospiti-allenamento-identita {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ospiti-allenamento-intro {
+  align-items: flex-start;
+}
+
+.ospiti-allenamento-icona {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--rosso-tenue);
+  color: var(--rosso-testo);
+  font-size: 19px;
+}
+
+.ospiti-allenamento-titolo-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.ospiti-allenamento-titolo-riga h2 {
+  margin: 0;
+  color: var(--inchiostro);
+  font-family: var(--font-display);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.ospiti-allenamento-conteggio {
+  padding: 2px 8px;
+  border: 1px solid var(--linea);
+  border-radius: 99px;
+  background: var(--panna);
+  color: var(--testo-2);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.ospiti-allenamento-intro p,
+.ospiti-allenamento-vuota {
+  margin: 4px 0 0;
+  color: var(--testo-2);
+  line-height: 1.45;
+}
+
+.ospiti-allenamento-vuota {
+  padding: 12px;
+  border: 1px dashed var(--linea);
+  border-radius: 10px;
+  background: var(--panna);
+  text-align: center;
+}
+
+.ospiti-allenamento-list .ant-list-items {
+  display: grid;
+  gap: 6px;
 }
 
 .ospiti-allenamento-list .ant-list-item.ospiti-allenamento-row {
@@ -8,15 +96,42 @@
   justify-content: normal;
   justify-items: start;
   gap: 8px 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--panna);
+}
+
+.ospiti-allenamento-avatar.ant-avatar {
+  background: var(--rosso-tenue);
+  color: var(--rosso-testo);
+  font-weight: 700;
 }
 
 .ospiti-allenamento-name {
   min-width: 0;
+  color: var(--inchiostro);
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
+.ospiti-allenamento-azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.ospiti-allenamento-azioni .ant-btn:focus-visible,
+.ospiti-allenamento-header > .ant-btn:focus-visible {
+  outline: 2px solid var(--rosso-testo);
+  outline-offset: 2px;
+}
+
 @container (min-width: 30rem) {
+  .ospiti-allenamento-header,
   .ospiti-allenamento-list .ant-list-item.ospiti-allenamento-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
 }
