@@ -17,10 +17,7 @@ protezione vera sta nel backend Apps Script, che rifiuta ogni richiesta senza
 la chiave giusta. La password non è scritta nel codice — si digita al login e
 resta nel browser di ogni dispositivo (`localStorage`).
 
-La chiave è la costante `SECRET` in `docs/apps-script.gs`. Deve essere **lunga
-e casuale** (20+ caratteri; genera con `openssl rand -hex 10`). Per cambiarla:
-aggiorni `SECRET`, ripubblichi lo script **aggiornando il deployment esistente**
-(così l'URL `/exec` non cambia) e rifai il login su ogni dispositivo.
+La password si imposta nella proprietà script `APP_SECRET`. Il calendario usa una seconda chiave, `CALENDAR_SECRET`, per generare link di sola lettura per stagione. Per migrare il deployment, ruotare le chiavi e controllare i permessi dei file esistenti, segui [la guida Management](docs/management.md).
 
 Difese lato Apps Script: confronto della chiave a tempo costante e ritardo di
 1 secondo sui tentativi con chiave errata (freno al brute force). La chiave
@@ -206,7 +203,7 @@ schermate sono disabilitate, ma restano tutti i controlli geometrici.
 
 Cinque click sul logo entro tre secondi aprono l’accesso amministratore.
 La sezione offre dispositivi rinominabili e registro condiviso delle attività,
-con filtri, dettagli delle modifiche e accesso persistente fino alla disconnessione. Richiede lo
+con filtri, dettagli delle modifiche e accesso valido fino a otto ore. Richiede lo
 script aggiornato e la proprietà script `ADMIN_PASSWORD` (almeno 12 caratteri).
 Vedi [attivazione, uso e limiti](docs/management.md). Il codice completo da
 pubblicare su Google è in [docs/apps-script.gs](docs/apps-script.gs), con gli
@@ -238,8 +235,7 @@ sessione amministratore valida. La rimozione di una stagione conserva il
 comportamento esistente: toglie la voce dall’elenco, senza cestinare la cartella Drive.
 
 Per attivare il controllo server, aggiornare e ripubblicare il deployment
-Google Apps Script esistente con `docs/apps-script.gs`, conservando ID e SECRET,
-oppure aggiornare il blocco aggiuntivo con `docs/apps-script-aggiunta.gs`.
+Google Apps Script esistente con `docs/apps-script.gs`, seguendo la guida Management.
 Pubblicare anche la nuova build frontend.
 
 ## Incassi per servizio e backup Conti
@@ -251,7 +247,7 @@ nei Conti. I servizi sono condivisi tra le stagioni.
 
 Per rendere disponibili i comandi in **Impostazioni → Backup e reset Conti**,
 aggiorna il deployment esistente con il file completo
-[docs/apps-script.gs](docs/apps-script.gs), conservando gli ID, il SECRET e
+[docs/apps-script.gs](docs/apps-script.gs), conservando gli ID e
 le proprietà del progetto. Pubblica una nuova versione del deployment e
 autorizza l'accesso di Apps Script ai trigger se richiesto da Google.
 Con una sessione Management attiva, premi **Attiva backup automatici**.

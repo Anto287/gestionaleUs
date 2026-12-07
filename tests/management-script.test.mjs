@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, createHmac, randomUUID } from 'node:crypto'
 
 class Sheet {
   rows = []
@@ -33,7 +33,7 @@ class Sheet {
   }
 }
 function setup() {
-  const props = new Map([['ADMIN_PASSWORD', 'admin-test-123456']]), cache = new Map(), sheets = [new Sheet('Sheet1')]
+  const props = new Map([['PARENT_FOLDER_ID', 'radice-test'], ['APP_SECRET', 'app-test-secret-0123456789-abcdefgh'], ['ADMIN_PASSWORD', 'admin-test-123456']]), cache = new Map(), sheets = [new Sheet('Sheet1')]
   const ss = { getId: () => 'private-management-id', getSheets: () => sheets, getSheetByName: (name) => sheets.find((s) => s.name === name), insertSheet: (name) => { const s = new Sheet(name); sheets.push(s); return s } }
   let locked = false, writes = 0, now = Date.now()
   class ClockDate extends Date {
@@ -46,12 +46,12 @@ function setup() {
     SpreadsheetApp: { create: () => ss, openById: () => ss, flush() {} },
     LockService: { getScriptLock: () => ({ waitLock() { assert.equal(locked, false, 'nessun lock annidato'); locked = true }, releaseLock() { locked = false } }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (text) => ({ setMimeType() { return this }, getContent: () => text }) },
-    Utilities: { getUuid: randomUUID, sleep() {}, DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+    Utilities: { computeHmacSha256Signature: (value, key) => createHmac('sha256', key).update(value).digest(), getUuid: randomUUID, sleep() {}, DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (_, s) => createHash('sha256').update(s).digest(), base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
       formatDate: (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d),
     },
   })
-  const source = readFileSync(process.env.APPS_SCRIPT_BASE || new URL('../docs/apps-script.gs', import.meta.url), 'utf8').replace("const SECRET = '';", "const SECRET = 'app-test-secret';")
+  const source = readFileSync(process.env.APPS_SCRIPT_BASE || new URL('../docs/apps-script.gs', import.meta.url), 'utf8')
   vm.runInContext(source, context)
   if (process.env.APPS_SCRIPT_BASE) vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), context)
   const records = new Map()
@@ -59,22 +59,22 @@ function setup() {
   context.rebuildSheet_ = (c, season, items) => { writes++; records.set(`${c}/${season}`, structuredClone(items)) }
   context.uploadDoc = () => { writes++; return { id: 'file-test', nome: 'test.pdf' } }
   const device = { id: randomUUID(), browser: 'Chrome', sistema: 'macOS' }
-  const call = (body) => JSON.parse(context.route({ secret: 'app-test-secret', device, ...body }).getContent())
+  const call = (body) => JSON.parse(context.route({ secret: 'app-test-secret-0123456789-abcdefgh', device, ...body }).getContent())
   const login = () => call({ action: 'managementLogin', password: 'admin-test-123456' })
   const logs = () => (ss.getSheetByName('Attivita')?.rows.slice(1) || []).map((r) => JSON.parse(r[1]))
   return { context, call, login, logs, records, device, props, cache, ss, writes: () => writes, advance: (ms) => { now += ms } }
 }
 
-test('management: password separata, sessione persistente legata al browser e revoca', () => {
+test('management: password separata, sessione a scadenza legata al browser e revoca', () => {
   const s = setup()
   assert.equal(s.call({ action: 'managementDevices' }).code, 'ADMIN_AUTH')
-  assert.equal(s.call({ action: 'managementLogin', password: 'app-test-secret' }).ok, false)
+  assert.equal(s.call({ action: 'managementLogin', password: 'app-test-secret-0123456789-abcdefgh' }).ok, false)
   const session = s.login()
   assert.equal(session.ok, true)
   assert.equal(s.call({ action: 'managementDevices', adminToken: session.token }).devices.length, 1)
-  s.advance(366 * 24 * 60 * 60 * 1000)
+  s.advance(8 * 60 * 60 * 1000)
   s.cache.clear()
-  assert.equal(s.call({ action: 'managementSession', adminToken: session.token }).persistent, true)
+  assert.equal(s.call({ action: 'managementSession', adminToken: session.token }).code, 'ADMIN_AUTH')
   assert.equal(s.call({ action: 'managementDevices', adminToken: session.token, device: { id: randomUUID() } }).code, 'ADMIN_AUTH')
   assert.equal(JSON.stringify([...s.props.values()]).includes(session.token), false, 'sul server solo hash del token')
   const next = s.login()
@@ -150,7 +150,7 @@ test('management: un errore prima della scrittura viene registrato senza modific
   assert.equal(s.logs().at(-1).activity.esito, 'fallita')
 })
 test('management: senza configurazione della chiave applicativa nessuna richiesta è autorizzata', () => {
-  const context = vm.createContext({ Utilities: { sleep() {} }, ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType() { return this }, getContent: () => t }) } })
+  const context = vm.createContext({ PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) }, Utilities: { sleep() {} }, ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType() { return this }, getContent: () => t }) } })
   vm.runInContext(readFileSync(new URL('../docs/apps-script.gs', import.meta.url), 'utf8'), context)
   assert.equal(JSON.parse(context.route({ action: 'seasons', secret: '' }).getContent()).ok, false)
 })
@@ -392,4 +392,39 @@ test('dati società: lettura e scrittura amministrative, valori assenti dal regi
   assert.equal(s.call({ action: 'managementEliminaDatoSocieta', adminToken, id: campo.id }).ok, true)
   assert.deepEqual(s.call(leggi).items, [])
   assert.doesNotMatch(JSON.stringify(s.logs()), /Password della casella|cred-test-123|Nuovo nome/)
+})
+
+test('il feed concede accesso alla sola stagione e si revoca ruotando la chiave calendario', () => {
+  const s = setup(), season = '2026/27'
+  const get = (parameter) => s.context.doGet({ parameter }).getContent()
+  const key = 'calendar-test-key-1234567890123456789'
+  s.props.set('CALENDAR_SECRET', key)
+  s.context.icsCalendar = () => ({ getContent: () => 'calendario fittizio' })
+  const { token } = s.call({ action: 'calendarToken', season })
+  assert.ok(token)
+  assert.equal(get({ action: 'ics', token, season }), 'calendario fittizio')
+  assert.equal(s.call({ action: 'managementDevices', secret: token }).ok, false)
+  for (const p of [{ action: 'ics', token, season: '2027/28' }, { action: 'seasons', token }, { action: 'ics', secret: s.props.get('APP_SECRET'), season }]) {
+    assert.equal(JSON.parse(get(p)).ok, false)
+  }
+  s.props.set('CALENDAR_SECRET', key + '2')
+  assert.equal(JSON.parse(get({ action: 'ics', season, token })).ok, false)
+})
+
+test('le operazioni sui documenti verificano la gerarchia prima di leggere o modificare il file', () => {
+  const s = setup()
+  const iter = (items) => { let i = 0; return { hasNext: () => i < items.length, next: () => items[i++] } }
+  const folder = (name, parent) => ({ getName: () => name, getId: () => name, isTrashed: () => false, getParents: () => iter([parent]) })
+  const fake = (root) => ({
+    getMimeType: () => 'application/pdf', isTrashed: () => false,
+    getParents: () => iter([folder('Documenti', folder('2026-27', folder(root)))]),
+  })
+  const inside = fake('radice-test'), outside = fake('altro-drive')
+  s.context.DriveApp = { getFileById: (id) => id === 'interno' ? inside : outside }
+  assert.equal(s.context.documentoAutorizzato_('interno', '2026/27'), inside)
+  assert.throws(() => s.context.documentoAutorizzato_('interno', '2027/28'))
+  assert.throws(() => s.context.exportPdf('esterno'), /non autorizzato/)
+  assert.throws(() => s.context.renameDoc('esterno', 'nuovo'), /non autorizzato/)
+  assert.throws(() => s.context.deleteItem('documenti', '2026/27', 'esterno'), /non autorizzato/)
+  assert.equal(s.call({ action: 'listAll', richieste: [{ collection: 'privata', season: '2026/27' }] }).ok, false)
 })
