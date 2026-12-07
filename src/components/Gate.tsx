@@ -9,15 +9,18 @@ const { Title, Text } = Typography
 /** Schermata di accesso: la password è la chiave del Drive. */
 export function Gate() {
   const { sblocca } = useAuth()
-  const [errore, setErrore] = useState(false)
+  const [errore, setErrore] = useState<'password' | 'salvataggio' | null>(null)
   const [verifica, setVerifica] = useState(false)
 
   async function onFinish({ password }: { password: string }) {
     setVerifica(true)
-    setErrore(false)
-    const ok = await sblocca(password)
-    if (!ok) setErrore(true)
-    setVerifica(false)
+    setErrore(null)
+    try {
+      const esito = await sblocca(password)
+      if (esito !== 'ok') setErrore(esito)
+    } finally {
+      setVerifica(false)
+    }
   }
 
   return (
@@ -42,14 +45,15 @@ export function Gate() {
               autoFocus
               size="large"
               placeholder="••••••••"
-              onChange={() => setErrore(false)}
+              onChange={() => setErrore(null)}
             />
           </Form.Item>
 
           {errore && (
             <Alert
               type="error"
-              message="Password errata. Riprova."
+              message={errore === 'salvataggio' ? 'Il browser non riesce a salvare l’accesso.' : 'Password errata. Riprova.'}
+              description={errore === 'salvataggio' ? 'Consenti il salvataggio dei dati del sito nelle impostazioni del browser, poi riprova.' : undefined}
               showIcon
               style={{ marginBottom: 16 }}
             />

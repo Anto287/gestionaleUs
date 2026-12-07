@@ -29,8 +29,9 @@ const SECRET_KEY = '__secret'
 export function getSecret(): string {
   return loadValue(SECRET_KEY) ?? ''
 }
-export function setSecret(s: string): void {
+export function setSecret(s: string): boolean {
   saveValue(SECRET_KEY, s)
+  return getSecret() === s
 }
 export function clearSecret(): void {
   saveValue(SECRET_KEY, '')

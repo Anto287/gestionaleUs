@@ -14,12 +14,14 @@ try {
     let device, nome = '', token = '', requestIds = []
     page.setDefaultTimeout(10000)
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript(() => localStorage.setItem('usriolunato:__secret', 'test-only'))
     await context.route('https://script.google.com/**', async (route) => {
       const b = route.request().postDataJSON(), res = { ok: true }
       calls.push(b.action)
       if (b.device) device = b.device
-      if (b.action === 'seasons') Object.assign(res, { stagioni: ['2026/27'], attiva: '2026/27' })
+      if (b.action === 'seasons') {
+        if (b.secret !== 'test-only') Object.assign(res, { ok: false, error: 'non autorizzato' })
+        else Object.assign(res, { stagioni: ['2026/27'], attiva: '2026/27' })
+      }
       else if (b.action === 'listAll') res.liste = b.richieste.map((r) => ({ collection: r.collection, items: data[r.collection] || [] }))
       else if (b.action === 'list') res.items = data[b.collection] || []
       else if (b.action === 'managementLogin') {
@@ -39,7 +41,30 @@ try {
       await route.fulfill({ json: res })
     })
     await page.goto('http://127.0.0.1:5177/#/management')
+    const ingresso = page.locator('.gate')
+    const passwordApp = ingresso.getByPlaceholder('••••••••')
+    const entra = ingresso.locator('button[type="submit"]')
+    await passwordApp.fill('errata')
+    await entra.click()
+    await ingresso.getByText('Password errata. Riprova.', { exact: true }).waitFor()
+
+    await page.evaluate(() => {
+      const salva = Storage.prototype.setItem
+      Storage.prototype.setItem = function (chiave, valore) {
+        if (this === localStorage && chiave === 'usriolunato:__secret') throw new DOMException('Salvataggio di prova bloccato', 'QuotaExceededError')
+        return salva.call(this, chiave, valore)
+      }
+      window.addEventListener('abilita-salvataggio-di-prova', () => { Storage.prototype.setItem = salva }, { once: true })
+    })
+    await passwordApp.fill('test-only')
+    await entra.click()
+    await ingresso.getByText('Il browser non riesce a salvare l’accesso.', { exact: true }).waitFor()
+    assert.equal(await page.locator('.app-container').count(), 0)
+    assert.equal(await page.evaluate(() => localStorage.getItem('usriolunato:__secret')), null)
+    await page.evaluate(() => window.dispatchEvent(new Event('abilita-salvataggio-di-prova')))
+    await entra.click()
     await page.locator('.app-container').waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('usriolunato:__secret')), 'test-only')
     await page.waitForURL('**/#/')
     assert.equal(await page.getByRole('menuitem', { name: /Management$/ }).count(), 0)
     assert.equal(calls.includes('managementDevices'), false)
