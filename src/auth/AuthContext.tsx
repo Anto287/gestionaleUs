@@ -1,14 +1,16 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { config } from '../config'
 import * as store from '../services/driveStore'
+import { loadValue, removeValue, saveValue } from '../services/storage'
 
-const GATE_KEY = 'usriolunato:__gate'
+const GATE_KEY = '__gate'
 const driveMode = !!config.drive.url
+
+type EsitoAccesso = 'ok' | 'password' | 'salvataggio'
 
 interface AuthValue {
   sbloccato: boolean
-  /** Prova la password: true se corretta. Con Drive, la password è la chiave. */
-  sblocca: (password: string) => Promise<boolean>
+  sblocca: (password: string) => Promise<EsitoAccesso>
   esci: () => void
 }
 
@@ -16,28 +18,25 @@ const AuthContext = createContext<AuthValue | null>(null)
 
 function initSbloccato(): boolean {
   if (driveMode) return store.getSecret() !== ''
-  return localStorage.getItem(GATE_KEY) === 'ok'
+  return loadValue(GATE_KEY) === 'ok'
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [sbloccato, setSbloccato] = useState(initSbloccato)
 
-  const sblocca = useCallback(async (password: string) => {
+  const sblocca = useCallback(async (password: string): Promise<EsitoAccesso> => {
+    const chiave = password.trim()
+    if (!chiave) return 'password'
     if (driveMode) {
-      const ok = await store.testSecret(password.trim())
-      if (ok) {
-        store.setSecret(password.trim())
-        setSbloccato(true)
-      }
-      return ok
+      if (!await store.testSecret(chiave)) return 'password'
+      if (!store.setSecret(chiave)) return 'salvataggio'
+    } else {
+      // Modalità senza Drive, solo sviluppo.
+      saveValue(GATE_KEY, 'ok')
+      if (loadValue(GATE_KEY) !== 'ok') return 'salvataggio'
     }
-    // modalità locale (senza Drive, solo sviluppo): qualsiasi password non vuota
-    if (password.trim()) {
-      localStorage.setItem(GATE_KEY, 'ok')
-      setSbloccato(true)
-      return true
-    }
-    return false
+    setSbloccato(true)
+    return 'ok'
   }, [])
 
   const esci = useCallback(async () => {
@@ -50,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ])
       store.clearSecret()
     }
-    else localStorage.removeItem(GATE_KEY)
+    else removeValue(GATE_KEY)
     // le copie locali (dati dei tesserati e archivio documenti) non devono
     // restare sul dispositivo di chi è uscito
     store.pulisciCacheArchivio()
