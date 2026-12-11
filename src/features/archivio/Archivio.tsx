@@ -1,22 +1,16 @@
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useFiltro } from '../../shared/hooks/useFiltro'
 import { useNavigate } from 'react-router-dom'
-import { Alert,Avatar,Button,Empty,Input,Segmented,Space,Tag,Tooltip,Typography } from 'antd'
-import {
-CheckOutlined,
-CloudUploadOutlined,
-PlusOutlined,
-ReloadOutlined,
-SearchOutlined,
-} from '@ant-design/icons'
+import { Alert, Avatar, Button, Empty, Input, Segmented, Space, Tag, Tooltip, Typography } from 'antd'
+import { CheckOutlined, CloudUploadOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { PalloneSpinner } from '../../shared/ui/PalloneSpinner'
 import { StatCard } from '../../shared/ui/StatCard'
 import { AnteprimaFile } from '../../shared/ui/archivio/AnteprimaFile'
-import { CaricaFile,type AperturaCarica } from '../../shared/ui/archivio/CaricaFile'
+import { CaricaFile, type AperturaCarica } from '../../shared/ui/archivio/CaricaFile'
 import { useArchivio } from '../../data/ArchivioProvider'
 import { useCollection } from '../../shared/hooks/useCollection'
-import { parole,type FileArchivio } from '../../lib/archivio'
+import { parole, type FileArchivio } from '../../lib/archivio'
 import { iniziali } from '../../lib/format'
 
 const { Text, Paragraph } = Typography

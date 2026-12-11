@@ -1,40 +1,40 @@
 import { CellaQuota } from './CellaQuota'
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import { OspitiAllenamento } from './OspitiAllenamento'
 import { CardGiocatore } from './CardGiocatore'
-import { useFiltro,useFiltriDaLink } from '../../shared/hooks/useFiltro'
+import { useFiltro, useFiltriDaLink } from '../../shared/hooks/useFiltro'
 import type { MouseEvent } from 'react'
-import { useNavigate,useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-App,
-AutoComplete,
-Avatar,
-Button,
-Card,
-Empty,
-Form,
-Grid,
-Input,
-InputNumber,
-Modal,
-Popconfirm,
-Rate,
-Select,
-Space,
-Switch,
-Table,
-Tag,
+  App,
+  AutoComplete,
+  Avatar,
+  Button,
+  Card,
+  Empty,
+  Form,
+  Grid,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Rate,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
 } from 'antd'
 import {
-PlusOutlined,
-ScanOutlined,
-CopyOutlined,
-DeleteOutlined,
-FileExcelOutlined,
-MedicineBoxOutlined,
-SearchOutlined,
-WarningOutlined,
-SwapOutlined,
+  PlusOutlined,
+  ScanOutlined,
+  CopyOutlined,
+  DeleteOutlined,
+  FileExcelOutlined,
+  MedicineBoxOutlined,
+  SearchOutlined,
+  WarningOutlined,
+  SwapOutlined,
 } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
@@ -43,17 +43,25 @@ import { useArchivio } from '../../data/ArchivioProvider'
 import { CampoEuro } from '../../shared/ui/CampoEuro'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { ScansionaDocumento } from './ScansionaDocumento'
-import { FiltriDrawer,FiltroCampo } from '../../shared/ui/FiltriDrawer'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { coloreRuolo,ordineRuolo,OPZIONI_RUOLI,RUOLO_BY_CODE,type Area } from '../../ruoli'
+import { FiltriDrawer, FiltroCampo } from '../../shared/ui/FiltriDrawer'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { coloreRuolo, ordineRuolo, OPZIONI_RUOLI, RUOLO_BY_CODE, type Area } from '../../ruoli'
 import { statoCertificato } from '../../lib/certificato'
 import { statoScadenza } from '../../lib/scadenza'
-import { riepilogoQuote,statoQuota } from '../../lib/quota'
+import { riepilogoQuote, statoQuota } from '../../lib/quota'
 import { esportaExcel } from '../../lib/excel'
-import { idPresentiAllenamento,seduteSvolte } from '../../lib/allenamenti'
-import { isDirigente,isExtra,isGiocatore,OPZIONI_CATEGORIA,OPZIONI_RUOLI_DIRIGENZA,ripulisciTesserato,LABEL_CATEGORIA } from '../../lib/categoria'
+import { idPresentiAllenamento, seduteSvolte } from '../../lib/allenamenti'
+import {
+  isDirigente,
+  isExtra,
+  isGiocatore,
+  OPZIONI_CATEGORIA,
+  OPZIONI_RUOLI_DIRIGENZA,
+  ripulisciTesserato,
+  LABEL_CATEGORIA,
+} from '../../lib/categoria'
 import type { Giocatore } from '../../types'
-import { formatData,formatEuro,iniziali,plurale } from '../../lib/format'
+import { formatData, formatEuro, iniziali, plurale } from '../../lib/format'
 
 type Bozza = Pick<
   Giocatore,

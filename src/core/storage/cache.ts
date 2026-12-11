@@ -1,8 +1,5 @@
 import { config } from '../../config'
-import {
-keysWithPrefix,loadValue,
-removeValue,saveValue
-} from './storage'
+import { keysWithPrefix, loadValue, removeValue, saveValue } from './storage'
 
 const DRIVE_URL: string = config.drive.url
 export function lsKey(collection: string, season: string): string {

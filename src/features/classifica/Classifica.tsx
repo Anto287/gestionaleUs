@@ -1,16 +1,23 @@
-import { useEffect,useRef,useState } from 'react'
-import { Alert,Button,Empty,Skeleton,Table,Space,Switch } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Button, Empty, Skeleton, Table, Space, Switch } from 'antd'
 import { useSearchParams } from 'react-router-dom'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { logoSquadra } from '../../lib/loghi'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { useSeason } from '../../season/SeasonContext'
-import { ReloadOutlined,ShareAltOutlined } from '@ant-design/icons'
+import { ReloadOutlined, ShareAltOutlined } from '@ant-design/icons'
 import { EsportaClassifica } from './EsportaClassifica'
 import { nostraSquadra } from './esporta'
 import type { RisultatoUisp } from '../../lib/uisp'
-import { callDrive,getSecret } from '../../core/api/driveStore'
-import { leggiClassificaCache,salvaClassificaCache,stessoComunicato,richiestaClassifica,type RigaClassifica as Riga,type DatiClassifica as Risposta } from '../../lib/classificaCache'
+import { callDrive, getSecret } from '../../core/api/driveStore'
+import {
+  leggiClassificaCache,
+  salvaClassificaCache,
+  stessoComunicato,
+  richiestaClassifica,
+  type RigaClassifica as Riga,
+  type DatiClassifica as Risposta,
+} from '../../lib/classificaCache'
 export function Classifica() {
   const { attiva } = useSeason()
   return <ClassificaStagione key={attiva} stagione={attiva} />

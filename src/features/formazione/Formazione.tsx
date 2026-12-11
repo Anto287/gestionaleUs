@@ -1,21 +1,21 @@
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button,Card,Empty,Select,Space,Tag,Typography } from 'antd'
-import { ThunderboltOutlined,ClearOutlined,InstagramOutlined } from '@ant-design/icons'
+import { Button, Card, Empty, Select, Space, Tag, Typography } from 'antd'
+import { ThunderboltOutlined, ClearOutlined, InstagramOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { ElencoCompatto } from '../../shared/ui/ElencoCompatto'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { coloreRuolo } from '../../ruoli'
 import { isGiocatore } from '../../lib/categoria'
-import { idPresentiAllenamento,seduteSvolte } from '../../lib/allenamenti'
+import { idPresentiAllenamento, seduteSvolte } from '../../lib/allenamenti'
 import { statoCertificato } from '../../lib/certificato'
 import {
-MODULI,
-generaFormazione,
-classificaModuli,
-fitGiocatore,
-qualita,
-type Assegnazione,
+  MODULI,
+  generaFormazione,
+  classificaModuli,
+  fitGiocatore,
+  qualita,
+  type Assegnazione,
 } from '../../lib/formazione'
 import { Campo } from './Campo'
 import { nomeGiocatoreBreve } from '../../lib/format'

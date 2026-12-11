@@ -3,6 +3,12 @@
 Web app in React + TypeScript + Vite per gestire la società.
 Design minimal, accesso protetto da password, dati destinati a Google Drive.
 
+## Prova isolata
+
+Con Node 24, esegui `npm ci` e `npm run demo`. Si apre una sessione locale su
+[localhost](http://127.0.0.1:5199/tests/demo.html) con dati fittizi, senza collegamento al Drive.
+La guida [Architettura e prove](docs/architettura.md) descrive i controlli, le funzioni sperimentali e il ripristino.
+
 ## Avvio
 
 ```bash
@@ -84,8 +90,7 @@ deve dare quanto a chi e lo tiene aperto finché non si salda.
   parlante, e si rivede dalla spesa con l'anteprima di stampa.
 - Come i Conti, le spese condivise **non sono divise per stagione**: un conto in
   sospeso non deve sparire al cambio di annata. Sul Drive finiscono in una
-  cartella `globale` creata da sola. Per avere anche le colonne leggibili nel
-  foglio c'è il pezzo facoltativo `backend/apps-script/apps-script-spese.gs`.
+  cartella `globale` creata da sola. Il formato del foglio è definito in `backend/apps-script/apps-script.gs`.
 
 ## Archivio tesserati
 
@@ -110,27 +115,25 @@ px, JPEG) prima di partire. Un file con lo stesso nome viene sostituito — nel
 cestino del Drive resta comunque recuperabile.
 
 I file **non** vengono condivisi via link: sono documenti d'identità e restano
-privati, l'app li legge passando dallo script. Serve il pezzo di codice in
-`backend/apps-script/apps-script-archivio.gs`, con le istruzioni scritte in cima al file;
-finché non è incollato, la sezione resta vuota e il resto funziona normalmente.
+privati, l'app li legge passando dallo script. Le funzioni dell'archivio si trovano in `backend/apps-script/apps-script.gs`.
 
 ## Dati e Google Drive
 
 Il Drive **è** il database: non c'è nessun altro server. L'app parla con uno
 script Apps Script pubblicato come web app; lo script legge e scrive i fogli
 dentro la cartella della società (vedi la struttura in cima al file dello
-script). Senza `VITE_DRIVE_URL` l'app ricade sul browser (`localStorage`), che
-è il modo di provarla in locale senza toccare i dati veri.
+script). Se ometti `VITE_DRIVE_URL`, l'app usa l'indirizzo predefinito.
+Per la modalità locale puoi impostare esplicitamente `VITE_DRIVE_URL=` oppure avviare la demo.
 
-- `src/hooks/useCollection.ts` — l'unico modo in cui le pagine leggono/scrivono i dati
+- `src/shared/hooks/useCollection.ts` — l'unico modo in cui le pagine leggono/scrivono i dati
 - `src/data/DataProvider.tsx` — carica tutte le raccolte della stagione e le tiene in memoria
 - `src/core/api/driveStore.ts` — il ponte con lo script (POST con la chiave nel corpo)
-- `src/services/storage.ts` — il ripiego su localStorage quando il Drive non è configurato
+- `src/core/storage/storage.ts` — il ripiego su localStorage quando il Drive non è configurato
 - `src/types.ts` — i modelli dati (una raccolta = un foglio sul Drive)
 
 Le raccolte sono elencate in `src/collections.ts`: aggiungerne una è sicuro,
 il foglio nasce al primo salvataggio. `conti` e `speseCondivise` non sono
-divise per stagione (vedi `COLLEZIONI_GLOBALI` nel DataProvider).
+divise per stagione (vedi `COLLEZIONI_GLOBALI` in `src/data/snapshot.ts`).
 
 ## Provare in locale senza toccare il Drive
 

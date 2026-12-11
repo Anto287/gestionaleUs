@@ -1,34 +1,34 @@
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFiltro } from '../../shared/hooks/useFiltro'
 import type { MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-Button,
-Col,
-Empty,
-Form,
-Grid,
-Input,
-InputNumber,
-Modal,
-Popconfirm,
-Row,
-Select,
-Space,
-Switch,
-Table,
-Tag,
-Typography,
+  Button,
+  Col,
+  Empty,
+  Form,
+  Grid,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Table,
+  Tag,
+  Typography,
 } from 'antd'
-import { CalendarOutlined,PlusOutlined,DeleteOutlined,SearchOutlined,PrinterOutlined } from '@ant-design/icons'
+import { CalendarOutlined, PlusOutlined, DeleteOutlined, SearchOutlined, PrinterOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
 import { useAggancioLista } from '../../shared/hooks/useAggancioLista'
 import { PageHeader } from '../../shared/ui/PageHeader'
-import { FiltriDrawer,FiltroCampo } from '../../shared/ui/FiltriDrawer'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { formatData,oggiIso,plurale } from '../../lib/format'
-import { inAttesaDiRecupero,REGEX_ORA } from '../../lib/partita'
+import { FiltriDrawer, FiltroCampo } from '../../shared/ui/FiltriDrawer'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { formatData, oggiIso, plurale } from '../../lib/format'
+import { inAttesaDiRecupero, REGEX_ORA } from '../../lib/partita'
 import type { Partita } from '../../types'
 import { useSeason } from '../../season/SeasonContext'
 import { StampaCalendario } from './StampaCalendario'

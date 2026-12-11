@@ -1,31 +1,46 @@
-import { createElement,useMemo,useState } from 'react'
-import { Link,useNavigate } from 'react-router-dom'
-import { Button,Card,Checkbox,Col,Collapse,Form,Input,List,Modal,Popconfirm,Row,Switch,Tag,Typography } from 'antd'
+import { createElement, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-CheckCircleOutlined,
-ClockCircleOutlined,
-CreditCardOutlined,
-DeleteOutlined,
-EuroOutlined,
-IdcardOutlined,
-InboxOutlined,
-MedicineBoxOutlined,
-PlusOutlined,
-RightOutlined,
-RiseOutlined,
-SafetyCertificateOutlined,
-SwapOutlined,
-ToolOutlined,
-TeamOutlined,
-WalletOutlined,
+  Button,
+  Card,
+  Checkbox,
+  Col,
+  Collapse,
+  Form,
+  Input,
+  List,
+  Modal,
+  Popconfirm,
+  Row,
+  Switch,
+  Tag,
+  Typography,
+} from 'antd'
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CreditCardOutlined,
+  DeleteOutlined,
+  EuroOutlined,
+  IdcardOutlined,
+  InboxOutlined,
+  MedicineBoxOutlined,
+  PlusOutlined,
+  RightOutlined,
+  RiseOutlined,
+  SafetyCertificateOutlined,
+  SwapOutlined,
+  ToolOutlined,
+  TeamOutlined,
+  WalletOutlined,
 } from '@ant-design/icons'
 import { config } from '../../config'
 import { navItems } from '../../app/nav'
 import { useSeason } from '../../season/SeasonContext'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
-import { chiaveGara,chiaviGare,inAttesaDiRecupero } from '../../lib/partita'
-import { formatData,formatEuro,oggiIso } from '../../lib/format'
+import { chiaveGara, chiaviGare, inAttesaDiRecupero } from '../../lib/partita'
+import { formatData, formatEuro, oggiIso } from '../../lib/format'
 import { statoScadenza } from '../../lib/scadenza'
 import { prossimaManutenzione } from '../../lib/manutenzioni'
 import { sottoScorta } from '../../lib/scorta'
@@ -35,8 +50,8 @@ import { isGiocatore } from '../../lib/categoria'
 import { usePromemoriaIncassi } from '../../shared/ui/PromemoriaIncassi'
 import { PulsanteInstallaApp } from '../../shared/ui/PulsanteInstallaApp'
 import { StatCard } from '../../shared/ui/StatCard'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { DettaglioMovimenti,type VistaDettaglio } from '../../shared/ui/DettaglioMovimenti'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { DettaglioMovimenti, type VistaDettaglio } from '../../shared/ui/DettaglioMovimenti'
 import type {
 Giocatore
 } from '../../types'

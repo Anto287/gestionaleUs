@@ -1,21 +1,25 @@
+import { coloreConto } from './coloreConto'
 import { useState } from 'react'
 import {
-AutoComplete,
-Button,
-Card,
-Checkbox,Form,Input,
-InputNumber,
-Modal,Segmented,Space,Typography,
-Upload
+  AutoComplete,
+  Button,
+  Card,
+  Checkbox,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Segmented,
+  Space,
+  Typography,
+  Upload,
 } from 'antd'
-import {
-PaperClipOutlined,UploadOutlined
-} from '@ant-design/icons'
+import { PaperClipOutlined, UploadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { CampoEuro } from '../../shared/ui/CampoEuro'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { contoSpesa,fraseConto } from '../../lib/spesa'
-import { formatEuro,oggiIso } from '../../lib/format'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { contoSpesa, fraseConto } from '../../lib/spesa'
+import { formatEuro, oggiIso } from '../../lib/format'
 import type { SpesaCondivisa } from '../../types'
 
 const { Text, Paragraph } = Typography
@@ -24,12 +28,6 @@ type Bozza = Pick<
   'data' | 'descrizione' | 'societa' | 'importo' | 'anticipataDa' | 'percentuale' | 'categoria' | 'note'
 >
 
-/** Colore del conguaglio: verde se entra, rosso se esce. */
-export function coloreConto(dovuto: number): string | undefined {
-  if (dovuto > 0) return 'var(--verde)'
-  if (dovuto < 0) return 'var(--rosso-testo)'
-  return undefined
-}
 /** Il modale con cui si inserisce o si corregge una spesa condivisa. */
 export function ModaleSpesa({
   form,

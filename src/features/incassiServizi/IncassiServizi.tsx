@@ -1,14 +1,28 @@
 import { useState } from 'react'
-import { Link,useNavigate,useParams } from 'react-router-dom'
-import { Button,Card,Col,Empty,Form,Input,Modal,Popconfirm,Row,Select,Space,Tag,Typography } from 'antd'
-import { DollarOutlined,EditOutlined,PlusOutlined,WalletOutlined } from '@ant-design/icons'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import {
+  Button,
+  Card,
+  Col,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Tag,
+  Typography,
+} from 'antd'
+import { DollarOutlined, EditOutlined, PlusOutlined, WalletOutlined } from '@ant-design/icons'
 import { CampoEuro } from '../../shared/ui/CampoEuro'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { StatCard } from '../../shared/ui/StatCard'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { formatEuro } from '../../lib/format'
 
-import { pagato,residuo,statoPagamento,type Partecipante,type Servizio } from '../../lib/incassiServizi'
+import { pagato, residuo, statoPagamento, type Partecipante, type Servizio } from '../../lib/incassiServizi'
 
 type ModuloPersona = Pick<Partecipante, 'giocatoreId' | 'nome' | 'previsto' | 'contanti' | 'bonifico' | 'consegna' | 'daConsegnare'>
 

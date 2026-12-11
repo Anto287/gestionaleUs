@@ -1,21 +1,34 @@
 import { registraAzioneLocale } from '../../management/azioniLocali'
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFiltro } from '../../shared/hooks/useFiltro'
-import { App,Button,Card,Col,Empty,Row,Select,Space,Statistic,Tabs,Tag,Typography } from 'antd'
-import { FilePdfOutlined,TrophyOutlined } from '@ant-design/icons'
+import {
+  App,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Row,
+  Select,
+  Space,
+  Statistic,
+  Tabs,
+  Tag,
+  Typography,
+} from 'antd'
+import { FilePdfOutlined, TrophyOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useSeason } from '../../season/SeasonContext'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { GolChart } from './GolChart'
 import { COLORI } from '../../lib/chart'
 import { esitoPartita } from '../../lib/social'
-import { partiteConPresenze,statisticheGiocatore } from '../../lib/statistiche'
+import { partiteConPresenze, statisticheGiocatore } from '../../lib/statistiche'
 import { isGiocatore } from '../../lib/categoria'
-import { ClassificaPresenze,type RigaClassifica } from '../allenamenti/classifica'
+import { ClassificaPresenze, type RigaClassifica } from '../allenamenti/classifica'
 import { AlboDoro } from './AlboDoro'
 import { esportaReportStagione } from './report'
 import { plurale } from '../../lib/format'
-import { idPresentiAllenamento,seduteSvolte } from '../../lib/allenamenti'
+import { idPresentiAllenamento, seduteSvolte } from '../../lib/allenamenti'
 
 const { Text } = Typography
 

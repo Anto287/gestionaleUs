@@ -1,3 +1,4 @@
+import { config } from '../config'
 import type { ComponentType } from 'react'
 import {
   DashboardOutlined,
@@ -30,7 +31,7 @@ export interface NavItem {
   descrizione: string
 }
 
-export const navItems: NavItem[] = [
+const catalogo: NavItem[] = [
   { to: '/', label: 'Panoramica', icon: DashboardOutlined, descrizione: 'Il colpo d’occhio sulla stagione.' },
   { to: '/rosa', label: 'Rosa', icon: TeamOutlined, descrizione: 'Giocatori e statistiche.' },
   { to: '/allenamenti', label: 'Allenamenti', icon: ScheduleOutlined, descrizione: 'Presenze alle sedute.' },
@@ -55,3 +56,6 @@ export const navItems: NavItem[] = [
   { to: '/archivio', label: 'Archivio', icon: IdcardOutlined, descrizione: 'Documenti e foto dei tesserati.' },
   { to: '/impostazioni', label: 'Impostazioni', icon: SettingOutlined, descrizione: 'Stagioni e preferenze.' },
 ]
+
+// La visibilità nel menu non concede permessi. La panoramica resta sempre disponibile.
+export const navItems = catalogo.filter(({ to }) => to === '/' || !config.hiddenModules.includes(to))

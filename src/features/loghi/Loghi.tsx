@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { App,Button,Empty,Form,Input,Popconfirm,Select,Space,Table,Upload } from 'antd'
+import { App, Button, Empty, Form, Input, Popconfirm, Select, Space, Table, Upload } from 'antd'
 import { UploadOutlined } from '@ant-design/icons'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { useCollection } from '../../shared/hooks/useCollection'

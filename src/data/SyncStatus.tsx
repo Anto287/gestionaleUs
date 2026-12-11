@@ -1,7 +1,5 @@
-import {
-useEffect,useState
-} from 'react'
-import { Button,Progress,Result,Spin } from 'antd'
+import { useEffect, useState } from 'react'
+import { Button, Progress, Result, Spin } from 'antd'
 import { config } from '../config'
 import { PalloneSpinner } from '../shared/ui/PalloneSpinner'
 import { TABELLE } from './snapshot'
@@ -57,7 +55,7 @@ export function DriveSplash({
   return (
     <div className="startup-screen" role="status" aria-live="polite">
       <div className="startup-card">
-        <img className="startup-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt={config.clubName} />
+        <img className="startup-logo" src={config.logo} alt={config.clubName} />
         <span className="hero-eyebrow">{config.clubName}</span>
         <h1>Sincronizzazione iniziale</h1>
         <p>Carico tutte le tabelle dal Drive prima di aprire il gestionale.</p>
@@ -69,4 +67,3 @@ export function DriveSplash({
     </div>
   )
 }
-

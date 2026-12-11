@@ -1,9 +1,30 @@
 /**
  * Impostazioni della società.
  */
+export interface ClubConfig {
+  clubName: string
+  clubShort: string
+  logo: string
+  season: string
+  drive: { url: string }
+  hiddenModules: readonly string[]
+  demo: boolean
+  incremental: boolean
+  search: boolean
+}
+
+const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo'
 export const config = {
-  clubName: 'U.S. Riolunato',
-  clubShort: 'US',
+  demo,
+  incremental: import.meta.env.VITE_INCREMENTAL === 'true',
+  search: demo || import.meta.env.VITE_GLOBAL_SEARCH === 'true',
+  hiddenModules: (import.meta.env.VITE_HIDE_MODULES ?? '')
+    .split(',')
+    .map((x: string) => x.trim())
+    .filter(Boolean) as string[],
+  logo: `${import.meta.env.BASE_URL}logo.png`,
+  clubName: demo ? 'Società demo' : import.meta.env.VITE_CLUB_NAME || 'U.S. Riolunato',
+  clubShort: import.meta.env.VITE_CLUB_SHORT || 'US',
   season: '2026/27',
 
   /**
@@ -16,7 +37,9 @@ export const config = {
    * resta nel browser del dispositivo. Vedi src/core/api/driveStore.ts.
    */
   drive: {
-    url: (import.meta.env.VITE_DRIVE_URL ??
-      'https://script.google.com/macros/s/AKfycbx3YlsHy770N-0ppMC1iB_oBciIi11tiNdUC1TVCj-FWNWKpU9BpUOFBZtUH-Vm96fz/exec') as string,
+    url: demo
+      ? ''
+      : ((import.meta.env.VITE_DRIVE_URL ??
+          'https://script.google.com/macros/s/AKfycbx3YlsHy770N-0ppMC1iB_oBciIi11tiNdUC1TVCj-FWNWKpU9BpUOFBZtUH-Vm96fz/exec') as string),
   },
-} as const
+} as const satisfies ClubConfig

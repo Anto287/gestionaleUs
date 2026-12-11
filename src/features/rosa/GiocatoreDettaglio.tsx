@@ -1,64 +1,71 @@
-import { useEffect,useMemo,useState } from 'react'
-import { useNavigate,useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
-App,
-AutoComplete,
-Avatar,
-Button,
-Card,
-Col,
-Descriptions,
-Form,
-Input,
-InputNumber,
-List,
-Modal,
-Popconfirm,
-Progress,
-Rate,
-Result,
-Row,
-Select,
-Space,
-Switch,
-Tag,
-Tooltip,
-Typography,
+  App,
+  AutoComplete,
+  Avatar,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Form,
+  Input,
+  InputNumber,
+  List,
+  Modal,
+  Popconfirm,
+  Progress,
+  Rate,
+  Result,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Tag,
+  Tooltip,
+  Typography,
 } from 'antd'
 import {
-AimOutlined,
-ArrowLeftOutlined,
-ScanOutlined,
-CalendarOutlined,
-EditOutlined,
-DeleteOutlined,
-EuroOutlined,
-LeftOutlined,
-MedicineBoxOutlined,
-PlusOutlined,
-RightOutlined,
-StopOutlined,
-ThunderboltOutlined,
-TrophyOutlined,
-WarningOutlined,
+  AimOutlined,
+  ArrowLeftOutlined,
+  ScanOutlined,
+  CalendarOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  EuroOutlined,
+  LeftOutlined,
+  MedicineBoxOutlined,
+  PlusOutlined,
+  RightOutlined,
+  StopOutlined,
+  ThunderboltOutlined,
+  TrophyOutlined,
+  WarningOutlined,
 } from '@ant-design/icons'
 import { CampoEuro } from '../../shared/ui/CampoEuro'
 import { StatCard } from '../../shared/ui/StatCard'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { coloreRuolo,ordineRuolo,OPZIONI_RUOLI,RUOLO_BY_CODE } from '../../ruoli'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { coloreRuolo, ordineRuolo, OPZIONI_RUOLI, RUOLO_BY_CODE } from '../../ruoli'
 import { statoCertificato } from '../../lib/certificato'
 import { statoScadenza } from '../../lib/scadenza'
-import { isDirigente,isExtra,isGiocatore,OPZIONI_CATEGORIA,OPZIONI_RUOLI_DIRIGENZA,ripulisciTesserato } from '../../lib/categoria'
+import {
+  isDirigente,
+  isExtra,
+  isGiocatore,
+  OPZIONI_CATEGORIA,
+  OPZIONI_RUOLI_DIRIGENZA,
+  ripulisciTesserato,
+} from '../../lib/categoria'
 import { statisticheGiocatore } from '../../lib/statistiche'
 import { useArchivio } from '../../data/ArchivioProvider'
 import { ArchivioTesserato } from '../../shared/ui/archivio/ArchivioTesserato'
 import { ScansionaDocumento } from './ScansionaDocumento'
 import { statoQuota } from '../../lib/quota'
-import { formatData,formatEuro,iniziali,oggiIso } from '../../lib/format'
-import type { Giocatore,VersamentoQuota } from '../../types'
-import { presenteAllenamento,seduteSvolte } from '../../lib/allenamenti'
+import { formatData, formatEuro, iniziali, oggiIso } from '../../lib/format'
+import type { Giocatore, VersamentoQuota } from '../../types'
+import { presenteAllenamento, seduteSvolte } from '../../lib/allenamenti'
 
 const { Title, Text } = Typography
 

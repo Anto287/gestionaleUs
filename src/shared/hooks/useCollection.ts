@@ -17,12 +17,11 @@ export interface Collection<T> {
  * configurato). Le pagine non sanno da dove vengono: usano solo questo hook.
  */
 export function useCollection<K extends CollectionName>(nome: K, vistaRosa?: 'ospiti'): Collection<CollectionMap[K]> {
-  type T = CollectionMap[K]
   const data = useData()
   return {
-    items: data.getItems<T>(nome, vistaRosa),
-    add: (item) => data.add<T>(nome, item),
-    update: (id, patch) => data.update<T>(nome, id, patch),
+    items: data.getItems(nome, vistaRosa),
+    add: (item) => data.add(nome, item),
+    update: (id, patch) => data.update(nome, id, patch),
     remove: (id) => data.remove(nome, id),
     ripristina: (item) => data.restore(nome, item),
     replace: (next) => data.replaceAll(nome, next),

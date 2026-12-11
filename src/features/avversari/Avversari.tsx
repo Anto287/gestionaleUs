@@ -1,11 +1,11 @@
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button,Card,Col,Empty,Form,Input,Modal,Row,Space,Tag,Typography } from 'antd'
-import { PlusOutlined,SearchOutlined,WarningOutlined } from '@ant-design/icons'
+import { Button, Card, Col, Empty, Form, Input, Modal, Row, Space, Tag, Typography } from 'antd'
+import { PlusOutlined, SearchOutlined, WarningOutlined } from '@ant-design/icons'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useFiltro } from '../../shared/hooks/useFiltro'
-import { bilancio,normalizzaNome,partiteContro,schedaDi,senzaScheda } from '../../lib/avversari'
+import { bilancio, normalizzaNome, partiteContro, schedaDi, senzaScheda } from '../../lib/avversari'
 
 const { Text } = Typography
 

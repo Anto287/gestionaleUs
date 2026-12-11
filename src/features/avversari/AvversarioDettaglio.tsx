@@ -1,34 +1,34 @@
-import { useEffect,useMemo,useState } from 'react'
-import { useNavigate,useParams } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
-Button,
-Card,
-Col,
-Empty,
-Form,
-Input,
-InputNumber,
-Modal,
-Popconfirm,
-Result,
-Row,
-Select,
-Space,
-Switch,
-Tag,
-Typography,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Result,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Tag,
+  Typography,
 } from 'antd'
-import { ArrowLeftOutlined,DeleteOutlined,EditOutlined,PlusOutlined,WarningOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, PlusOutlined, WarningOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
-import { ErbaCampo,posizioneSlot } from '../../shared/ui/ErbaCampo'
+import { ErbaCampo, posizioneSlot } from '../../shared/ui/ErbaCampo'
 import { MODULI } from '../../lib/formazione'
 import { moduloDa } from '../../lib/formazionePartita'
-import { CARATTERISTICHE,bilancio,partiteContro } from '../../lib/avversari'
+import { CARATTERISTICHE, bilancio, partiteContro } from '../../lib/avversari'
 import { inAttesaDiRecupero } from '../../lib/partita'
 import { formatData } from '../../lib/format'
-import { OPZIONI_RUOLI,RUOLO_BY_CODE,areaHex,coloreRuolo,ordineRuolo } from '../../ruoli'
-import type { Avversario,GiocatoreAvversario } from '../../types'
+import { OPZIONI_RUOLI, RUOLO_BY_CODE, areaHex, coloreRuolo, ordineRuolo } from '../../ruoli'
+import type { Avversario, GiocatoreAvversario } from '../../types'
 
 const { Text, Title } = Typography
 

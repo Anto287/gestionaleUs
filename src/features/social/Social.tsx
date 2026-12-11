@@ -1,56 +1,51 @@
-import { useMemo,useState } from 'react'
-import { Link,useSearchParams,useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
 import {
-App,
-Button,
-Card,
-Collapse,
-Form,
-Grid,
-Input,
-InputNumber,
-List,
-Modal,
-Popconfirm,
-Segmented,
-Radio,
-Select,
-Space,
-Upload,
+  App,
+  Button,
+  Card,
+  Collapse,
+  Form,
+  Grid,
+  Input,
+  InputNumber,
+  List,
+  Modal,
+  Popconfirm,
+  Segmented,
+  Radio,
+  Select,
+  Space,
+  Upload,
 } from 'antd'
-import {
-PlusOutlined,
-DeleteOutlined,
-CalendarOutlined,
-PictureOutlined,
-} from '@ant-design/icons'
+import { PlusOutlined, DeleteOutlined, CalendarOutlined, PictureOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { PageHeader } from '../../shared/ui/PageHeader'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { chiaveGara,chiaviGare,inAttesaDiRecupero } from '../../lib/partita'
-import { formatData,oggiIso,nomeGiocatoreBreve } from '../../lib/format'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { chiaveGara, chiaviGare, inAttesaDiRecupero } from '../../lib/partita'
+import { formatData, oggiIso, nomeGiocatoreBreve } from '../../lib/format'
 import {
-etichettaGiorno,
-etichettaMese,
-giornoBreve,
-giornoNum,
-mappaCognomi,
-meseBreve,
-meseNome,
-nomiMarcatori,
-FORMATI_IG,
-type FormatoIG,
+  etichettaGiorno,
+  etichettaMese,
+  giornoBreve,
+  giornoNum,
+  mappaCognomi,
+  meseBreve,
+  meseNome,
+  nomiMarcatori,
+  FORMATI_IG,
+  type FormatoIG,
 } from '../../lib/social'
 import { useSeason } from '../../season/SeasonContext'
-import { useAppuntamenti,type Appuntamento } from '../../lib/appuntamenti'
+import { useAppuntamenti, type Appuntamento } from '../../lib/appuntamenti'
 import { leggiPrefs } from '../../lib/graficaPrefs'
 import { graficaDaPartita } from '../../lib/formazioneGrafica'
 import { logoSquadra } from '../../lib/loghi'
 import { preparaLogo } from '../../lib/immagine'
-import { driveAttivo,uploadGrafica } from '../../core/api/driveStore'
+import { driveAttivo, uploadGrafica } from '../../core/api/driveStore'
 import { Editor } from './editor/Editor'
-import type { BuildInput,FixtureRiga,FormazioneGrafica } from './editor/scene'
+import type { BuildInput, FixtureRiga, FormazioneGrafica } from './editor/scene'
 
 /** Chiave del passaggio dati dalla pagina Formazione (sessionStorage). */
 export const CHIAVE_GRAF_FORMAZIONE = 'usriolunato:grafFormazione'

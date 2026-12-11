@@ -5,7 +5,6 @@ import { CONFERME_COMPLEANNI } from '../../collections'
 import { useData } from '../../data/DataProvider'
 import { compleanniDaVedere, giornoCompleanni } from '../../lib/compleanni'
 import { formatData } from '../../lib/format'
-import type { Giocatore } from '../../types'
 
 export function PromemoriaCompleanni() {
   const { getItems, confermaCompleanno } = useData()
@@ -15,9 +14,9 @@ export function PromemoriaCompleanni() {
   const [errore, setErrore] = useState(false)
   const inCorso = useRef(false)
   const compleanni = compleanniDaVedere(
-    getItems<Giocatore>('giocatori'),
+    getItems('giocatori'),
     giorno,
-    getItems<{ id: string }>(CONFERME_COMPLEANNI),
+    getItems(CONFERME_COMPLEANNI),
   )
 
   useEffect(() => {

@@ -1,37 +1,37 @@
-import { useMemo,useState } from 'react'
-import { useNavigate,useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
-Alert,
-App as AntApp,
-Button,
-Card,
-Col,
-Form,
-Input,
-InputNumber,
-Modal,
-Popconfirm,
-Result,
-Row,
-Select,
-Space,
-Switch,
-Tag,
-Typography,
+  Alert,
+  App as AntApp,
+  Button,
+  Card,
+  Col,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Result,
+  Row,
+  Select,
+  Space,
+  Switch,
+  Tag,
+  Typography,
 } from 'antd'
-import { ArrowLeftOutlined,CalendarOutlined,EditOutlined,DeleteOutlined,AimOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CalendarOutlined, EditOutlined, DeleteOutlined, AimOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
 import { formatData } from '../../lib/format'
-import { inAttesaDiRecupero,REGEX_ORA,problemiPartita,sommaEventi } from '../../lib/partita'
+import { inAttesaDiRecupero, REGEX_ORA, problemiPartita, sommaEventi } from '../../lib/partita'
 import { COLORI } from '../../lib/chart'
 import { Cartellini } from './Cartellini'
 import { EventoEditor } from './EventoEditor'
 import { FormazioneCampo } from './FormazioneCampo'
 import { RinvioModale } from './RinvioModale'
 import { schedaDi } from '../../lib/avversari'
-import type { EventoGol,Partita } from '../../types'
+import type { EventoGol, Partita } from '../../types'
 
 const { Text } = Typography
 

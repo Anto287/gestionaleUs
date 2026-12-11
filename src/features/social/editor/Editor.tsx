@@ -1,4 +1,5 @@
-import { type EventiNodo, NodoImmagine, useImg, OMBRA_PROPS } from './NodoImmagine'
+import { useImg, OMBRA_PROPS } from './useImg'
+import { type EventiNodo, NodoImmagine } from './NodoImmagine'
 import { registraAzioneLocale } from '../../../management/azioniLocali'
 import { useSeason } from '../../../season/SeasonContext'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'

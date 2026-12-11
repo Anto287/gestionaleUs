@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../core/auth/AuthContext'
 import { SeasonProvider } from '../season/SeasonContext'
 import { Gate } from '../shared/ui/Gate'
-import { Layout } from '../shared/ui/Layout'
+import { Layout } from './Layout'
 import { ManagementProvider } from '../management/ManagementContext'
 const DatiSocieta = lazy(() => import('../features/datiSocieta/DatiSocieta').then((m) => ({ default: m.DatiSocieta })))
 const Liste = lazy(() => import('../features/liste/Liste').then((m) => ({ default: m.Liste })))

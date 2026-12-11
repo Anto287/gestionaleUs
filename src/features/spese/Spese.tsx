@@ -1,34 +1,39 @@
-import { ModaleSpesa,ModaleSaldo,coloreConto } from './ModaliSpese'
-import { useMemo,useState } from 'react'
-import { useFiltro,useFiltriDaLink } from '../../shared/hooks/useFiltro'
+import { coloreConto } from './coloreConto'
+import { ModaleSpesa, ModaleSaldo } from './ModaliSpese'
+import { useMemo, useState } from 'react'
+import { useFiltro, useFiltriDaLink } from '../../shared/hooks/useFiltro'
 import { useSearchParams } from 'react-router-dom'
 import type { MouseEvent } from 'react'
 import {
-App as AntApp,Button,
-Card,Col,
-Empty,
-Form,
-Grid,
-Input,Modal,
-Popconfirm,
-Row,Select,
-Space,
-Table,
-Tag,
-Tooltip,
-Typography
+  App as AntApp,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Form,
+  Grid,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
 } from 'antd'
 import {
-CheckOutlined,
-DeleteOutlined,
-FallOutlined,
-FileExcelOutlined,
-PaperClipOutlined,
-PlusOutlined,
-RiseOutlined,
-SearchOutlined,
-SwapOutlined,
-UndoOutlined
+  CheckOutlined,
+  DeleteOutlined,
+  FallOutlined,
+  FileExcelOutlined,
+  PaperClipOutlined,
+  PlusOutlined,
+  RiseOutlined,
+  SearchOutlined,
+  SwapOutlined,
+  UndoOutlined,
 } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
@@ -36,12 +41,12 @@ import { useAggancioLista } from '../../shared/hooks/useAggancioLista'
 import { useData } from '../../data/DataProvider'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { StatCard } from '../../shared/ui/StatCard'
-import { FiltriDrawer,FiltroCampo } from '../../shared/ui/FiltriDrawer'
-import { AnteprimaDocumento,anteprimaDi } from '../../shared/ui/AnteprimaDocumento'
-import { contoSpesa,fraseConto,totaliSpese } from '../../lib/spesa'
-import { formatData,formatEuro,oggiIso } from '../../lib/format'
+import { FiltriDrawer, FiltroCampo } from '../../shared/ui/FiltriDrawer'
+import { AnteprimaDocumento, anteprimaDi } from '../../shared/ui/AnteprimaDocumento'
+import { contoSpesa, fraseConto, totaliSpese } from '../../lib/spesa'
+import { formatData, formatEuro, oggiIso } from '../../lib/format'
 import { esportaExcel } from '../../lib/excel'
-import type { Documento,Movimento,SpesaCondivisa } from '../../types'
+import type { Documento, Movimento, SpesaCondivisa } from '../../types'
 
 const { Text } = Typography
 
@@ -692,4 +697,3 @@ export function Spese() {
     </>
   )
 }
-

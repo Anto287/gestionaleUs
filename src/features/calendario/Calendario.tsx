@@ -1,32 +1,27 @@
 import { registraAzioneLocale } from '../../management/azioniLocali'
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import dayjs,{ type Dayjs } from 'dayjs'
-import {
-App,
-Button,
-Calendar,
-Card,
-Grid,
-Input,
-List,
-Popover,
-Space,
-Tag,
-Typography,
-} from 'antd'
+import { App, Button, Calendar, Card, Grid, Input, List, Popover, Space, Tag, Typography } from 'antd'
 import type { CalendarProps } from 'antd'
-import { CopyOutlined,DownloadOutlined,LinkOutlined,PlusOutlined,PrinterOutlined,RightOutlined } from '@ant-design/icons'
+import {
+  CopyOutlined,
+  DownloadOutlined,
+  LinkOutlined,
+  PlusOutlined,
+  PrinterOutlined,
+  RightOutlined,
+} from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useSeason } from '../../season/SeasonContext'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { useAppuntamenti } from '../../lib/appuntamenti'
-import { scaricaIcs,type EventoCal } from '../../lib/ics'
-import { chiaveGara,chiaviGare,inAttesaDiRecupero } from '../../lib/partita'
+import { scaricaIcs, type EventoCal } from '../../lib/ics'
+import { chiaveGara, chiaviGare, inAttesaDiRecupero } from '../../lib/partita'
 import { formatData } from '../../lib/format'
 import { config } from '../../config'
-import { driveAttivo,getSecret } from '../../core/api/driveStore'
+import { driveAttivo, getSecret } from '../../core/api/driveStore'
 import { StampaCalendario } from '../partite/StampaCalendario'
-import { ImpegnoModale,type Selezione } from './ImpegnoModale'
+import { ImpegnoModale, type Selezione } from './ImpegnoModale'
 
 const { Text } = Typography
 

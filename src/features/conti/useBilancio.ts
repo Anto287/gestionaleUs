@@ -1,11 +1,11 @@
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFiltro } from '../../shared/hooks/useFiltro'
 import dayjs from 'dayjs'
-import { mesiPeriodo,type PeriodoChart } from '../../lib/periodo'
-import type { MeseBilancio,TipoBilancio } from './BilancioMensile'
+import { mesiPeriodo, type PeriodoChart } from '../../lib/periodo'
+import type { MeseBilancio, TipoBilancio } from './BilancioMensile'
 import type { VoceCategoria } from './PerCategoria'
 import type { Movimento } from '../../types'
-import { filtraMovimento,type FiltriConti } from '../../lib/contiReport'
+import { filtraMovimento, type FiltriConti } from '../../lib/contiReport'
 /** Categorie proposte nel form (si può comunque scrivere qualsiasi testo). */
 const CATEGORIE_SUGGERITE = [
   'Quote',

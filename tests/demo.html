@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gestionale · Demo locale</title></head>
+<body><div id="root"></div><script type="module">
+import { fixtures } from './fixtures.mjs'
+import { config } from '../src/config'
+import { seasonDi } from '../src/data/snapshot'
+import { PREFIX } from '../src/core/storage/storage'
+import { sincronizza } from '../src/core/storage/journal'
+if (!config.demo || config.drive.url || PREFIX !== 'us-demo:') throw Error('Avvia con npm run demo')
+if (!localStorage.getItem(PREFIX+'__inizializzata')) {
+  for (const [nome, dati] of Object.entries(fixtures())) {
+    localStorage.setItem(PREFIX+seasonDi(nome,config.season)+'/'+nome,JSON.stringify(dati))
+  }
+  localStorage.setItem(PREFIX+'__inizializzata','1')
+}
+localStorage.setItem(PREFIX+'__gate','ok')
+await sincronizza()
+await import('../src/main.tsx')
+</script></body></html>

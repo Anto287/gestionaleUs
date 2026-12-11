@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Button,Card,Empty,Form,Input,List,Modal,Popconfirm,Tag,Typography } from 'antd'
-import { PlusOutlined,DeleteOutlined,EditOutlined,TrophyOutlined } from '@ant-design/icons'
+import { Button, Card, Empty, Form, Input, List, Modal, Popconfirm, Tag, Typography } from 'antd'
+import { PlusOutlined, DeleteOutlined, EditOutlined, TrophyOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
 import type { Torneo } from '../../types'
-import { plurale,ripulisciTesti } from '../../lib/format'
+import { plurale, ripulisciTesti } from '../../lib/format'
 
 const { Text } = Typography
 

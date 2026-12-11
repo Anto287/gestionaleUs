@@ -1,23 +1,24 @@
-import { Aggiornamento,DriveSplash } from './SyncStatus'
-import { seasonDi,TABELLE,SEASON_GLOBALE,copiaLocale } from './snapshot'
+import type { CollectionMap, CollectionName } from '../collections'
+import { Aggiornamento, DriveSplash } from './SyncStatus'
+import { seasonDi, TABELLE, SEASON_GLOBALE, copiaLocale } from './snapshot'
 import {
-createContext,
-useCallback,
-useContext,
-useEffect,
-useMemo,
-useRef,
-useState,
-type ReactNode,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
 } from 'react'
-import { Alert,Button } from 'antd'
+import { Alert, Button } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { SyncGuard } from '../lib/syncGuard'
 import { riusaLista } from '../lib/riusaLista'
 import { useSeason } from '../season/SeasonContext'
-import { COLLECTIONS,CONFERME_COMPLEANNI } from '../collections'
+import { COLLECTIONS, CONFERME_COMPLEANNI } from '../collections'
 import * as store from '../core/api/driveStore'
-import { preparaCaricamento,preparaScontrino } from '../lib/immagine'
+import { preparaCaricamento, preparaScontrino } from '../lib/immagine'
 import { useChiudiUndoAlloSmontaggio } from '../shared/hooks/useEliminaUndo'
 
 import type { Giocatore } from '../types'
@@ -32,14 +33,12 @@ interface DataValue {
   attendiConti: () => Promise<void>
   applicaContiConfermati: (items: { id: string }[]) => void
 
-  getItems: <T>(collection: string, vistaRosa?: VistaRosa) => T[]
-  add: <T>(collection: string, item: Omit<T, 'id'>) => string
-  update: <T>(collection: string, id: string, patch: Partial<T>) => void
-  remove: (collection: string, id: string) => void
-  /** Rimette un record eliminato, con lo stesso id (per l'«Annulla»). */
-  restore: (collection: string, item: { id: string }) => void
-  /** Sostituisce l'intera raccolta (usato dall'import dei conti). */
-  replaceAll: <T extends { id: string }>(collection: string, items: T[]) => void
+  getItems: <K extends CollectionName>(collection: K, vistaRosa?: VistaRosa) => CollectionMap[K][]
+  add: <K extends CollectionName>(collection: K, item: Omit<CollectionMap[K], 'id'>) => string
+  update: <K extends CollectionName>(collection: K, id: string, patch: Partial<CollectionMap[K]>) => void
+  remove: (collection: CollectionName, id: string) => void
+  restore: <K extends CollectionName>(collection: K, item: CollectionMap[K]) => void
+  replaceAll: <K extends CollectionName>(collection: K, items: CollectionMap[K][]) => void
   /** Carica un file nella cartella Documenti della stagione (vedi sotto). */
   uploadDoc: (
     file: File,

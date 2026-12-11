@@ -25,7 +25,6 @@ import { preparaCaricamento } from '../lib/immagine'
 import { useData, useDataSyncVersion } from './DataProvider'
 import { riusaLista } from '../lib/riusaLista'
 import { SyncGuard } from '../lib/syncGuard'
-import type { Giocatore } from '../types'
 
 /**
  * Archivio tesserati: le due cartelle del Drive con i documenti
@@ -137,7 +136,7 @@ export function ArchivioProvider({
   const { getItems } = useData()
   const versioneSync = useDataSyncVersion()
   const guard = useRef(new SyncGuard())
-  const giocatori = getItems<Giocatore>('giocatori')
+  const giocatori = getItems('giocatori')
 
   const [cache] = useState(leggiElenco)
   const [documenti, setDocumenti] = useState<FileArchivio[]>(

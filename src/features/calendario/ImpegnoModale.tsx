@@ -1,28 +1,28 @@
-import { useEffect,useMemo,useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-App,
-Button,
-Col,
-Form,
-Input,
-InputNumber,
-Modal,
-Popconfirm,
-Row,
-Segmented,
-Select,
-Space,
-Switch,
-Typography,
+  App,
+  Button,
+  Col,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Popconfirm,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Switch,
+  Typography,
 } from 'antd'
-import { DeleteOutlined,RightOutlined } from '@ant-design/icons'
+import { DeleteOutlined, RightOutlined } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import { formatData,oggiIso } from '../../lib/format'
-import { REGEX_ORA,sommaEventi } from '../../lib/partita'
-import type { Allenamento,Appuntamento,Partita } from '../../types'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { formatData, oggiIso } from '../../lib/format'
+import { REGEX_ORA, sommaEventi } from '../../lib/partita'
+import type { Allenamento, Appuntamento, Partita } from '../../types'
 
 const { Text } = Typography
 

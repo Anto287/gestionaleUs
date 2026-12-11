@@ -1,3 +1,4 @@
+import { Delta } from '../sync/delta'
 /**
  * Ponte con il Drive del Riolunato (script Apps Script).
  *
@@ -7,19 +8,14 @@
  */
 import { config } from '../../config'
 import { getDevice } from '../../management/device'
-import {
-loadCollection,
-loadValue,
-removeValue,
-saveCollection,
-saveValue
-} from '../storage/storage'
+import { loadCollection, loadValue, removeValue, saveCollection, saveValue } from '../storage/storage'
 import { chiaveFile } from '../../lib/archivio'
-import type { Cartella,FileArchivio } from '../../lib/archivio'
+import type { Cartella, FileArchivio } from '../../lib/archivio'
 import { oggiIso } from '../../lib/format'
-import { inCoda,attendiScritture } from '../sync/queue'
+import { inCoda, attendiScritture } from '../sync/queue'
 import { lsKey } from '../storage/cache'
 
+const delta = new Delta()
 const DRIVE_URL: string = config.drive.url
 const SECRET_KEY = '__secret'
 
@@ -31,10 +27,12 @@ export function getSecret(): string {
   return loadValue(SECRET_KEY) ?? ''
 }
 export function setSecret(s: string): boolean {
+  delta.reset()
   saveValue(SECRET_KEY, s)
   return getSecret() === s
 }
 export function clearSecret(): void {
+  delta.reset()
   saveValue(SECRET_KEY, '')
 }
 
@@ -79,7 +77,11 @@ export interface DocMeta {
 // --- lettura ---
 
 export async function list<T>(collection: string, season: string): Promise<T[]> {
-  if (!DRIVE_URL) return loadCollection<T>(lsKey(collection, season))
+  if (!DRIVE_URL) {
+    const key = lsKey(collection, season)
+    if (config.demo) (await import('../storage/journal')).osserva(key)
+    return loadCollection<T>(key)
+  }
   // prima le scritture già partite: sennò si rilegge la versione vecchia
   await attendiScritture()
   // lettura via POST: la chiave resta nel corpo, fuori dall'URL
@@ -110,9 +112,11 @@ export async function listAll(
   if (!DRIVE_URL) return null
   // prima le scritture già partite: sennò si rilegge la versione vecchia
   await attendiScritture()
+  const input = richieste.map((r) => ({ collection: r.collection, season: seasonKey(r.season) }))
+  const batch = config.incremental ? delta.prepara(input) : null
   const data = await callDrive({
     action: 'listAll',
-    richieste: richieste.map((r) => ({ collection: r.collection, season: seasonKey(r.season) })),
+    richieste: batch?.input ?? input,
     secret: getSecret(),
   })
   if (!data.ok) {
@@ -120,6 +124,7 @@ export async function listAll(
     throw new Error(data.error || 'Errore Drive')
   }
   const liste = (data.liste ?? []) as Array<{ collection: string; items?: unknown[] }>
+  if (batch) return batch.risolvi(liste)
   const raccolte: Record<string, unknown[]> = {}
   for (const l of liste) if (Array.isArray(l.items)) raccolte[l.collection] = l.items
   return raccolte
@@ -133,6 +138,7 @@ export async function listAll(
  * (es. testSecret / seasonsConfig).
  */
 export async function callDrive(body: Record<string, unknown>) {
+  if (config.demo) throw Error('Drive disattivato nella demo')
   const res = await fetch(DRIVE_URL, {
     method: 'POST',
     cache: 'no-store',
@@ -166,9 +172,25 @@ export async function confermaStampaTessere(season: string, { ciclo, versione }:
   return post({ action: 'confermaStampaTessere', season, ciclo, versione })
 }
 
+function salvaLocale<T extends { id: string }>(key: string, items: T[]) {
+  if (config.demo && !key.endsWith('/documenti')) {
+    return import('../storage/journal').then(({ registra }) => registra(key, items))
+  }
+  saveCollection(key, items)
+  return Promise.resolve()
+}
+
 export function put<T extends { id: string }>(collection: string, season: string, record: T, requestId: string = crypto.randomUUID()): Promise<T> {
   if (!DRIVE_URL) {
     const k = lsKey(collection, season)
+    if (config.demo) return inCoda(async () => {
+      const current = loadCollection<T>(k)
+      const idx = current.findIndex(x => x.id === record.id)
+      if (idx >= 0) current[idx] = record
+      else current.push(record)
+      await salvaLocale(k, current)
+      return record
+    })
     const arr = loadCollection<T>(k)
     const i = arr.findIndex((x) => x.id === record.id)
     if (i >= 0) arr[i] = record
@@ -190,6 +212,7 @@ export function replaceAll<T extends { id: string }>(
   requestId: string = crypto.randomUUID(),
 ): Promise<void> {
   if (!DRIVE_URL) {
+    if (config.demo) return inCoda(() => salvaLocale(lsKey(collection, season), records))
     saveCollection(lsKey(collection, season), records)
     return Promise.resolve()
   }
@@ -201,6 +224,7 @@ export function replaceAll<T extends { id: string }>(
 export function remove(collection: string, season: string, id: string, requestId: string = crypto.randomUUID()): Promise<void> {
   if (!DRIVE_URL) {
     const k = lsKey(collection, season)
+    if (config.demo) return inCoda(() => salvaLocale(k, loadCollection<{ id: string }>(k).filter(x => x.id !== id)))
     saveCollection(k, loadCollection<{ id: string }>(k).filter((x) => x.id !== id))
     return Promise.resolve()
   }

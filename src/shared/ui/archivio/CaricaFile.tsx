@@ -1,12 +1,25 @@
-import { useEffect,useMemo,useState } from 'react'
-import { App,Alert,Button,Form,Grid,Input,Modal,Segmented,Select,Space,Typography,Upload } from 'antd'
-import { CameraOutlined,FileAddOutlined } from '@ant-design/icons'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  App,
+  Alert,
+  Button,
+  Form,
+  Grid,
+  Input,
+  Modal,
+  Segmented,
+  Select,
+  Space,
+  Typography,
+  Upload,
+} from 'antd'
+import { CameraOutlined, FileAddOutlined } from '@ant-design/icons'
 import { useCollection } from '../../hooks/useCollection'
 import { useArchivio } from '../../../data/ArchivioProvider'
 import dayjs from 'dayjs'
 import { DataPicker } from '../DataPicker'
 import { estensionePrevista } from '../../../lib/immagine'
-import { chiaveFile,nascitaIso,nomeArchivio,type Cartella,type Faccia } from '../../../lib/archivio'
+import { chiaveFile, nascitaIso, nomeArchivio, type Cartella, type Faccia } from '../../../lib/archivio'
 
 const { Text } = Typography
 

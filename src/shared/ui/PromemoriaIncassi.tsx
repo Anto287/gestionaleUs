@@ -1,4 +1,4 @@
-import { List,Typography } from 'antd'
+import { List, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import { useCollection } from '../hooks/useCollection'
 import { formatEuro } from '../../lib/format'

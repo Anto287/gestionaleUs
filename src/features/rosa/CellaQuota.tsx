@@ -1,6 +1,4 @@
-import {
-Select,Tag
-} from 'antd'
+import { Select, Tag } from 'antd'
 import { statoQuota } from '../../lib/quota'
 import type { Giocatore } from '../../types'
 
@@ -46,4 +44,3 @@ export function CellaQuota({ g, onCambia }: { g: Giocatore; onCambia: (patch: Pa
     />
   )
 }
-

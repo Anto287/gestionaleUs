@@ -1,4 +1,4 @@
-import { createElement, Suspense, useLayoutEffect, useState } from 'react'
+import { lazy, createElement, Suspense, useLayoutEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Layout as AntLayout,
@@ -15,20 +15,22 @@ import {
   MoonOutlined,
   SunOutlined,
 } from '@ant-design/icons'
-import { config } from '../../config'
-import { navItems } from '../../app/nav'
-import { useManagement } from '../../management/useManagement'
-import { useAuth } from '../../core/auth/AuthContext'
-import { useSeason } from '../../season/SeasonContext'
-import { useTema } from '../../theme/TemaProvider'
-import { DataProvider, DataFeedback } from '../../data/DataProvider'
-import { ArchivioProvider } from '../../data/ArchivioProvider'
-import { PalloneSpinner } from './PalloneSpinner'
-import { PromemoriaCompleanni } from './PromemoriaCompleanni'
-import { PromemoriaTessereProvider } from './PromemoriaTessere'
+import { config } from '../config'
+import { navItems } from './nav'
+import { useManagement } from '../management/useManagement'
+import { useAuth } from '../core/auth/AuthContext'
+import { useSeason } from '../season/SeasonContext'
+import { useTema } from '../theme/TemaProvider'
+import { DataProvider, DataFeedback } from '../data/DataProvider'
+import { ArchivioProvider } from '../data/ArchivioProvider'
+import { PalloneSpinner } from '../shared/ui/PalloneSpinner'
+import { PromemoriaCompleanni } from '../shared/ui/PromemoriaCompleanni'
+import { PromemoriaTessereProvider } from '../shared/ui/PromemoriaTessere'
 
 const { Sider, Header, Content } = AntLayout
 const { Text } = Typography
+
+const Strumenti = lazy(() => import('../features/strumenti/Strumenti'))
 
 /** Segnaposto mentre si scarica il pezzo della pagina (vedi le lazy in App.tsx). */
 function PaginaInArrivo() {
@@ -50,7 +52,7 @@ function Brand() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoClick() } }}
-        src={`${import.meta.env.BASE_URL}logo.png`}
+        src={config.logo}
         alt={config.clubName}
       />
       <div className="brand-copy"><strong>{config.clubName}</strong><Text className="brand-season">Stagione {attiva}</Text></div>
@@ -171,7 +173,7 @@ function LayoutPronto() {
               tabIndex={0}
               aria-label={config.clubName}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logoClick() } }}
-              src={`${import.meta.env.BASE_URL}logo.png`}
+              src={config.logo}
               alt=""
             />
             <span className="topbar-title">
@@ -201,6 +203,7 @@ function LayoutPronto() {
               }
             >
               <div className="app-container">
+                {config.search && <Suspense fallback={null}><Strumenti /></Suspense>}
                 <Suspense fallback={<PaginaInArrivo />}>
                   <Outlet />
                 </Suspense>

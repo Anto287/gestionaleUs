@@ -11,7 +11,13 @@
     "test": "node --test tests/*.test.ts tests/*.test.mjs",
     "test:browser": "node tests/compleanni-browser.mjs && node tests/incassi-browser.mjs && node tests/cartellini-browser.mjs && node tests/liste-browser.mjs && node tests/compact-mobile.mjs && node tests/ui-resilience.mjs && node tests/mobile-scroll.mjs && node tests/startup-smoke.mjs && node tests/browser-smoke.mjs && node tests/performance-smoke.mjs && node tests/management-browser.mjs && node tests/training-standings-browser.mjs && node tests/loghi-browser.mjs && node tests/uisp-browser.mjs",
     "test:layout": "node tests/layout-audit.mjs && node tests/overlays-audit.mjs && node tests/variants-audit.mjs",
-    "test:management": "node tests/management-browser.mjs"
+    "test:management": "node tests/management-browser.mjs",
+    "demo": "vite --mode demo --host 127.0.0.1 --port 5199 --strictPort --open /tests/demo.html",
+    "test:demo": "node tests/demo-browser.mjs",
+    "test:architecture": "node scripts/architecture.mjs",
+    "test:bundle": "node scripts/bundle.mjs",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**\" --test tests/*.test.ts tests/*.test.mjs",
+    "verify": "npm run test:architecture && npm test && npm run lint && npm run build && npm run test:bundle && npm run test:browser && npm run test:layout && npm run test:demo"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.2",

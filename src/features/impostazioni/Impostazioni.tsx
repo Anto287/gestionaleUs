@@ -1,19 +1,26 @@
 import { GestioneConti } from './GestioneConti'
 import { useState } from 'react'
 import {
-Button,
-Card,
-Checkbox,
-Input,
-List,
-Popconfirm,
-Space,
-Tag,
-Typography,
-App,
-Divider,
+  Button,
+  Card,
+  Checkbox,
+  Input,
+  List,
+  Popconfirm,
+  Space,
+  Tag,
+  Typography,
+  App,
+  Divider,
 } from 'antd'
-import { PlusOutlined,DeleteOutlined,CalendarOutlined,CheckOutlined,InfoCircleOutlined,BarChartOutlined } from '@ant-design/icons'
+import {
+  PlusOutlined,
+  DeleteOutlined,
+  CalendarOutlined,
+  CheckOutlined,
+  InfoCircleOutlined,
+  BarChartOutlined,
+} from '@ant-design/icons'
 import { useManagement } from '../../management/useManagement'
 import { ConfigClassifica } from '../classifica/ConfigClassifica'
 import { config } from '../../config'

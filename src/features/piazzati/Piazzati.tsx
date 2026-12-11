@@ -1,39 +1,27 @@
 import { registraAzioneLocale } from '../../management/azioniLocali'
-import { useMemo,useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-App as AntApp,
-Button,
-Card,
-Checkbox,
-Empty,
-Input,
-Popconfirm,
-Progress,
-Select,
-Space,
-Tooltip,
-Typography,
+  App as AntApp,
+  Button,
+  Card,
+  Checkbox,
+  Empty,
+  Input,
+  Popconfirm,
+  Progress,
+  Select,
+  Space,
+  Tooltip,
+  Typography,
 } from 'antd'
-import {
-ArrowUpOutlined,
-ClearOutlined,
-FlagOutlined,
-PrinterOutlined,
-SafetyOutlined,
-} from '@ant-design/icons'
+import { ArrowUpOutlined, ClearOutlined, FlagOutlined, PrinterOutlined, SafetyOutlined } from '@ant-design/icons'
 import type { ComponentType } from 'react'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useSeason } from '../../season/SeasonContext'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { isGiocatore } from '../../lib/categoria'
-import { oggiIso,formatData,plurale } from '../../lib/format'
-import {
-CASELLE_TOTALI,
-REPARTI,
-caselleAssegnate,
-etichettaCasella,
-type Incarico,
-} from '../../lib/piazzati'
+import { oggiIso, formatData, plurale } from '../../lib/format'
+import { CASELLE_TOTALI, REPARTI, caselleAssegnate, etichettaCasella, type Incarico } from '../../lib/piazzati'
 import { esportaFoglioPiazzati } from './foglio'
 
 const { Text } = Typography

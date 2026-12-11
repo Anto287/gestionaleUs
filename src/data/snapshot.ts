@@ -26,4 +26,3 @@ export function copiaLocale(attiva: string): { data: Store; completa: boolean } 
   }
   return { data, completa: trovate === COLLECTIONS.length }
 }
-

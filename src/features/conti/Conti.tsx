@@ -1,66 +1,57 @@
 import { useBilancio } from './useBilancio'
-import { lazy,Suspense,useEffect,useRef,useState } from 'react'
-import { useLocation,useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import type { MouseEvent } from 'react'
 import {
-App as AntApp,
-AutoComplete,
-Button,
-Card,
-Checkbox,
-Col,
-Collapse,
-Empty,
-Form,
-Grid,
-Input,
-Modal,
-Popconfirm,
-Row,
-Segmented,
-Select,
-Space,
-Table,
-Tag,
-Typography,
-Upload,
+  App as AntApp,
+  AutoComplete,
+  Button,
+  Card,
+  Checkbox,
+  Col,
+  Collapse,
+  Empty,
+  Form,
+  Grid,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  Upload,
 } from 'antd'
 import {
-PlusOutlined,
-DeleteOutlined,
-FallOutlined,
-FileExcelOutlined,
-FilePdfOutlined,
-PaperClipOutlined,
-RiseOutlined,
-SearchOutlined,
-UploadOutlined,
-WalletOutlined,
+  PlusOutlined,
+  DeleteOutlined,
+  FallOutlined,
+  FileExcelOutlined,
+  FilePdfOutlined,
+  PaperClipOutlined,
+  RiseOutlined,
+  SearchOutlined,
+  UploadOutlined,
+  WalletOutlined,
 } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
 import { useAggancioLista } from '../../shared/hooks/useAggancioLista'
 import { CampoEuro } from '../../shared/ui/CampoEuro'
 import { PageHeader } from '../../shared/ui/PageHeader'
-import { FiltriDrawer,FiltroCampo } from '../../shared/ui/FiltriDrawer'
+import { FiltriDrawer, FiltroCampo } from '../../shared/ui/FiltriDrawer'
 import { StatCard } from '../../shared/ui/StatCard'
-import {
-DettaglioMovimenti,
-type VistaDettaglio,
-} from '../../shared/ui/DettaglioMovimenti'
-import { DataPicker,propsCampoData } from '../../shared/ui/DataPicker'
-import {
-formatData,
-formatEuro,
-oggiIso,
-plurale,
-ripulisciTesti,
-} from '../../lib/format'
+import { DettaglioMovimenti, type VistaDettaglio } from '../../shared/ui/DettaglioMovimenti'
+import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
+import { formatData, formatEuro, oggiIso, plurale, ripulisciTesti } from '../../lib/format'
 import { esportaExcel } from '../../lib/excel'
-import { OPZIONI_PERIODO,type PeriodoChart } from '../../lib/periodo'
+import { OPZIONI_PERIODO, type PeriodoChart } from '../../lib/periodo'
 import type { TipoBilancio } from './BilancioMensile'
 import { leggiBilancio } from './importaBilancio'
-import type { Documento,Movimento } from '../../types'
+import type { Documento, Movimento } from '../../types'
 import { useData } from '../../data/DataProvider'
 import { AllegatiMovimento } from './AllegatiMovimento'
 const EsportaConti = lazy(() =>

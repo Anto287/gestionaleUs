@@ -1,4 +1,21 @@
-import type { Allenamento, Appuntamento, Articolo, Avversario, CalciPiazzati, Distinta, Divisa, Documento, Giocatore, LogoSquadra, Movimento, Partita, Promemoria, SpesaCondivisa, Torneo, VoceMagazzino } from './types'
+import type {
+  Allenamento,
+  Appuntamento,
+  Articolo,
+  Avversario,
+  CalciPiazzati,
+  Distinta,
+  Divisa,
+  Documento,
+  Giocatore,
+  LogoSquadra,
+  Movimento,
+  Partita,
+  Promemoria,
+  SpesaCondivisa,
+  Torneo,
+  VoceMagazzino,
+} from './types'
 import type { ListaPersonalizzata, RigaLista } from './features/liste/model'
 import type { Partecipante, Servizio } from './lib/incassiServizi'
 import type { ManutenzionePeriodica } from './lib/manutenzioni'
