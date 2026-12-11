@@ -41,21 +41,47 @@ jobs:
           changelog="$(node scripts/versione-app.mjs --changelog)"
           printf 'VITE_APP_CHANGELOG=%s\n' "$changelog" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
-      - run: npm test
+      - run: npm run test:architecture
+      - run: npm run test:coverage
       - run: npm run lint
+      - run: npm run build
+      - run: npm run test:bundle
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: anteprima-pr
+          path: dist
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  browser:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [browser, layout, demo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Prepara Chromium e verifica le dipendenze
         run: |
           npx playwright install chromium
           if ! node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close();"; then
             npx playwright install-deps chromium
           fi
-      - run: npm run test:browser
-      - run: npm run test:layout
+      - run: npm run test:${{ matrix.suite }}
       - name: Schermate per revisione grafica
-        if: always()
+        if: always() && matrix.suite != 'demo'
         uses: actions/upload-artifact@v4
         with:
-          name: revisione-grafica
+          name: revisione-grafica-${{ matrix.suite }}
           path: |
             /tmp/us-layout-final/*.png
             /tmp/us-layout-final/audit.json
@@ -63,15 +89,10 @@ jobs:
             /tmp/us-resilience/*.png
             /tmp/us-compatta/*.png
           retention-days: 7
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
-        with:
-          path: dist
 
   deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, browser]
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
