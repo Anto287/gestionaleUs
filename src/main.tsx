@@ -10,10 +10,10 @@ import 'antd/dist/reset.css'
 dayjs.locale('it')
 import './lib/installazione'
 import './pwa'
-import { AuthProvider } from './auth/AuthContext'
+import { AuthProvider } from './core/auth/AuthContext'
 import { TemaProvider } from './theme/TemaProvider'
 import './styles/global.css'
-import App from './App.tsx'
+import App from './app/App.tsx'
 import { avviaScrollPopup } from './lib/scrollPopup'
 import { avviaSenzaAutofill } from './lib/senzaAutofill'
 

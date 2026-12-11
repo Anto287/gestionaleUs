@@ -7,7 +7,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5183, str
 await server.listen()
 let browser
 try {
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, headless: true })
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
     const page = await context.newPage(), data = fixtures(), errors = []
@@ -68,7 +68,7 @@ try {
     assert.equal(await preview.evaluate((img) => img.naturalWidth), 1080)
     assert.equal(await preview.evaluate((img) => img.naturalHeight), 1350)
     const pagination = await page.evaluate(async () => {
-      const { preparaGrafiche } = await import('/src/pages/classifica/esporta.ts')
+      const { preparaGrafiche } = await import('/src/features/classifica/esporta.ts')
       const righe = Array.from({ length: 31 }, (_, i) => ({ squadra: `Squadra ${i} con un nome molto lungo e composto`, punti: 31 - i }))
       return (await preparaGrafiche({ tipo: 'api', righe }, '2026/27', [], 'post')).map((c) => [c.width, c.height])
     })

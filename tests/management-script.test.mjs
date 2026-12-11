@@ -51,9 +51,9 @@ function setup() {
       formatDate: (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d),
     },
   })
-  const source = readFileSync(process.env.APPS_SCRIPT_BASE || new URL('../docs/apps-script.gs', import.meta.url), 'utf8').replace("const SECRET = '';", "const SECRET = 'app-test-secret';")
+  const source = readFileSync(process.env.APPS_SCRIPT_BASE || new URL('../backend/apps-script/apps-script.gs', import.meta.url), 'utf8').replace("const SECRET = '';", "const SECRET = 'app-test-secret';")
   vm.runInContext(source, context)
-  if (process.env.APPS_SCRIPT_BASE) vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), context)
+  if (process.env.APPS_SCRIPT_BASE) vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-aggiunta.gs', import.meta.url), 'utf8'), context)
   const records = new Map()
   context.listDalFoglio_ = context.listItems = (c, season) => structuredClone(records.get(`${c}/${season}`) || [])
   context.rebuildSheet_ = (c, season, items) => { writes++; records.set(`${c}/${season}`, structuredClone(items)) }
@@ -151,7 +151,7 @@ test('management: un errore prima della scrittura viene registrato senza modific
 })
 test('management: senza configurazione della chiave applicativa nessuna richiesta è autorizzata', () => {
   const context = vm.createContext({ Utilities: { sleep() {} }, ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType() { return this }, getContent: () => t }) } })
-  vm.runInContext(readFileSync(new URL('../docs/apps-script.gs', import.meta.url), 'utf8'), context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script.gs', import.meta.url), 'utf8'), context)
   assert.equal(JSON.parse(context.route({ action: 'seasons', secret: '' }).getContent()).ok, false)
 })
 
@@ -283,7 +283,7 @@ test('pulizia log conserva la protezione dai replay senza dettagli personali', (
 
 test('blocco aggiuntivo Apps Script: autenticazione, API e LOG operativi', () => {
   const s = setup()
-  vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
   assert.equal(s.call({ action: 'managementStandingsConfig', season: '2026/27' }).code, 'ADMIN_AUTH')
   const session = s.login()
   assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2040/41', config: { tipo: 'widget', url: 'https://www.tuttocampo.it/WidgetV2/Classifica/demo' } }).ok, true)
@@ -325,7 +325,7 @@ test('UISP: nessun ripiego sul campionato sbagliato o su un anno non disponibile
   s.context.UrlFetchApp = { fetch: () => ({ getResponseCode: () => 200, getContentText: () => '<a href="https://calcio.uispmodena.it/comunicati-2026%252F2027">COMUNICATI 2026/2027</a>' }) }
   assert.throws(() => s.context.uispLatest_('2030/31'), /Archivio comunicati UISP non trovato/)
   assert.throws(() => s.context.uispLatest_('2026/29'), /due anni consecutivi/)
-  vm.runInContext(readFileSync(new URL('../docs/apps-script-uisp.gs', import.meta.url), 'utf8'), s.context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-uisp.gs', import.meta.url), 'utf8'), s.context)
   const session = s.login()
   assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2030/31', config: { tipo: 'uisp', categoria: '2', girone: 'A' } }).ok, true)
 })
@@ -333,7 +333,7 @@ test('UISP: nessun ripiego sul campionato sbagliato o su un anno non disponibile
 test('stagioni: creazione, selezione e rimozione richiedono una sessione admin valida', () => {
   for (const aggiunta of [false, true]) {
     const s = setup()
-    if (aggiunta) vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
+    if (aggiunta) vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
     let config = { ok: true, stagioni: ['2026/27'], attiva: '2026/27' }
     s.context.readSeasons = () => structuredClone(config)
     s.context.writeSeasons = (stagioni, attiva) => { config = { ok: true, stagioni: [...stagioni], attiva }; return config }

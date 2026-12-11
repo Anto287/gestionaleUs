@@ -13,7 +13,7 @@ export const config = {
    *   Se vuoto, l'app salva solo nel browser (offline / sviluppo).
    *
    * La CHIAVE (secret) NON sta qui: si inserisce al login come password e
-   * resta nel browser del dispositivo. Vedi src/services/driveStore.ts.
+   * resta nel browser del dispositivo. Vedi src/core/api/driveStore.ts.
    */
   drive: {
     url: (import.meta.env.VITE_DRIVE_URL ??

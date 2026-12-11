@@ -6,7 +6,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5185, str
 await server.listen()
 let browser
 try {
- browser = await chromium.launch({ headless: true })
+ browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, headless: true })
  mkdirSync('/tmp/us-resilience', { recursive: true })
  for (const theme of ['chiaro', 'scuro']) for (const width of [320, 390, 768, 1440]) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })

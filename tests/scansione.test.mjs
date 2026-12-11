@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { leggiCartaIdentita, leggiPatente, leggiMrz, trovaDate, unisciLetture } from '../src/lib/scansione.ts'
+import './register-ts.mjs'
+const { leggiCartaIdentita, leggiPatente, leggiMrz, trovaDate, unisciLetture } = await import('../src/lib/scansione.ts')
 
 test('CIE: etichette bilingue, valori su righe diverse e nomi composti', () => {
   const dati = leggiCartaIdentita(`COGNOME / SURNAME

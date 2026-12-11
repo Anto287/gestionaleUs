@@ -1,24 +1,24 @@
+import { Aggiornamento,DriveSplash } from './SyncStatus'
+import { seasonDi,TABELLE,SEASON_GLOBALE,copiaLocale } from './snapshot'
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
+createContext,
+useCallback,
+useContext,
+useEffect,
+useMemo,
+useRef,
+useState,
+type ReactNode,
 } from 'react'
-import { Alert, Button, Progress, Result, Spin } from 'antd'
-import { config } from '../config'
+import { Alert,Button } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { SyncGuard } from '../lib/syncGuard'
 import { riusaLista } from '../lib/riusaLista'
-import { PalloneSpinner } from '../components/PalloneSpinner'
 import { useSeason } from '../season/SeasonContext'
-import { COLLECTIONS, CONFERME_COMPLEANNI } from '../collections'
-import * as store from '../services/driveStore'
-import { preparaCaricamento, preparaScontrino } from '../lib/immagine'
-import { useChiudiUndoAlloSmontaggio } from '../hooks/useEliminaUndo'
+import { COLLECTIONS,CONFERME_COMPLEANNI } from '../collections'
+import * as store from '../core/api/driveStore'
+import { preparaCaricamento,preparaScontrino } from '../lib/immagine'
+import { useChiudiUndoAlloSmontaggio } from '../shared/hooks/useEliminaUndo'
 
 import type { Giocatore } from '../types'
 
@@ -65,17 +65,6 @@ export function useDataSyncVersion(): number {
   return useContext(SyncVersionContext)
 }
 
-// raccolte NON divise per stagione: la cassa è continua nel tempo, e così
-// anche i conti in sospeso con le altre società e le schede degli avversari
-// (si ritrovano l'anno dopo)
-const COLLEZIONI_GLOBALI = new Set(['conti', 'serviziIncasso', 'partecipantiIncasso', 'speseCondivise', 'avversari', 'loghi', 'manutenzioniPeriodiche', CONFERME_COMPLEANNI])
-const SEASON_GLOBALE = 'globale'
-// Il catalogo dei file Drive non è una tabella gestionale.
-const TABELLE = COLLECTIONS.filter((c) => c !== 'documenti')
-function seasonDi(collection: string, attiva: string): string {
-  return COLLEZIONI_GLOBALI.has(collection) ? SEASON_GLOBALE : attiva
-}
-
 function leggiBase64(file: File): Promise<string> {
   return new Promise((res, rej) => {
     const reader = new FileReader()
@@ -83,20 +72,6 @@ function leggiBase64(file: File): Promise<string> {
     reader.onerror = rej
     reader.readAsDataURL(file)
   })
-}
-
-/** La cache serve al confronto dei dati, ma non sblocca mai l’avvio. */
-function copiaLocale(attiva: string): { data: Store; completa: boolean } {
-  const data: Store = {}
-  let trovate = 0
-  for (const c of COLLECTIONS) {
-    const items = store.listCache<{ id: string }>(c, seasonDi(c, attiva))
-    if (items) {
-      data[c] = items
-      trovate++
-    }
-  }
-  return { data, completa: trovate === COLLECTIONS.length }
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -607,71 +582,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       <FeedbackContext.Provider value={feedback}>{children}</FeedbackContext.Provider>
     </SyncVersionContext.Provider>
   </DataContext.Provider>
-}
-
-/**
- * Il puntino "sto rileggendo dal Drive" in basso: compare solo se l'attesa
- * si fa sentire (l'app intanto è già tutta lì, con la copia locale).
- */
-function Aggiornamento({ attivo }: { attivo: boolean }) {
-  const [visibile, setVisibile] = useState(false)
-  useEffect(() => {
-    if (!attivo) {
-      setVisibile(false)
-      return
-    }
-    const t = setTimeout(() => setVisibile(true), 800)
-    return () => clearTimeout(t)
-  }, [attivo])
-
-  if (!visibile) return null
-  return (
-    <div className="sync-chip" role="status">
-      <Spin size="small" />
-      <span>Aggiorno dal Drive…</span>
-    </div>
-  )
-}
-
-function DriveSplash({
-  errore,
-  onRiprova,
-  lette = 0,
-}: {
-  lette?: number
-  errore?: string
-  onRiprova?: () => void
-}) {
-  if (errore) {
-    return (
-      <div className="startup-screen"><div className="startup-card startup-error"><Result
-        status="warning"
-        title="Sincronizzazione non completata"
-        subTitle={errore}
-        extra={
-          onRiprova && (
-            <Button type="primary" onClick={onRiprova}>
-              Riprova
-            </Button>
-          )
-        }
-      /></div></div>
-    )
-  }
-  return (
-    <div className="startup-screen" role="status" aria-live="polite">
-      <div className="startup-card">
-        <img className="startup-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt={config.clubName} />
-        <span className="hero-eyebrow">{config.clubName}</span>
-        <h1>Sincronizzazione iniziale</h1>
-        <p>Carico tutte le tabelle dal Drive prima di aprire il gestionale.</p>
-        <PalloneSpinner />
-        <Progress percent={Math.round(lette / TABELLE.length * 100)} showInfo={false} strokeColor="var(--rosso)" />
-        <span className="startup-progress">{lette} di {TABELLE.length} tabelle verificate</span>
-        <small>Documenti e foto si caricano dopo l’apertura.</small>
-      </div>
-    </div>
-  )
 }
 
 export function useData(): DataValue {

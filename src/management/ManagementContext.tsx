@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alert, Form, Input, Modal } from 'antd'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/AuthContext'
-import { callDrive, driveAttivo, getSecret } from '../services/driveStore'
-import { loadValue, removeValue, saveValue } from '../services/storage'
+import { useAuth } from '../core/auth/AuthContext'
+import { callDrive, driveAttivo, getSecret } from '../core/api/driveStore'
+import { loadValue, removeValue, saveValue } from '../core/storage/storage'
 
 import { sincronizzaAzioniLocali } from './azioniLocali'
 import { Context } from './useManagement'

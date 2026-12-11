@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { erroreSchema, filtraRighe, valoreTesto } from '../src/pages/liste/model.ts'
-import type { CampoLista, RigaLista } from '../src/pages/liste/model.ts'
+import { erroreSchema, filtraRighe, valoreTesto } from '../src/features/liste/model.ts'
+import type { CampoLista, RigaLista } from '../src/features/liste/model.ts'
 const campo: CampoLista = { id: 'pagato', nome: 'Pagato', tipo: 'booleano', obbligatorio: true, opzioni: [] }
 test('liste: valori falsi e zero restano distinguibili da valori non compilati', () => {
   assert.equal(valoreTesto(campo, false), 'No')

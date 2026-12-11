@@ -6,7 +6,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5182, str
 await server.listen()
 let browser
 try {
-  browser = await chromium.launch({ headless: true })
+  browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, headless: true })
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
     const page = await context.newPage(), data = fixtures(), errors = [], seasons = []
