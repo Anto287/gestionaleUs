@@ -393,3 +393,25 @@ test('dati società: lettura e scrittura amministrative, valori assenti dal regi
   assert.deepEqual(s.call(leggi).items, [])
   assert.doesNotMatch(JSON.stringify(s.logs()), /Password della casella|cred-test-123|Nuovo nome/)
 })
+
+test('Controllo opzionale sotto lock, concorrenza, ricevute e client precedenti', () => {
+  const s = setup()
+  const record = { id: 'm', descrizione: 'inizio', importo: 10 }
+  const base = { action: 'putChecked', collection: 'conti', season: 'globale', record, atteso: null, requestId: randomUUID() }
+  assert.equal(s.call(base).ok, false)
+  vm.runInContext(readFileSync('backend/apps-script/conflitti-opzionale.gs', 'utf8'), s.context)
+  assert.equal(s.call({ ...base, secret: 'errata' }).ok, false)
+  assert.equal(s.call(base).ok, true)
+  assert.equal(s.call(base).ok, true)
+  assert.equal(s.writes(), 1)
+  const modifica = { ...base, atteso: record, record: { ...record, importo: 20 }, requestId: randomUUID() }
+  assert.equal(s.call(modifica).ok, true)
+  assert.match(s.call({ ...modifica, requestId: randomUUID() }).error, /Conflitto/)
+  const elimina = { action: 'deleteChecked', collection: 'conti', season: 'globale', id: 'm', requestId: randomUUID() }
+  assert.equal(s.call(elimina).ok, false)
+  assert.match(s.call({ ...elimina, atteso: record }).error, /Conflitto/)
+  assert.equal(s.writes(), 2)
+  assert.equal(s.call({ ...elimina, requestId: randomUUID(), atteso: modifica.record }).ok, true)
+  assert.equal(s.call({ ...base, action: 'put', requestId: randomUUID() }).ok, true)
+  assert.equal(s.writes(), 4)
+})

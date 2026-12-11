@@ -1,3 +1,4 @@
+import { preparaScrittura, inviaConRiprova } from '../sync/checked'
 import { Delta } from '../sync/delta'
 /**
  * Ponte con il Drive del Riolunato (script Apps Script).
@@ -180,7 +181,14 @@ function salvaLocale<T extends { id: string }>(key: string, items: T[]) {
   return Promise.resolve()
 }
 
-export function put<T extends { id: string }>(collection: string, season: string, record: T, requestId: string = crypto.randomUUID()): Promise<T> {
+async function inviaModifica(body: ReturnType<typeof preparaScrittura>) {
+  if (!('atteso' in body)) return post(body)
+  const chiave = getSecret()
+  if (!chiave) throw new Error('Sessione terminata')
+  return inviaConRiprova(() => post(body), () => chiave === getSecret() && navigator.onLine)
+}
+
+export function put<T extends { id: string }>(collection: string, season: string, record: T, requestId: string = crypto.randomUUID(), atteso?: { id: string } | null): Promise<T> {
   if (!DRIVE_URL) {
     const k = lsKey(collection, season)
     if (config.demo) return inCoda(async () => {
@@ -199,7 +207,7 @@ export function put<T extends { id: string }>(collection: string, season: string
     return Promise.resolve(record)
   }
   return inCoda(async () => {
-    await post({ action: 'put', collection, season: seasonKey(season), record, requestId })
+    await inviaModifica(preparaScrittura({ action: 'put', collection, season: seasonKey(season), record, requestId }, atteso, config.checked))
     return record
   })
 }
@@ -221,7 +229,7 @@ export function replaceAll<T extends { id: string }>(
   })
 }
 
-export function remove(collection: string, season: string, id: string, requestId: string = crypto.randomUUID()): Promise<void> {
+export function remove(collection: string, season: string, id: string, requestId: string = crypto.randomUUID(), atteso?: { id: string } | null): Promise<void> {
   if (!DRIVE_URL) {
     const k = lsKey(collection, season)
     if (config.demo) return inCoda(() => salvaLocale(k, loadCollection<{ id: string }>(k).filter(x => x.id !== id)))
@@ -229,7 +237,7 @@ export function remove(collection: string, season: string, id: string, requestId
     return Promise.resolve()
   }
   return inCoda(async () => {
-    await post({ action: 'delete', collection, season: seasonKey(season), id, requestId })
+    await inviaModifica(preparaScrittura({ action: 'delete', collection, season: seasonKey(season), id, requestId }, atteso, config.checked))
   })
 }
 

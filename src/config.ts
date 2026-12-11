@@ -9,6 +9,7 @@ export interface ClubConfig {
   drive: { url: string }
   hiddenModules: readonly string[]
   demo: boolean
+  checked: boolean
   incremental: boolean
   search: boolean
 }
@@ -16,6 +17,7 @@ export interface ClubConfig {
 const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo'
 export const config = {
   demo,
+  checked: !demo && import.meta.env.VITE_CHECK_WRITES === 'true',
   incremental: import.meta.env.VITE_INCREMENTAL === 'true',
   search: demo || import.meta.env.VITE_GLOBAL_SEARCH === 'true',
   hiddenModules: (import.meta.env.VITE_HIDE_MODULES ?? '')

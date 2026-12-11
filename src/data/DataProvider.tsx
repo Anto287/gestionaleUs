@@ -331,7 +331,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const record = { ...item, id } as { id: string }
       segnaModifica(c)
       cambia(c, (items) => [...items, record])
-      void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), record, requestId))
+      void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), record, requestId, null))
       return id
     },
     [attiva, scrivi, segnaModifica, cambia],
@@ -339,22 +339,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     <T,>(c: string, id: string, patch: Partial<T>) => {
+      const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
       const applica = (items: Array<{ id: string }>) =>
         items.map((i) => (i.id === id ? { ...i, ...patch } : i))
       segnaModifica(c)
       cambia(c, applica)
       const aggiornato = (dataRef.current[c] ?? []).find((i) => i.id === id)
       if (aggiornato)
-        void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), aggiornato, requestId))
+        void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), aggiornato, requestId, precedente))
     },
     [attiva, scrivi, segnaModifica, cambia],
   )
 
   const remove = useCallback(
     (c: string, id: string) => {
+      const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
       segnaModifica(c)
       cambia(c, (items) => items.filter((i) => i.id !== id))
-      void scrivi(c, id, (requestId) => store.remove(c, seasonDi(c, attiva), id, requestId))
+      void scrivi(c, id, (requestId) => store.remove(c, seasonDi(c, attiva), id, requestId, precedente))
     },
     [attiva, scrivi, segnaModifica, cambia],
   )
@@ -366,7 +368,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       cambia(c, (items) =>
         items.some((i) => i.id === item.id) ? items : [...items, item],
       )
-      void scrivi(c, item.id, (requestId) => store.put(c, seasonDi(c, attiva), item, requestId))
+      void scrivi(c, item.id, (requestId) => store.put(c, seasonDi(c, attiva), item, requestId, null))
     },
     [attiva, scrivi, segnaModifica, cambia],
   )

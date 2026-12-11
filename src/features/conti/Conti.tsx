@@ -1,5 +1,5 @@
 import { useBilancio } from './useBilancio'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { MouseEvent } from 'react'
 import {
@@ -176,14 +176,14 @@ export function Conti() {
     form.setFieldsValue({ tipo: 'uscita', data: oggiIso(), saldato: true })
     setModale(true)
   }
-  function apriModifica(m: Movimento) {
+  const apriModifica = useCallback((m: Movimento) => {
     setInModifica(m)
     setAllegati(m.allegati ?? [])
     setFiles([])
     form.resetFields() // se no i campi facoltativi del movimento precedente restano nel form
     form.setFieldsValue(m)
     setModale(true)
-  }
+  }, [form])
   const location = useLocation()
   const navigate = useNavigate()
   useEffect(() => {
@@ -193,7 +193,7 @@ export function Conti() {
     if (movimento) apriModifica(movimento)
     else message.warning('Movimento non disponibile.')
     navigate(location.pathname + location.search, { replace: true, state: null })
-  }, [location, items, navigate, message])
+  }, [location, items, navigate, message, apriModifica])
 
   async function salva(v: Omit<Movimento, 'id'>) {
     if (salvataggioRef.current) return

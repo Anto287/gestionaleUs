@@ -13,11 +13,12 @@
     "test:layout": "node tests/layout-audit.mjs && node tests/overlays-audit.mjs && node tests/variants-audit.mjs",
     "test:management": "node tests/management-browser.mjs",
     "demo": "vite --mode demo --host 127.0.0.1 --port 5199 --strictPort --open /tests/demo.html",
-    "test:demo": "node tests/demo-browser.mjs",
+    "test:demo": "node tests/demo-browser.mjs && node tests/compat-browser.mjs",
     "test:architecture": "node scripts/architecture.mjs",
     "test:bundle": "node scripts/bundle.mjs",
     "test:coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**\" --test tests/*.test.ts tests/*.test.mjs",
-    "verify": "npm run test:architecture && npm test && npm run lint && npm run build && npm run test:bundle && npm run test:browser && npm run test:layout && npm run test:demo"
+    "verify": "npm run test:architecture && npm test && npm run lint && npm run build && npm run test:bundle && npm run test:browser && npm run test:layout && npm run test:demo",
+    "test:visual": "node tests/visual-diff.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.2",

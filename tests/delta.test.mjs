@@ -55,3 +55,22 @@ test('Un errore non interrompe la coda e le letture attendono la scrittura succe
   assert.deepEqual(ordine, [1, 2])
   assert.equal(await b, 42)
 })
+
+import { preparaScrittura, inviaConRiprova } from '../src/core/sync/checked.ts'
+
+test('Compatibilità scritture, riprova di rete una volta sola e nessuna riprova su conflitto o logout', async () => {
+  const x = { action: 'put', collection: 'partite', season: '2026-27', requestId: 'stabile', record: { id: 'm' } }
+  assert.equal(preparaScrittura(x, null, false), x)
+  assert.equal(preparaScrittura(x, undefined, true), x)
+  assert.equal(preparaScrittura({ ...x, collection: 'documenti' }, null, true).action, 'put')
+  assert.deepEqual(preparaScrittura(x, null, true), { ...x, action: 'putChecked', atteso: null })
+  let calls = 0
+  assert.equal(await inviaConRiprova(async () => {
+    if (++calls === 1) throw new TypeError('rete')
+    return 'ok'
+  }, () => true, 1), 'ok')
+  assert.equal(calls, 2)
+  await assert.rejects(inviaConRiprova(async () => { calls++; throw Error('conflitto') }, () => true, 1))
+  await assert.rejects(inviaConRiprova(async () => { calls++; throw TypeError('rete') }, () => false, 1))
+  assert.equal(calls, 4)
+})
