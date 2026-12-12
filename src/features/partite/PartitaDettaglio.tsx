@@ -1,3 +1,4 @@
+import { clubName } from '../../club.ts'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -139,7 +140,7 @@ export function PartitaDettaglio() {
   const nomeTorneo = tornei.items.find((t) => t.id === p.torneoId)?.nome
 
   // tabellone: in trasferta il punteggio si legge coi padroni di casa a sinistra
-  const noi = 'U.S. Riolunato'
+  const noi = clubName
   const nomeSinistra = p.inCasa ? noi : p.avversario
   const nomeDestra = p.inCasa ? p.avversario : noi
   const golSinistra = p.inCasa ? p.golFatti : p.golSubiti

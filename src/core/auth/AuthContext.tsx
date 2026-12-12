@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { clearOffline, records } from '../storage/offline'
 import { config } from '../../config'
 import * as store from '../api/driveStore'
 import { loadValue, removeValue, saveValue } from '../storage/storage'
@@ -47,6 +48,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         store.attendiScritture(),
         new Promise<void>((res) => setTimeout(res, 10_000)),
       ])
+      if (config.offline) {
+        if ((await records('pending')).length && !window.confirm('Hai modifiche non inviate. Uscendo verranno eliminate da questo dispositivo. Uscire comunque?')) return
+        await clearOffline()
+        removeValue('__stagioni_cfg')
+      }
       store.clearSecret()
     }
     else removeValue(GATE_KEY)

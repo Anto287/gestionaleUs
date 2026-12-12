@@ -1,3 +1,6 @@
+import { clubName, logoUrl, slogan } from '../../club.ts'
+import { slug, righe, doveLabel, labelAppuntamento, chiaveVoce } from './testi'
+import { prefix as clubPrefix } from '../../club'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import dayjs from 'dayjs'
@@ -38,7 +41,7 @@ import {
   type FormatoIG,
 } from '../../lib/social'
 import { useSeason } from '../../season/SeasonContext'
-import { useAppuntamenti, type Appuntamento } from '../../lib/appuntamenti'
+import { useAppuntamenti } from '../../lib/appuntamenti'
 import { leggiPrefs } from '../../lib/graficaPrefs'
 import { graficaDaPartita } from '../../lib/formazioneGrafica'
 import { logoSquadra } from '../../lib/loghi'
@@ -48,7 +51,7 @@ import { Editor } from './editor/Editor'
 import type { BuildInput, FixtureRiga, FormazioneGrafica } from './editor/scene'
 
 /** Chiave del passaggio dati dalla pagina Formazione (sessionStorage). */
-export const CHIAVE_GRAF_FORMAZIONE = 'usriolunato:grafFormazione'
+export const CHIAVE_GRAF_FORMAZIONE = clubPrefix + 'grafFormazione'
 
 function leggiFormazioneGrafica(): FormazioneGrafica | undefined {
   try {
@@ -60,39 +63,7 @@ function leggiFormazioneGrafica(): FormazioneGrafica | undefined {
   }
 }
 
-const LOGO = `${import.meta.env.BASE_URL}logo.png`
-
-function slug(s: string) {
-  return (
-    s
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '') || 'grafica'
-  )
-}
-
-/** Da un testo scritto a mano (uno per riga, o separati da virgola) a elenco. */
-function righe(testo: string): string[] {
-  return testo
-    .split(/[\n,;]+/)
-    .map((r) => r.trim())
-    .filter(Boolean)
-}
-
-function doveLabel(inCasa: boolean, luogo?: string) {
-  return luogo?.trim() ? luogo.trim().toUpperCase() : inCasa ? 'IN CASA' : 'IN TRASFERTA'
-}
-
-function labelAppuntamento(a: Appuntamento) {
-  return `${formatData(a.data, true)}${a.ora ? ' ' + a.ora : ''} · ${a.avversario} (${a.inCasa ? 'casa' : 'trasf.'})`
-}
-
-/** Una riga del mese si riconosce da data e avversario (come per i doppioni). */
-function chiaveVoce(v: { data: string; avversario: string }) {
-  return `${v.data}|${v.avversario.trim().toLowerCase()}`
-}
+const LOGO = logoUrl
 
 type Kind = 'annuncio' | 'risultato' | 'mese' | 'formazione'
 
@@ -251,14 +222,14 @@ export function Social() {
   const crestAvv = useMemo(() => crestScelto && crestScelto.squadra === nomeSquadraLogo ? crestScelto.logo : logoAutomatico ? { src: logoAutomatico.dataUrl, rapporto: logoAutomatico.rapporto } : undefined, [crestScelto, nomeSquadraLogo, logoAutomatico])
   const setCrestAvv = (logo?: { src: string; rapporto: number }) => setCrestScelto({ squadra: nomeSquadraLogo, logo })
 
-  const piede = leggiPrefs(kind).piede ?? '#FORZARIOLUNATO'
+  const piede = leggiPrefs(kind).piede ?? slogan
 
   // dati per l'editor + chiave che, cambiando, rigenera la scena
   const { input, seedKey, nomeFile } = useMemo(() => {
     const base = {
       formato: { w: formato.w, h: formato.h },
-      crestSrc: logoSquadra(loghi, 'U.S. Riolunato')?.dataUrl || LOGO,
-      crestRapporto: logoSquadra(loghi, 'U.S. Riolunato')?.rapporto,
+      crestSrc: logoSquadra(loghi, clubName)?.dataUrl || LOGO,
+      crestRapporto: logoSquadra(loghi, clubName)?.rapporto,
       piede,
       stagione: attiva,
       crestAvversarioSrc: crestAvv?.src,

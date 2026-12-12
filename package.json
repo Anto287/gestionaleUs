@@ -13,12 +13,16 @@
     "test:layout": "node tests/layout-audit.mjs && node tests/overlays-audit.mjs && node tests/variants-audit.mjs",
     "test:management": "node tests/management-browser.mjs",
     "demo": "vite --mode demo --host 127.0.0.1 --port 5199 --strictPort --open /tests/demo.html",
-    "test:demo": "node tests/demo-browser.mjs && node tests/compat-browser.mjs",
+    "test:demo": "node tests/demo-browser.mjs && node tests/compat-browser.mjs && node tests/offline-browser.mjs && node tests/pwa-offline.mjs",
     "test:architecture": "node scripts/architecture.mjs",
     "test:bundle": "node scripts/bundle.mjs",
     "test:coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**\" --test tests/*.test.ts tests/*.test.mjs",
-    "verify": "npm run test:architecture && npm test && npm run lint && npm run build && npm run test:bundle && npm run test:browser && npm run test:layout && npm run test:demo",
-    "test:visual": "node tests/visual-diff.mjs"
+    "verify": "npm run backend:check && npm run test:architecture && npm test && npm run lint && npm run build && npm run test:bundle && npm run test:browser && npm run test:layout && npm run test:demo && npm run preview:pr",
+    "test:visual": "node tests/visual-diff.mjs",
+    "backend:build": "node scripts/apps-script.mjs --genera",
+    "backend:check": "node scripts/apps-script.mjs",
+    "backend:deploy": "node scripts/apps-script.mjs --pubblica",
+    "preview:pr": "node scripts/anteprima.mjs && node tests/anteprima.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.2",

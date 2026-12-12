@@ -1,3 +1,4 @@
+import { logoUrl } from '../../club.ts'
 import { useState } from 'react'
 import { Button, Card, Form, Input, Typography, Alert } from 'antd'
 import { config } from '../../config'
@@ -27,7 +28,7 @@ export function Gate() {
     <div className="gate">
       <Card className="gate-card" variant="borderless">
         <div className="gate-bar" />
-        <img className="gate-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt={config.clubName} />
+        <img className="gate-logo" src={logoUrl} alt={config.clubName} />
         <Title level={3} className="gate-title">
           Gestionale
         </Title>

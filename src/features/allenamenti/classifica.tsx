@@ -1,3 +1,4 @@
+import { clubName, logoUrl } from '../../club.ts'
 import { registraAzioneLocale } from '../../management/azioniLocali'
 import { coloreAffluenza } from '../../lib/chart'
 
@@ -111,9 +112,9 @@ export async function esportaClassificaPdf(
     'padding:40px;background:#fff;position:absolute;left:-9999px;top:0;width:210mm;font-family:Arial,sans-serif;color:#000;'
   box.innerHTML = `
     <div style="position:relative;text-align:center;margin-bottom:22px;">
-      <img src="${import.meta.env.BASE_URL}logo.png" alt="" style="position:absolute;top:0;right:0;height:64px;" />
+      <img src="${logoUrl}" alt="" style="position:absolute;top:0;right:0;height:64px;" />
       <h2 style="font-size:22px;font-weight:bold;margin:0 0 6px;">CLASSIFICA PRESENZE ALLENAMENTI</h2>
-      <div style="font-size:13px;">U.S. RIOLUNATO · Stagione ${stagione} · ${totaleSedute} sedute</div>
+      <div style="font-size:13px;">${clubName.toUpperCase()} · Stagione ${stagione} · ${totaleSedute} sedute</div>
     </div>
     <table cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:13px;">
       <thead>

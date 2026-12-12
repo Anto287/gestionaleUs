@@ -1,3 +1,4 @@
+import { clubName, logoUrl } from '../../club.ts'
 /**
  * Report di fine stagione in PDF: risultati, marcatori, assist, presenze e
  * bilancio, pronto per assemblea o sponsor. Stesso approccio della classifica
@@ -74,9 +75,9 @@ export async function esportaReportStagione(d: DatiReport): Promise<void> {
     'padding:40px;background:#fff;position:absolute;left:-9999px;top:0;width:210mm;font-family:Arial,sans-serif;color:#000;'
   box.innerHTML = `
     <div style="position:relative;text-align:center;margin-bottom:20px;">
-      <img src="${import.meta.env.BASE_URL}logo.png" alt="" style="position:absolute;top:0;right:0;height:64px;" />
+      <img src="${logoUrl}" alt="" style="position:absolute;top:0;right:0;height:64px;" />
       <h2 style="font-size:22px;font-weight:bold;margin:0 0 6px;">REPORT STAGIONE ${d.stagione}${d.competizione ? ` — ${esc(d.competizione.toUpperCase())}` : ''}</h2>
-      <div style="font-size:13px;">U.S. RIOLUNATO</div>
+      <div style="font-size:13px;">${clubName.toUpperCase()}</div>
     </div>
 
     <h3 style="font-size:15px;margin:0 0 8px;">Riepilogo</h3>

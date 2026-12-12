@@ -1,3 +1,6 @@
+import { useScritture } from './useScritture'
+import { SyncQueue } from './SyncQueue'
+import { config } from '../config'
 import type { CollectionMap, CollectionName } from '../collections'
 import { Aggiornamento, DriveSplash } from './SyncStatus'
 import { seasonDi, TABELLE, SEASON_GLOBALE, copiaLocale } from './snapshot'
@@ -84,7 +87,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [lette, setLette] = useState(0)
   const [documentiInCaricamento, setDocumentiInCaricamento] = useState(true)
   const [erroreDocumenti, setErroreDocumenti] = useState('')
-  const [erroreSync, setErroreSync] = useState<string | null>(null)
   const [aggiornando, setAggiornando] = useState(true)
   const [tentativo, setTentativo] = useState(0)
   const [versioneSync, setVersioneSync] = useState(0)
@@ -124,7 +126,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       )
         return
       clearTimeout(timer)
-      if (!navigator.onLine && store.driveAttivo()) {
+      if (!config.offline && !navigator.onLine && store.driveAttivo()) {
         setAggiornando(false)
         setErroreCaricamento('Connessione assente')
         setStato((st) => (st === 'ready' ? st : 'error'))
@@ -179,7 +181,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             ? `Non riesco a leggere ${errori.length} ${errori.length === 1 ? 'tabella' : 'tabelle'} su ${TABELLE.length}. Verifica la connessione e riprova.`
             : '',
         )
-        if (!errori.length) setUltimoAggiornamento(new Date())
+        if (!errori.length && navigator.onLine) setUltimoAggiornamento(new Date())
         setVersioneSync((v) => v + 1)
         setStato((st) =>
           errori.length > 0 && st !== 'ready'
@@ -229,6 +231,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const snapshot = guard.current.snapshot()
     setDocumentiInCaricamento(true)
     setErroreDocumenti('')
+    if (config.offline && !navigator.onLine) {
+      setDocumentiInCaricamento(false)
+      return
+    }
     void store.list<{ id: string }>('documenti', attiva).then((items) => {
       if (annullato || !guard.current.canApply('documenti', snapshot)) return
       const condivisi = riusaLista(dataRef.current.documenti, items)
@@ -258,51 +264,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t)
   }, [data, stato, attiva])
 
-  const fallita = useCallback((e: unknown) => {
-    setErroreSync(String((e as Error)?.message || e))
-  }, [])
-
-  // Conserva le scritture non confermate, così «Riprova salvataggio» è sicuro
-  // anche se nel frattempo lo stesso movimento viene modificato di nuovo.
-  const scritture = useRef(
-    new Map<
-      string,
-      { c: string; task: (requestId: string) => Promise<unknown>; requestId: string; fallita: boolean }
-    >(),
-  )
-  const [riprovando, setRiprovando] = useState(false)
-  const scrivi = useCallback(
-    async (c: string, id: string, task: (requestId: string) => Promise<unknown>, requestId: string = crypto.randomUUID()) => {
-      const key = `${c}/${id}`
-      const voce = { c, task, requestId, fallita: false }
-      scritture.current.set(key, voce)
-      try {
-        await guard.current.write(c, () => task(requestId))
-        if (scritture.current.get(key) === voce) scritture.current.delete(key)
-      } catch (e) {
-        voce.fallita = true
-        fallita(e)
-      } finally {
-        if (![...scritture.current.values()].some((v) => v.c === c))
-          guard.current.confirmed(c)
-        if (!scritture.current.size) setErroreSync(null)
-      }
-    },
-    [fallita],
-  )
-  const riprovaScritture = async () => {
-    setRiprovando(true)
-    try {
-      await store.attendiScritture()
-      for (const [key, voce] of [...scritture.current]) {
-        if (voce.fallita && scritture.current.get(key) === voce) {
-          await scrivi(voce.c, key.slice(voce.c.length + 1), voce.task, voce.requestId)
-        }
-      }
-    } finally {
-      setRiprovando(false)
-    }
-  }
+  const { scrivi, scritture, riprovaScritture, riprovando, fallita, erroreSync, setErroreSync } = useScritture(guard)
 
   const rosa = data.giocatori as Giocatore[] | undefined
   const visteRosa = useMemo(() => ({
@@ -384,7 +346,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         store.replaceAll(c, seasonDi(c, attiva), records, requestId),
       )
     },
-    [attiva, scrivi, segnaModifica, cambia],
+    [attiva, scritture, scrivi, segnaModifica, cambia],
   )
 
   /**
@@ -462,13 +424,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if ([...scritture.current.values()].some((v) => v.c === 'conti')) {
       throw new Error('Ci sono modifiche ai Conti in attesa. Completa il salvataggio e riprova.')
     }
-  }, [])
+  }, [scritture])
 
   const applicaContiConfermati = useCallback((items: { id: string }[]) => {
     segnaModifica('conti')
     if ([...scritture.current.values()].some((v) => v.c === 'conti')) return
     cambia('conti', () => items)
-  }, [cambia, segnaModifica])
+  }, [scritture, cambia, segnaModifica])
 
   const valore = useMemo<DataValue>(
     () => ({
@@ -514,6 +476,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const feedback = (
     <>
+        {config.offline && <SyncQueue />}
+        {config.offline && !online && <Alert type="warning" showIcon message="Offline · Copia locale. Le modifiche alle righe saranno sincronizzate al ritorno della rete." />}
         {erroreDocumenti && <Alert type="warning" showIcon message={erroreDocumenti} />}
         {erroreSync && (
           <Alert

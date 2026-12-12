@@ -2,7 +2,7 @@
 
 ## Provare senza collegarsi al Drive
 
-Usa Node 24. Esegui `npm ci` e poi `npm run demo`. Apri [la demo](http://127.0.0.1:5199/tests/demo.html). Il server è vincolato a localhost. La modalità demo è disponibile solo in sviluppo. Non inserire dati reali.
+Usa Node 24. Esegui `npm ci` e poi `npm run demo`. Apri [la demo](http://127.0.0.1:5199/tests/demo.html). Il server è vincolato a localhost. Per una prova senza server esegui anche `npm run preview:pr` e apri `dist-demo/Anteprima.html` in Chromium. La pipeline delle PR conserva questo HTML interattivo per sette giorni. Non inserire dati reali.
 
 1. In **Demo · Cerca e verifica**, cerca “Gianmarco” e apri il profilo.
 2. Cambia una partita o aggiungi un movimento di prova. Verifica i filtri di Conti e il saldo.
@@ -14,7 +14,7 @@ La demo scrive le tabelle nel prefisso locale `us-demo:` e conserva le ultime 50
 
 ## Compatibilità
 
-La configurazione normale usa le chiavi esistenti, le rotte hash originali e l'indirizzo Drive già configurato. La cache non consente l'accesso prima della conferma delle tabelle. I documenti possono arrivare dopo. L'accesso offline ai dati reali, il ripristino generalizzato e la ripetizione di scritture dopo la chiusura del browser restano esclusi. La funzione di backup dei Conti già presente continua a dipendere dai trigger installati sullo script reale.
+La configurazione normale usa le chiavi esistenti, le rotte hash originali e l'indirizzo Drive già configurato. La cache non consente l'accesso prima della conferma delle tabelle. I documenti possono arrivare dopo. In configurazione standard restano disattivati offline, coda persistente e backup estesi. La funzione di backup dei Conti già presente continua a dipendere dai trigger installati sullo script reale.
 
 Per la prova normale non occorre aggiornare Apps Script. I quattro sorgenti precedenti sono stati spostati, senza modifiche, in `backend/apps-script/`. I file di aggiornamento storici sono alternative parziali al sorgente completo. Non concatenare l'intera cartella.
 
@@ -26,17 +26,34 @@ Imposta le variabili in `.env.local` e riavvia Vite o ricrea la build. Di defaul
 | --- | --- |
 | `VITE_GLOBAL_SEARCH=true` | Ricerca locale tra tesserati, partite, liste, movimenti e nomi dei documenti caricati. Al massimo 30 risultati. |
 | `VITE_HIDE_MODULES=/social,/piazzati` | Nasconde le voci dal menu e dalle scorciatoie. Le rotte restano disponibili. Non concede né revoca permessi. |
-| `VITE_CLUB_NAME` e `VITE_CLUB_SHORT` | Personalizzano il nome dove si usa la configurazione. Il tema, il manifest e i modelli con marchi incorporati sono ancora specifici per la società. |
+| `VITE_CLUB_NAME` e `VITE_CLUB_SHORT` | Personalizzano il nome dove si usa la configurazione. Per ogni società prepara una build distinta con `VITE_CLUB_ID` univoco e URL Drive dedicato. Configura `VITE_CLUB_LOGO` (nome in public), `VITE_PRIMARY`, `VITE_ACCENT` (#RRGGBB), `VITE_CLUB_SLOGAN` e `VITE_SEASON`. Verifica anche le immagini con marchi incorporati. |
 | `VITE_DRIVE_URL` | URL del deployment di prova. Un valore esplicitamente vuoto attiva il ripiego locale. Una variabile assente usa il Drive predefinito. |
 | `VITE_INCREMENTAL=true` | Richiede la conferma delle tabelle già ricevute in questa sessione. |
 | `VITE_CHECK_WRITES=true` | Verifica le modifiche concorrenti per le singole righe gestite dal DataProvider. Richiede il blocco conflitti. |
+| `VITE_MODULES=true` | Personalizzazione locale del menu. Le autorizzazioni restano invariate. |
+| `VITE_OFFLINE=true` | Abilita ricerca, scritture controllate e coda persistente per le singole righe supportate. |
+| `VITE_TABLE_BACKUPS=true` | Pannello amministratore per backup e ripristino delle tabelle. |
+
+### Prova offline
+
+Installa prima l'aggiornamento nel progetto di prova. Usa HTTPS o localhost. Al primo accesso online attendi la sincronizzazione completa e l'installazione della PWA, che precarica anche i moduli pesanti. Scollega la rete, modifica una riga di prova, riapri e riconnetti. Verifica lo stato della coda ed eventuali conflitti. Per file, allegati, importazioni massive e funzioni dirette dello script serve la rete.
+
+IndexedDB conserva sul dispositivo dati in chiaro separati per società e URL, con migrazione locale allo schema 2 e storico limitato a 100 operazioni. Usa solo dispositivi fidati. Prima di uscire, cambiare ambiente, disattivare la funzione o cancellare i dati del browser, verifica che la coda sia vuota. Il logout cancella l'archivio offline.
 
 ## Estensioni Apps Script
 
-Prima prova su una copia con dati fittizi e un deployment separato. Mantieni gli ID, le proprietà e la configurazione del tuo ambiente. Per ogni estensione desiderata aggiungi il contenuto una sola volta in fondo al sorgente completo, dopo gli aggiornamenti precedenti. Salva e crea una nuova versione del deployment di prova. Attiva il relativo flag nel frontend di prova solo dopo la pubblicazione.
+Prima prova su una copia con dati fittizi e un deployment separato. Mantieni gli ID, le proprietà e la configurazione del tuo ambiente. Usa il sorgente completo con Management e avvio rapido. Rimuovi eventuali vecchi blocchi opzionali delta e conflitti. Incolla una sola volta in fondo [Aggiornamento-US.gs](../backend/apps-script/Aggiornamento-US.gs), sostituendo l’eventuale blocco BEGIN/END GESTIONALE US V2. I singoli moduli elencati sotto sono già inclusi. Salva e crea una nuova versione del deployment di prova. Attiva il relativo flag nel frontend di prova solo dopo la pubblicazione.
 
 - [delta-opzionale.gs](../backend/apps-script/delta-opzionale.gs) avvolge la lettura multipla. Lo script legge le tabelle come prima e calcola un'impronta SHA-256. Se coincide, risponde senza le righe. Riduce i dati trasmessi nelle riletture. Non riduce il numero di fogli letti. Con il vecchio script arrivano ancora le liste complete.
 - [conflitti-opzionale.gs](../backend/apps-script/conflitti-opzionale.gs) richiede il sorgente completo con Management, ricevute e lock. Per creazione, modifica, ripristino ed eliminazione di una riga confronta lo stato atteso con quello sul foglio sotto lock. Esclude documenti, operazioni dirette fuori dal provider e sostituzioni di massa. Un vecchio server non riconosce le nuove azioni e le rifiuta. Il client non riprova con una scrittura senza controllo. In caso di timeout o errore di rete il client effettua un solo nuovo tentativo con lo stesso ID se la sessione è ancora valida. In caso di conflitto copia la modifica locale, ricarica e verifica i dati più recenti prima di reinserirla.
+
+- `backup-tabelle.gs` gestisce una copia manuale e sette giornaliere a rotazione, con trigger attivabile da amministratore. Imposta la proprietà script `US_STAGIONE` (es. 2026/27) se manca il foglio Stagioni. Controlla cartella, autorizzazioni e quote nel progetto demo. Il ripristino riguarda una tabella alla volta, verifica la versione e crea una copia di sicurezza. Le copie precedenti vengono convertite in memoria. Sono esclusi i file binari.
+
+### Verificare e pubblicare su un progetto di prova
+
+`npm run backend:build` rigenera il blocco unificato. `npm run backend:check` verifica che corrisponda ai sorgenti. I test usano un sostituto locale di clasp. La pipeline non pubblica Apps Script.
+
+In alternativa all’incolla manuale, solo per progetti a sorgente unico con clasp 3.4.1 autenticato, imposta `US_SCRIPT_ID`, `US_DEPLOYMENT_ID` e `US_PROJECT_HASH` (SHA-256 esadecimale dell’intero sorgente scaricato con clasp clone e revisionato). `npm run backend:deploy` clona in una directory temporanea, controlla l’impronta, aggiorna il codice e ripubblica il deployment indicato. Conserva una copia originale. Se il push riesce e la pubblicazione fallisce, verifica il progetto prima di riprovare.
 
 Per tornare al funzionamento precedente, disattiva prima i flag e ricrea la build. I client precedenti continuano a usare le stesse azioni. Se necessario ripristina il deployment Google precedente. Nessuna migrazione dei fogli è richiesta.
 

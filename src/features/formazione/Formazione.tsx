@@ -1,3 +1,4 @@
+import { prefix as clubPrefix } from '../../club'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Card, Empty, Select, Space, Tag, Typography } from 'antd'
@@ -161,7 +162,7 @@ export function Formazione() {
         return g?.numeroMaglia != null ? `${g.numeroMaglia} ${nome}` : nome
       }),
     }
-    sessionStorage.setItem('usriolunato:grafFormazione', JSON.stringify(payload))
+    sessionStorage.setItem(clubPrefix + 'grafFormazione', JSON.stringify(payload))
     navigate('/social?kind=formazione')
   }
 

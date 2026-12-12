@@ -41,23 +41,20 @@ jobs:
           changelog="$(node scripts/versione-app.mjs --changelog)"
           printf 'VITE_APP_CHANGELOG=%s\n' "$changelog" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
+      - run: npm run backend:check
       - run: npm run test:architecture
       - run: npm run test:coverage
       - run: npm run lint
       - run: npm run build
       - run: npm run test:bundle
-      - uses: actions/upload-artifact@v4
-        if: github.event_name == 'pull_request'
-        with:
-          name: anteprima-pr
-          path: dist
-          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
   browser:
+    env:
+      VITE_DRIVE_URL: https://script.google.com/macros/s/fixture-only/exec
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -77,6 +74,14 @@ jobs:
             npx playwright install-deps chromium
           fi
       - run: npm run test:${{ matrix.suite }}
+      - run: npm run preview:pr
+        if: matrix.suite == 'demo'
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'demo' && github.event_name == 'pull_request'
+        with:
+          name: anteprima-pr
+          path: dist-demo/Anteprima.html
+          retention-days: 7
       - name: Schermate per revisione grafica
         if: always() && matrix.suite != 'demo'
         uses: actions/upload-artifact@v4

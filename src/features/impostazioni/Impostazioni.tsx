@@ -1,3 +1,5 @@
+import { BackupTabelle } from './BackupTabelle'
+import { Moduli } from './Moduli'
 import { GestioneConti } from './GestioneConti'
 import { useState } from 'react'
 import {
@@ -197,6 +199,7 @@ export function Impostazioni() {
       <PageHeader titolo="Impostazioni" sottotitolo="Preferenze della società e informazioni sull’app" />
       <div className="impostazioni-grid">
         <TorneiManager />
+        {config.modules && <Moduli />}
         <Card title={<h2><InfoCircleOutlined aria-hidden="true" /> Info sull’app</h2>}>
           <Space direction="vertical" size="middle">
             <Space wrap>
@@ -212,6 +215,7 @@ export function Impostazioni() {
             <ImpostazionePromemoriaTessere />
             <StagioniManager />
             <GestioneConti />
+            {config.backup && <BackupTabelle />}
             <Card title={<h2><BarChartOutlined aria-hidden="true" /> Classifica</h2>}>
               <ConfigClassifica />
             </Card>

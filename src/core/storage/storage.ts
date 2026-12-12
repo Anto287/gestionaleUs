@@ -11,7 +11,8 @@
  * usano "globale" al posto della stagione.
  */
 
-export const PREFIX = import.meta.env.MODE === 'demo' && import.meta.env.DEV ? 'us-demo:' : 'usriolunato:'
+import { prefix as PREFIX } from '../../club'
+export { PREFIX }
 
 export function loadCollection<T>(nome: string): T[] {
   try {

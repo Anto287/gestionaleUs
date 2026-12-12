@@ -1,3 +1,4 @@
+import { clubName, clubSlug, clubLabel } from '../../club.ts'
 import { registraAzioneLocale } from '../../management/azioniLocali'
 import { useMemo, useState } from 'react'
 import dayjs,{ type Dayjs } from 'dayjs'
@@ -75,7 +76,7 @@ export function Calendario() {
         data: p.data,
         ora: p.ora,
         tipo: 'partita',
-        titolo: `${giocata ? `Riolunato ${p.golFatti}-${p.golSubiti}` : 'Partita vs'} ${p.avversario} (${p.inCasa ? 'casa' : 'trasferta'})`,
+        titolo: `${giocata ? `${clubLabel} ${p.golFatti}-${p.golSubiti}` : 'Partita vs'} ${p.avversario} (${p.inCasa ? 'casa' : 'trasferta'})`,
       })
     }
     for (const a of allenamenti) {
@@ -135,7 +136,7 @@ export function Calendario() {
             >
               <i className="cal-dot" style={{ background: COLORE_TIPO[e.tipo] }} />
               {e.ora ? `${e.ora} · ` : ''}
-              {e.tipo === 'allenamento' ? 'Allenamento' : e.titolo.replace(/^Partita vs /, 'vs ').replace(/^Riolunato /, '')}
+              {e.tipo === 'allenamento' ? 'Allenamento' : e.titolo.replace(/^Partita vs /, 'vs ').replace(clubLabel+' ', (match, offset) => offset === 0 ? '' : match)}
             </li>
           ))}
         </ul>
@@ -155,7 +156,7 @@ export function Calendario() {
       message.info('Nessun impegno da esportare')
       return
     }
-    scaricaIcs(eventi, `U.S. Riolunato ${attiva}`, `riolunato-calendario-${attiva.replace('/', '-')}.ics`)
+    scaricaIcs(eventi, `${clubName} ${attiva}`, `${clubSlug}-calendario-${attiva.replace('/', '-')}.ics`)
     registraAzioneLocale('calendarioIcs', attiva)
     message.success('Calendario scaricato: aprilo per importarlo in Google/Apple Calendar')
   }

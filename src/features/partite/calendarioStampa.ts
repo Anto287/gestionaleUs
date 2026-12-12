@@ -1,3 +1,4 @@
+import { clubName, logoUrl } from '../../club.ts'
 /**
  * Il calendario delle partite da stampare (o da mandare nel gruppo).
  *
@@ -11,7 +12,7 @@
 import { formatData, oggiIso } from '../../lib/format'
 import type { Allenamento, Partita } from '../../types'
 
-export const NOI = 'U.S. Riolunato'
+export const NOI = clubName
 
 export type Impaginazione = 'elenco' | 'griglia'
 export type Colonna = 'ora' | 'competizione' | 'note' | 'ritrovo' | 'risultato'
@@ -145,7 +146,7 @@ export interface Blocco {
 function testata(o: OpzioniCalendario): string {
   return `
     <div style="position:relative;padding-bottom:14px;margin-bottom:6px;border-bottom:2px solid #000;min-height:58px;">
-      <img src="${import.meta.env.BASE_URL}logo.png" alt="" style="position:absolute;top:0;right:0;height:58px;" />
+      <img src="${logoUrl}" alt="" style="position:absolute;top:0;right:0;height:58px;" />
       <div style="font-size:11px;letter-spacing:.14em;font-weight:bold;">${esc(NOI.toUpperCase())}</div>
       <h2 style="font-size:24px;font-weight:bold;margin:2px 0 4px;letter-spacing:.01em;">${esc(o.titolo || 'Calendario partite')}</h2>
       ${o.sottotitolo ? `<div style="font-size:12px;color:#333;">${esc(o.sottotitolo)}</div>` : ''}

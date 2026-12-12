@@ -7,7 +7,7 @@ Design minimal, accesso protetto da password, dati destinati a Google Drive.
 
 Con Node 24, esegui `npm ci` e `npm run demo`. Si apre una sessione locale su
 [localhost](http://127.0.0.1:5199/tests/demo.html) con dati fittizi, senza collegamento al Drive.
-La guida [Architettura e prove](docs/architettura.md) descrive i controlli, le funzioni sperimentali e il ripristino.
+Per una demo HTML autonoma esegui `npm run preview:pr` e apri `dist-demo/Anteprima.html`. Vedi la [guida a offline, backup, società e Apps Script](docs/architettura.md).
 
 ## Avvio
 

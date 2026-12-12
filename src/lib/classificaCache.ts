@@ -1,9 +1,10 @@
+import { prefix as clubPrefix } from '../club.ts'
 import type { RisultatoUisp } from './uisp'
 
 export type RigaClassifica = { squadra: string; punti: number; giocate?: number; vinte?: number; pareggiate?: number; perse?: number; golFatti?: number; golSubiti?: number }
 export type DatiClassifica = { tipo: string; righe?: RigaClassifica[]; aggiornato?: string; risultati?: RisultatoUisp[]; avvisoRisultati?: string; pdfUrl?: string; comunicato?: string; categoria?: string; girone?: string }
 type Copia = { versione: 1; dati: DatiClassifica }
-const prefix = 'usriolunato:classifica:v1:'
+const prefix = clubPrefix + 'classifica:v1:'
 const key = (stagione: string) => prefix + stagione.replace(/\//g, '-')
 /** Solo dati pubblici elaborati, mai il PDF, credenziali o loghi. */
 export function leggiClassificaCache(stagione: string): DatiClassifica | undefined {

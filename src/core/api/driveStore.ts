@@ -1,3 +1,4 @@
+import * as offline from '../storage/offline'
 import { preparaScrittura, inviaConRiprova } from '../sync/checked'
 import { Delta } from '../sync/delta'
 /**
@@ -114,6 +115,10 @@ export async function listAll(
   // prima le scritture già partite: sennò si rilegge la versione vecchia
   await attendiScritture()
   const input = richieste.map((r) => ({ collection: r.collection, season: seasonKey(r.season) }))
+  if (config.offline) {
+    if (!navigator.onLine) return offline.cachedTables(input)
+    await sincronizzaCoda()
+  }
   const batch = config.incremental ? delta.prepara(input) : null
   const data = await callDrive({
     action: 'listAll',
@@ -125,9 +130,12 @@ export async function listAll(
     throw new Error(data.error || 'Errore Drive')
   }
   const liste = (data.liste ?? []) as Array<{ collection: string; items?: unknown[] }>
-  if (batch) return batch.risolvi(liste)
-  const raccolte: Record<string, unknown[]> = {}
-  for (const l of liste) if (Array.isArray(l.items)) raccolte[l.collection] = l.items
+  const raccolte: Record<string, unknown[]> = batch ? batch.risolvi(liste) : {}
+  if (!batch) for (const l of liste) if (Array.isArray(l.items)) raccolte[l.collection] = l.items
+  if (config.offline) {
+    await offline.cacheTables(input, raccolte)
+    return offline.overlay(input, raccolte)
+  }
   return raccolte
 }
 
@@ -181,8 +189,29 @@ function salvaLocale<T extends { id: string }>(key: string, items: T[]) {
   return Promise.resolve()
 }
 
+function inviaControllata(change: offline.Change) {
+  const chiave = getSecret()
+  if (!chiave) throw Error('Sessione terminata')
+  return inviaConRiprova(() => post({ ...change }), () => chiave === getSecret() && navigator.onLine)
+}
+
+export function sincronizzaCoda(retry = false) {
+  return inCoda(() => offline.flush(inviaControllata, retry))
+}
+
+export function annullaModifica(change: offline.Change) {
+  return inCoda(async () => {
+    await offline.enqueue(offline.inverse(change))
+    await offline.flush(inviaControllata)
+  })
+}
+
 async function inviaModifica(body: ReturnType<typeof preparaScrittura>) {
   if (!('atteso' in body)) return post(body)
+  if (config.offline) {
+    await offline.enqueue(body as offline.Change)
+    return offline.flush(inviaControllata)
+  }
   const chiave = getSecret()
   if (!chiave) throw new Error('Sessione terminata')
   return inviaConRiprova(() => post(body), () => chiave === getSecret() && navigator.onLine)
@@ -225,6 +254,8 @@ export function replaceAll<T extends { id: string }>(
     return Promise.resolve()
   }
   return inCoda(async () => {
+    if (config.offline && (!navigator.onLine || (await offline.records('pending')).length))
+      throw Error('Completa la sincronizzazione prima di importare')
     await post({ action: 'putAll', collection, season: seasonKey(season), records, requestId })
   })
 }
@@ -266,6 +297,11 @@ export async function seasonsConfig(): Promise<SeasonsConfig | null> {
       }
     }
     return { stagioni: [], attiva: '' }
+  }
+  if (config.offline && !navigator.onLine) {
+    const cached = seasonsConfigCache()
+    if (!cached) throw Error('Primo accesso richiesto con connessione')
+    return cached
   }
   const data = await callDrive({ action: 'seasons', secret: getSecret() })
   if (!data.ok) {

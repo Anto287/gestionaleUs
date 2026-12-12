@@ -1,3 +1,4 @@
+import { logoUrl } from '../../club.ts'
 import type { DatiClassifica } from '../../lib/classificaCache'
 import { chiaveSquadra, logoSquadra } from '../../lib/loghi'
 import type { LogoSquadra } from '../../types'
@@ -35,7 +36,7 @@ export async function preparaGrafiche(dati: DatiClassifica, stagione: string, lo
   const immagini = new Map<string, HTMLImageElement>()
   await Promise.all(loghi.map(async (l) => { const img = await immagine(l.dataUrl); if (img) immagini.set(l.id, img) }))
   const club = logoSquadra(loghi, config.clubName)
-  const crest = (club && immagini.get(club.id)) || await immagine(`${import.meta.env.BASE_URL}logo.png`)
+  const crest = (club && immagini.get(club.id)) || await immagine(logoUrl)
   for (let offset = 0; offset < righe.length; offset += perPagina) {
     const canvas = document.createElement('canvas'); canvas.width = 1080; canvas.height = formato === 'storia' ? 1920 : 1350
     const ctx = canvas.getContext('2d')!

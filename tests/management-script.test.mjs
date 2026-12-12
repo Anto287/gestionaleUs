@@ -415,3 +415,55 @@ test('Controllo opzionale sotto lock, concorrenza, ricevute e client precedenti'
   assert.equal(s.call({ ...base, action: 'put', requestId: randomUUID() }).ok, true)
   assert.equal(s.writes(), 4)
 })
+
+test('Backup tabelle in memoria, permessi, trigger, migrazione, integrità, conflitto e ripristino selettivo', () => {
+  const s = setup()
+  const files = new Map(), triggers = []
+  const folder = {
+    getId: () => 'folder',
+    createFile(blob) {
+      const id = randomUUID()
+      const f = {getId:()=>id, getName:()=>blob.name, getBlob:()=>blob}
+      files.set(id,f)
+      return f
+    },
+    getFilesByName: () => ({hasNext:()=>false})
+  }
+  const ctx = s.context
+  ctx.DriveApp = {createFolder:()=>folder, getFolderById:()=>folder, getFileById:id=>files.get(id)}
+  ctx.Utilities.newBlob = (text,type,name) => ({name, text, getDataAsString(){return this.text}})
+  ctx.ScriptApp = {
+    getProjectTriggers:()=>triggers, deleteTrigger:t=>triggers.splice(triggers.indexOf(t),1),
+    newTrigger(name){ return { timeBased(){return this},inTimezone(){return this},atHour(){return this},everyDays(){return this},create(){triggers.push({getHandlerFunction:()=>name})} } }
+  }
+  ctx.readSeasons = () => ({stagioni:['2025/26','2026/27'],attiva:'2026/27'})
+  vm.runInContext(readFileSync('backend/apps-script/backup-tabelle.gs','utf8'),ctx)
+  assert.equal(ctx.usMigra_({versione:1,data:'2026-01-01',items:[]}).versione,2)
+  assert.throws(()=>ctx.usMigra_({versione:3}),/Schema/)
+  assert.throws(()=>ctx.usValidaRighe_([{id:'a'},{id:'a'}]),/duplicato/)
+  assert.equal(s.call({action:'managementBackupUS',operazione:'crea'}).ok,false)
+  assert.equal(files.size,0)
+  const adminToken = s.login().token
+  const run = (operazione,extra={}) => s.call({action:'managementBackupUS',adminToken,operazione,slot:'manuale',...extra})
+  run('attiva'); run('attiva')
+  assert.equal(triggers.length,1)
+  run('ferma')
+  assert.equal(triggers.length,0)
+  s.records.set('partite/2026-27',[{id:'p1'}])
+  assert.equal(run('crea').ok,true)
+  const preview = run('vedi')
+  assert.equal(preview.tabelle.length,38)
+  const table = preview.tabelle.find(t => t.collection==='partite' && t.season==='2026-27')
+  const args = {...table, data:preview.data, conferma:'RIPRISTINA'}
+  assert.equal(run('ripristina',{...args,conferma:''}).ok,false)
+  s.records.set('partite/2026-27',[{id:'p2'}])
+  assert.equal(run('ripristina',args).ok,false)
+  assert.equal(s.writes(),0)
+  const updated = run('vedi').tabelle.find(t=>t.collection==='partite' && t.season==='2026-27')
+  assert.equal(run('ripristina',{...args,...updated}).ok,true)
+  assert.equal(s.writes(),1)
+  assert.equal(s.records.get('partite/2026-27')[0].id,'p1')
+  assert.equal(run('vedi',{slot:'sicurezza'}).ok,true)
+  files.values().next().value.getBlob().text = '{}'
+  assert.match(run('vedi').error,/danneggiata/)
+})

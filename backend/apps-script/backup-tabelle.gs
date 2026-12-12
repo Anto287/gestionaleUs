@@ -1,0 +1,126 @@
+// Schema 2. Solo le tabelle gestionali. Nessun allegato o registro Management.
+var US_GLOBALI_ = ['conti','serviziIncasso','partecipantiIncasso','speseCondivise','avversari','loghi','manutenzioniPeriodiche','confermeCompleanni'];
+var US_STAGIONALI_ = ['giocatori','allenamenti','partite','appuntamenti','promemoria','distinte','calciPiazzati','magazzino','materiale','manutenzione','borsaMedica','divise','tornei','liste','righeLista'];
+
+function usValidaRighe_(rows) {
+  var ids = Object.create(null);
+  if (!Array.isArray(rows)) throw Error('Tabella non valida');
+  rows.forEach(function (r) {
+    if (!r || typeof r.id !== 'string' || !r.id || ids[r.id]) throw Error('Identificativo assente o duplicato');
+    ids[r.id] = true;
+  });
+  return rows;
+}
+
+// La conversione avviene sulla copia letta, senza riscrivere fogli.
+function usMigra_(input) {
+  var data = JSON.parse(JSON.stringify(input));
+  if (data.versione === 1 && Array.isArray(data.items)) {
+    data = { versione: 2, data: data.data, tabelle: [{ collection:'conti', season:'globale', rows:data.items }] };
+  }
+  if (data.versione !== 2 || !Array.isArray(data.tabelle) || !data.data) throw Error('Schema di backup non supportato');
+  var seen = Object.create(null);
+  data.tabelle.forEach(function (t) {
+    var k = t.season + '/' + t.collection;
+    if (seen[k] || typeof t.season !== 'string' || !t.season || (t.season === 'globale' ? US_GLOBALI_ : US_STAGIONALI_).indexOf(t.collection) < 0) throw Error('Sezione non valida');
+    seen[k] = true;
+    usValidaRighe_(t.rows);
+  });
+  return data;
+}
+
+function usSnapshot_() {
+  var cfg = readSeasons();
+  var seasons = cfg.stagioni.map(seasonKey_);
+  if (!seasons.length) {
+    var fallback = mgmtProps_().getProperty('US_STAGIONE');
+    if (!fallback) throw Error('Impostare US_STAGIONE se manca il foglio Stagioni');
+    seasons.push(seasonKey_(fallback));
+  }
+  var tables = [];
+  function add(season, names) {
+    names.forEach(function (collection) {
+      tables.push({ season:season, collection:collection, rows:listDalFoglio_(collection, season) });
+    });
+  }
+  add('globale',US_GLOBALI_);
+  seasons.forEach(function (season) { add(season,US_STAGIONALI_); });
+  return usMigra_({ versione:2, data:new Date().toISOString(), stagioni:cfg, tabelle:tables });
+}
+
+function usSlot_(slot) {
+  if (!/^(giorno[0-6]|manuale|sicurezza)$/.test(slot)) throw Error('Copia non valida');
+  return 'US_COPIA_' + slot;
+}
+function usLeggi_(slot) {
+  var meta = JSON.parse(mgmtProps_().getProperty(usSlot_(slot)) || 'null');
+  if (!meta) throw Error('Copia mancante');
+  var text = DriveApp.getFileById(meta.id).getBlob().getDataAsString('UTF-8');
+  if (mgmtDigest_(text) !== meta.digest) throw Error('Copia danneggiata');
+  return usMigra_(JSON.parse(text));
+}
+function usSalva_(slot) {
+  var key = usSlot_(slot), props = mgmtProps_();
+  var prev = JSON.parse(props.getProperty(key) || 'null');
+  var snapshot = usSnapshot_(), text = JSON.stringify(snapshot);
+  var folderId = props.getProperty('US_CARTELLA_COPIE');
+  var folder = folderId ? DriveApp.getFolderById(folderId) : DriveApp.createFolder('Gestionale - copie private');
+  if (!folderId) props.setProperty('US_CARTELLA_COPIE',folder.getId());
+  var file = folder.createFile(Utilities.newBlob(text,'application/json',slot+'-'+Date.now()+'.json'));
+  var digest = mgmtDigest_(text);
+  if (mgmtDigest_(file.getBlob().getDataAsString('UTF-8')) !== digest) throw Error('Verifica copia fallita');
+  props.setProperty(key,JSON.stringify({id:file.getId(),nome:file.getName(),digest:digest,data:snapshot.data}));
+  // Solo la precedente copia dello stesso slot, mai un foglio sorgente.
+  if (prev && prev.id !== file.getId()) {
+    try {
+      var old = folder.getFilesByName(prev.nome || '');
+      while (old.hasNext()) {
+        var f = old.next();
+        if (f.getId() === prev.id && f.getMimeType() === 'application/json') f.setTrashed(true);
+      }
+    } catch (ignore) { console.warn('Conservata anche la copia precedente'); }
+  }
+  return snapshot.data;
+}
+function usBackupGiornaliero_() {
+  return withLock_(function () { return usSalva_('giorno'+new Date().getUTCDay()); });
+}
+function usBackupAdmin_(p) {
+  var props = mgmtProps_();
+  var triggers = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'usBackupGiornaliero_'; });
+  if (p.operazione === 'attiva' && !triggers.length)
+    ScriptApp.newTrigger('usBackupGiornaliero_').timeBased().inTimezone('Europe/Rome').atHour(2).everyDays(1).create();
+  if (p.operazione === 'ferma') triggers.forEach(function(t) { ScriptApp.deleteTrigger(t); });
+  if (p.operazione === 'crea') usSalva_('manuale');
+  if (p.operazione === 'vedi' || p.operazione === 'ripristina') {
+    var copy = usLeggi_(p.slot);
+    if (p.operazione === 'vedi') return { ok:true, data:copy.data, tabelle:copy.tabelle.map(function(t) {
+      return {collection:t.collection,season:t.season,count:t.rows.length,revisione:mgmtDigest_(JSON.stringify(listDalFoglio_(t.collection,t.season)))};
+    }) };
+    var t = copy.tabelle.filter(function(x) { return x.collection === p.collection && x.season === p.season; })[0];
+    if (!t || p.conferma !== 'RIPRISTINA' || copy.data !== p.data) throw Error('Anteprima scaduta o conferma assente');
+    if (t.season !== 'globale' && readSeasons().stagioni.map(seasonKey_).indexOf(t.season) < 0 &&
+      t.season !== seasonKey_(props.getProperty('US_STAGIONE') || '')) throw Error('Stagione non disponibile');
+    if (p.revisione !== mgmtDigest_(JSON.stringify(listDalFoglio_(t.collection,t.season)))) throw Error('Tabella modificata dopo l’anteprima');
+    usSalva_('sicurezza');
+    cacheDimentica_(t.collection,t.season);
+    putAllItems(t.collection,t.season,t.rows);
+    SpreadsheetApp.flush();
+    return {ok:true};
+  }
+  var copie = [];
+  ['manuale','sicurezza','giorno0','giorno1','giorno2','giorno3','giorno4','giorno5','giorno6'].forEach(function(slot){
+    var meta = JSON.parse(props.getProperty(usSlot_(slot)) || 'null');
+    if (meta) copie.push({slot:slot,data:meta.data});
+  });
+  return {ok:true,copie:copie,automatico:p.operazione === 'attiva' || (p.operazione !== 'ferma' && triggers.length > 0)};
+}
+route = (function (original) {
+  return function (p) {
+    if (!p || p.action !== 'managementBackupUS') return original(p);
+    try {
+      if (!SECRET || !secretOk_(p.secret) || !mgmtSession_(p)) return json({ok:false,code:'ADMIN_AUTH',error:'Accesso Management richiesto'});
+      return withLock_(function () { return json(usBackupAdmin_(p)); });
+    } catch (e) { return json({ok:false,error:String(e)}); }
+  };
+})(route);

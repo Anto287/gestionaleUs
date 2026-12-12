@@ -1,3 +1,5 @@
+import { slogan } from '../club.ts'
+import { prefix as clubPrefix } from '../club.ts'
 /**
  * Preferenze delle grafiche Instagram (pagina "Grafiche IG"), personalizzabili
  * dalle Impostazioni. Restano nel browser di questo dispositivo (localStorage):
@@ -16,12 +18,12 @@ export interface PosterSettings {
   piede: string
 }
 
-const KEY = 'usriolunato:poster'
+const KEY = clubPrefix + 'poster'
 
 export const POSTER_DEFAULT: PosterSettings = {
   velo: 0.55,
   applicaA: 'entrambe',
-  piede: '#FORZARIOLUNATO',
+  piede: slogan,
 }
 
 export function leggiPoster(): PosterSettings {

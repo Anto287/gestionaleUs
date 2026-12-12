@@ -6,6 +6,7 @@ import { useData, useDataSyncVersion } from '../../data/DataProvider'
 import { config } from '../../config'
 import { navItems } from '../../app/nav'
 
+const ArchivioLocale = lazy(() => import('./ArchivioLocale'))
 const ArchivioDemo = lazy(() => import('./ArchivioDemo'))
 
 export default function Strumenti() {
@@ -40,7 +41,7 @@ export default function Strumenti() {
   return (
     <>
       <Button icon={<SearchOutlined />} onClick={() => setAperto(true)} style={{ marginBottom: 12 }}>
-        {config.demo ? 'Demo · Cerca e verifica' : 'Cerca nel gestionale'}
+        {config.demo ? 'Demo · Cerca e verifica' : config.offline ? 'Cerca e verifica' : 'Cerca nel gestionale'}
       </Button>
       <Drawer open={aperto} title="Cerca nel gestionale" onClose={chiudi} width="min(480px, 100vw)">
         <Space direction="vertical" style={{ width: '100%' }} size="middle">
@@ -72,6 +73,7 @@ export default function Strumenti() {
               </Button>
             ))
           )}
+          {config.offline && aperto && <Suspense fallback="Apertura archivio…"><ArchivioLocale versione={versione} /></Suspense>}
           {config.demo && aperto && (
             <Suspense fallback="Apertura archivio…">
               <ArchivioDemo versione={versione} />

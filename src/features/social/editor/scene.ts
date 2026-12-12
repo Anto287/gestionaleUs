@@ -1,3 +1,4 @@
+import { clubName } from '../../../club.ts'
 /**
  * Modello della "scena" dell'editor grafico (Konva) e generatore dei template.
  * La scena è un fondo + una lista di elementi (testi, immagini, forme) a
@@ -411,7 +412,7 @@ export function buildScene(input: BuildInput, tema: Tema, accento: string): Scen
     const sfidaY = sy(424)
     if (g.ora) push(testo(96, sfidaY + 12, g.ora, 58, 'titolo', { bold: false, fontFamily: BASE, align: 'left', width: 320 }))
     const vsX = bandaX - 86 // centro del tondo
-    push(testo(vsX - 40 - 620, sfidaY, 'U.S. RIOLUNATO', 64, 'titolo', { align: 'right', width: 620 }))
+    push(testo(vsX - 40 - 620, sfidaY, clubName.toUpperCase(), 64, 'titolo', { align: 'right', width: 620 }))
     // gli scostamenti dal tondo restano fissi (non scalati): il "Vs" deve
     // stare in mezzo al cerchio anche sui formati alti. Il 18 è misurato sui
     // pixel: Konva parte dal bordo alto della riga, non dal centro delle lettere

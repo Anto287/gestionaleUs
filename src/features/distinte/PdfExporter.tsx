@@ -1,3 +1,4 @@
+import { clubName, clubSlug, logoUrl } from '../../club.ts'
 import { registraAzioneLocale } from '../../management/azioniLocali'
 import { Button, App } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
@@ -105,15 +106,15 @@ function htmlDistinta(list: Convocato[], testata: TestataDistinta): string {
   ]
     .filter(Boolean)
     .join(' · ')
-  const gara = testata.avversario ? `U.S. Riolunato — ${esc(testata.avversario)}` : ''
+  const gara = testata.avversario ? `${clubName} — ${esc(testata.avversario)}` : ''
   const quando = [dataGara, testata.oraGara && `ore ${esc(testata.oraGara)}`].filter(Boolean).join(' · ')
 
   return `
     <div style="text-align:center;font-size:20px;font-weight:bold;color:#0000cc;margin-bottom:8px;">UISP MODENA SDA CALCIO</div>
     <div style="display:flex;align-items:center;gap:14px;min-height:76px;margin-bottom:8px;font-size:12px;">
-      <img src="${import.meta.env.BASE_URL}logo.png" alt="" style="height:70px;width:auto;" />
+      <img src="${logoUrl}" alt="" style="height:70px;width:auto;" />
       <div style="flex:1;line-height:1.55;">
-        <div style="font-size:15px;font-weight:bold;">U.S. RIOLUNATO</div>
+        <div style="font-size:15px;font-weight:bold;">${clubName.toUpperCase()}</div>
         ${gironeTorneo ? `<div>Girone/torneo: <b>${esc(gironeTorneo)}</b></div>` : ''}
         ${colori ? `<div>Colori: <b>${colori}</b></div>` : ''}
         ${testata.orarioRitrovo ? `<div>Ritrovo / note: <b>${esc(testata.orarioRitrovo)}</b></div>` : ''}
@@ -252,7 +253,7 @@ export function PdfExporter({
       const ora = now
         .toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
         .replace(/:/g, '-')
-      pdf.save(`distinta-riolunato-${data}_${ora}.pdf`)
+      pdf.save(`distinta-${clubSlug}-${data}_${ora}.pdf`)
       registraAzioneLocale('distintaPdf', stagione)
       message.success('PDF generato con successo')
       onStampato?.()

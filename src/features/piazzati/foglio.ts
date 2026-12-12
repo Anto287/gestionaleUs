@@ -1,3 +1,4 @@
+import { clubName, logoUrl } from '../../club.ts'
 /**
  * Il foglio dei calci piazzati da stampare (A4).
  *
@@ -101,9 +102,9 @@ export function htmlFoglioPiazzati(opt: OpzioniFoglio): string {
 
   return `
     <div style="position:relative;margin-bottom:18px;">
-      <img src="${import.meta.env.BASE_URL}logo.png" alt="" style="position:absolute;top:0;right:0;height:58px;" />
+      <img src="${logoUrl}" alt="" style="position:absolute;top:0;right:0;height:58px;" />
       <h2 style="font-size:21px;font-weight:bold;margin:0 0 4px;letter-spacing:.02em;">CALCI PIAZZATI</h2>
-      <div style="font-size:12px;">U.S. RIOLUNATO · Stagione ${esc(opt.stagione)}${gara ? ` · ${gara}` : ''}</div>
+      <div style="font-size:12px;">${clubName.toUpperCase()} · Stagione ${esc(opt.stagione)}${gara ? ` · ${gara}` : ''}</div>
       <div style="font-size:10px;color:#555;margin-top:2px;">
         ${opt.vuoto ? 'Foglio da compilare' : 'Schema della squadra'}
       </div>

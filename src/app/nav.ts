@@ -1,3 +1,4 @@
+import { loadValue } from '../core/storage/storage'
 import { config } from '../config'
 import type { ComponentType } from 'react'
 import {
@@ -58,4 +59,12 @@ const catalogo: NavItem[] = [
 ]
 
 // La visibilità nel menu non concede permessi. La panoramica resta sempre disponibile.
-export const navItems = catalogo.filter(({ to }) => to === '/' || !config.hiddenModules.includes(to))
+export const moduli = catalogo.filter(m => !['/', '/impostazioni'].includes(m.to) && !config.hiddenModules.includes(m.to))
+function preferenze(): string[] {
+  try {
+    const v = JSON.parse(loadValue('__moduli') || '[]')
+    return moduli.filter(m => Array.isArray(v) && v.includes(m.to)).map(m => m.to)
+  } catch { return [] }
+}
+export const nascosti = config.modules ? preferenze() : []
+export const navItems = catalogo.filter(m => ['/', '/impostazioni'].includes(m.to) || (moduli.includes(m) && !nascosti.includes(m.to)))
