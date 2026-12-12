@@ -27,7 +27,7 @@
   "dependencies": {
     "@ant-design/icons": "^6.3.2",
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
-    "antd": "^5.29.3",
+    "antd": "^6.7.3",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "konva": "^10.3.0",
