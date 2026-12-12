@@ -467,3 +467,44 @@ test('Backup tabelle in memoria, permessi, trigger, migrazione, integrità, conf
   files.values().next().value.getBlob().text = '{}'
   assert.match(run('vedi').error,/danneggiata/)
 })
+
+test('Backup unificato: tutte le operazioni richiedono chiave, dispositivo e sessione attiva', () => {
+  const s = setup()
+  const ctx = s.context
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), ctx)
+  let calls = 0
+  ctx.usBackupAdmin_ = () => { calls++; return { ok: true } }
+  const adminToken = s.login().token
+  const run = (operazione, extra = {}) => s.call({ action: 'managementBackupUS', operazione, adminToken, ...extra })
+  const actions = ['stato', 'attiva', 'ferma', 'crea', 'vedi', 'ripristina']
+  for (const action of actions) {
+    for (const extra of [{secret:''}, {adminToken:''}, {device:{id:randomUUID()}}]) {
+      assert.equal(run(action, extra).code, 'ADMIN_AUTH')
+    }
+  }
+  assert.equal(run('sconosciuta').ok, false)
+  assert.equal(calls, 0)
+  assert.equal(run('stato').ok, true)
+  assert.equal(s.call({action:'managementLogout', adminToken}).ok, true)
+  for (const action of actions) assert.equal(run(action).code, 'ADMIN_AUTH')
+  assert.equal(calls, 1)
+  assert.equal(s.writes(), 0)
+})
+
+test('Backup: verifica la revoca dopo il lock e mantiene privati gli errori interni', () => {
+  const s = setup()
+  const ctx = s.context
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), ctx)
+  const adminToken = s.login().token
+  const run = () => s.call({action:'managementBackupUS', operazione:'stato', adminToken})
+  let calls = 0
+  ctx.usBackupAdmin_ = () => { calls++; throw Error('Dettaglio privato di prova') }
+  assert.deepEqual(run(), {ok:false, error:'Operazione di backup non riuscita'})
+  ctx.withLock_ = fn => {
+    ctx.mgmtProps_().deleteProperty('MANAGEMENT_SESSION_' + s.device.id)
+    return fn()
+  }
+  assert.equal(run().code, 'ADMIN_AUTH')
+  assert.equal(calls, 1)
+  assert.equal(s.writes(), 0)
+})

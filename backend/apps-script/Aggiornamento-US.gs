@@ -1,5 +1,5 @@
 // BEGIN GESTIONALE US V2
-// Versione 9776ba20265e
+// Versione 9955cc9592a3
 // Facoltativo. Aggiungere una sola volta, dopo l'ottimizzazione di avvio.
 // La lettura autorizzata avviene sempre, anche per tabelle invariate.
 listAllItems = (function (leggi) {
@@ -58,15 +58,21 @@ mgmtSnapshot_ = (function (originale) {
   };
 })(mgmtSnapshot_);
 
+// Restituisce al client soltanto messaggi applicativi definiti qui.
+function usErroreCopia_(message) {
+  var err = new Error(message);
+  err.usMessaggioPubblico = message;
+  return err;
+}
 // Schema 2. Solo le tabelle gestionali. Nessun allegato o registro Management.
 var US_GLOBALI_ = ['conti','serviziIncasso','partecipantiIncasso','speseCondivise','avversari','loghi','manutenzioniPeriodiche','confermeCompleanni'];
 var US_STAGIONALI_ = ['giocatori','allenamenti','partite','appuntamenti','promemoria','distinte','calciPiazzati','magazzino','materiale','manutenzione','borsaMedica','divise','tornei','liste','righeLista'];
 
 function usValidaRighe_(rows) {
   var ids = Object.create(null);
-  if (!Array.isArray(rows)) throw Error('Tabella non valida');
+  if (!Array.isArray(rows)) throw usErroreCopia_('Tabella non valida');
   rows.forEach(function (r) {
-    if (!r || typeof r.id !== 'string' || !r.id || ids[r.id]) throw Error('Identificativo assente o duplicato');
+    if (!r || typeof r.id !== 'string' || !r.id || ids[r.id]) throw usErroreCopia_('Identificativo assente o duplicato');
     ids[r.id] = true;
   });
   return rows;
@@ -78,11 +84,11 @@ function usMigra_(input) {
   if (data.versione === 1 && Array.isArray(data.items)) {
     data = { versione: 2, data: data.data, tabelle: [{ collection:'conti', season:'globale', rows:data.items }] };
   }
-  if (data.versione !== 2 || !Array.isArray(data.tabelle) || !data.data) throw Error('Schema di backup non supportato');
+  if (data.versione !== 2 || !Array.isArray(data.tabelle) || !data.data) throw usErroreCopia_('Schema di backup non supportato');
   var seen = Object.create(null);
   data.tabelle.forEach(function (t) {
     var k = t.season + '/' + t.collection;
-    if (seen[k] || typeof t.season !== 'string' || !t.season || (t.season === 'globale' ? US_GLOBALI_ : US_STAGIONALI_).indexOf(t.collection) < 0) throw Error('Sezione non valida');
+    if (seen[k] || typeof t.season !== 'string' || !t.season || (t.season === 'globale' ? US_GLOBALI_ : US_STAGIONALI_).indexOf(t.collection) < 0) throw usErroreCopia_('Sezione non valida');
     seen[k] = true;
     usValidaRighe_(t.rows);
   });
@@ -94,7 +100,7 @@ function usSnapshot_() {
   var seasons = cfg.stagioni.map(seasonKey_);
   if (!seasons.length) {
     var fallback = mgmtProps_().getProperty('US_STAGIONE');
-    if (!fallback) throw Error('Impostare US_STAGIONE se manca il foglio Stagioni');
+    if (!fallback) throw usErroreCopia_('Impostare US_STAGIONE se manca il foglio Stagioni');
     seasons.push(seasonKey_(fallback));
   }
   var tables = [];
@@ -109,14 +115,14 @@ function usSnapshot_() {
 }
 
 function usSlot_(slot) {
-  if (!/^(giorno[0-6]|manuale|sicurezza)$/.test(slot)) throw Error('Copia non valida');
+  if (!/^(giorno[0-6]|manuale|sicurezza)$/.test(slot)) throw usErroreCopia_('Copia non valida');
   return 'US_COPIA_' + slot;
 }
 function usLeggi_(slot) {
   var meta = JSON.parse(mgmtProps_().getProperty(usSlot_(slot)) || 'null');
-  if (!meta) throw Error('Copia mancante');
+  if (!meta) throw usErroreCopia_('Copia mancante');
   var text = DriveApp.getFileById(meta.id).getBlob().getDataAsString('UTF-8');
-  if (mgmtDigest_(text) !== meta.digest) throw Error('Copia danneggiata');
+  if (mgmtDigest_(text) !== meta.digest) throw usErroreCopia_('Copia danneggiata');
   return usMigra_(JSON.parse(text));
 }
 function usSalva_(slot) {
@@ -128,7 +134,7 @@ function usSalva_(slot) {
   if (!folderId) props.setProperty('US_CARTELLA_COPIE',folder.getId());
   var file = folder.createFile(Utilities.newBlob(text,'application/json',slot+'-'+Date.now()+'.json'));
   var digest = mgmtDigest_(text);
-  if (mgmtDigest_(file.getBlob().getDataAsString('UTF-8')) !== digest) throw Error('Verifica copia fallita');
+  if (mgmtDigest_(file.getBlob().getDataAsString('UTF-8')) !== digest) throw usErroreCopia_('Verifica copia fallita');
   props.setProperty(key,JSON.stringify({id:file.getId(),nome:file.getName(),digest:digest,data:snapshot.data}));
   // Solo la precedente copia dello stesso slot, mai un foglio sorgente.
   if (prev && prev.id !== file.getId()) {
@@ -158,10 +164,10 @@ function usBackupAdmin_(p) {
       return {collection:t.collection,season:t.season,count:t.rows.length,revisione:mgmtDigest_(JSON.stringify(listDalFoglio_(t.collection,t.season)))};
     }) };
     var t = copy.tabelle.filter(function(x) { return x.collection === p.collection && x.season === p.season; })[0];
-    if (!t || p.conferma !== 'RIPRISTINA' || copy.data !== p.data) throw Error('Anteprima scaduta o conferma assente');
+    if (!t || p.conferma !== 'RIPRISTINA' || copy.data !== p.data) throw usErroreCopia_('Anteprima scaduta o conferma assente');
     if (t.season !== 'globale' && readSeasons().stagioni.map(seasonKey_).indexOf(t.season) < 0 &&
-      t.season !== seasonKey_(props.getProperty('US_STAGIONE') || '')) throw Error('Stagione non disponibile');
-    if (p.revisione !== mgmtDigest_(JSON.stringify(listDalFoglio_(t.collection,t.season)))) throw Error('Tabella modificata dopo l’anteprima');
+      t.season !== seasonKey_(props.getProperty('US_STAGIONE') || '')) throw usErroreCopia_('Stagione non disponibile');
+    if (p.revisione !== mgmtDigest_(JSON.stringify(listDalFoglio_(t.collection,t.season)))) throw usErroreCopia_('Tabella modificata dopo l’anteprima');
     usSalva_('sicurezza');
     cacheDimentica_(t.collection,t.season);
     putAllItems(t.collection,t.season,t.rows);
@@ -180,8 +186,14 @@ route = (function (original) {
     if (!p || p.action !== 'managementBackupUS') return original(p);
     try {
       if (!SECRET || !secretOk_(p.secret) || !mgmtSession_(p)) return json({ok:false,code:'ADMIN_AUTH',error:'Accesso Management richiesto'});
-      return withLock_(function () { return json(usBackupAdmin_(p)); });
-    } catch (e) { return json({ok:false,error:String(e)}); }
+      if (['stato','attiva','ferma','crea','vedi','ripristina'].indexOf(p.operazione) < 0)
+        return json({ok:false,error:'Operazione non valida'});
+      return withLock_(function () {
+        // La sessione potrebbe essere stata revocata durante l'attesa.
+        if (!mgmtSession_(p)) return json({ok:false,code:'ADMIN_AUTH',error:'Accesso Management revocato'});
+        return json(usBackupAdmin_(p));
+      });
+    } catch (e) { return json({ok:false,error:(e && e.usMessaggioPubblico) || 'Operazione di backup non riuscita'}); }
   };
 })(route);
 // END GESTIONALE US V2
