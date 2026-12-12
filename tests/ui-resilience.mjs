@@ -62,10 +62,13 @@ try {
   await page.getByRole('button', { name: 'Mostra notifica lunga', exact: true }).click()
   const notification = page.locator('.ant-notification-notice'); await notification.waitFor()
   // Il pannello entra da destra. Misura il layout solo dopo la transizione.
-  await notification.evaluate(async e => {
-    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    const animations = [...e.getAnimations(), ...e.parentElement.getAnimations()]
-    await Promise.allSettled(animations.filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished))
+  // Ant Design applica le classi di ingresso dopo il montaggio. Una singola
+  // lettura di getAnimations() può precedere l'inizio della transizione.
+  await page.waitForFunction(() => {
+    const wrapper = document.querySelector('.ant-notification-notice-wrapper')
+    return wrapper && !wrapper.className.includes('ant-notification-fade') &&
+      !wrapper.getAnimations().some(a => a.playState === 'running') &&
+      getComputedStyle(wrapper).opacity === '1'
   })
   assert.equal(await notification.evaluate((e) => e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1), false)
   assert.equal(await overflow(), false)
