@@ -1,4 +1,6 @@
-import { lazy } from 'react'
+import { lazy, Suspense } from 'react'
+import { useLocation } from 'react-router-dom'
+import { config } from '../config'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../core/auth/AuthContext'
 import { SeasonProvider } from '../season/SeasonContext'
@@ -89,8 +91,11 @@ const Impostazioni = lazy(() =>
   import('../features/impostazioni/Impostazioni').then((m) => ({ default: m.Impostazioni })),
 )
 
+const AreaTesserati = lazy(() => import('../features/tesserati/AreaTesserati'))
 function App() {
   const { sbloccato } = useAuth()
+  const { pathname } = useLocation()
+  if ((config.drive.url || config.demo) && pathname === '/tesserati') return <Suspense fallback={null}><AreaTesserati /></Suspense>
 
   if (!sbloccato) return <Gate />
 

@@ -1,3 +1,4 @@
+import { AccessiTesserati } from './AccessiTesserati'
 import { BackupTabelle } from './BackupTabelle'
 import { Moduli } from './Moduli'
 import { GestioneConti } from './GestioneConti'
@@ -193,12 +194,14 @@ function StagioniManager() {
 }
 
 export function Impostazioni() {
+  const { attiva } = useSeason()
   const { sbloccato: admin } = useManagement()
   return (
     <>
       <PageHeader titolo="Impostazioni" sottotitolo="Preferenze della società e informazioni sull’app" />
       <div className="impostazioni-grid">
         <TorneiManager />
+        {config.demo && <Card title="Area tesserati"><Button href="#/tesserati">Prova come giocatore</Button></Card>}
         {config.modules && <Moduli />}
         <Card title={<h2><InfoCircleOutlined aria-hidden="true" /> Info sull’app</h2>}>
           <Space direction="vertical" size="middle">
@@ -216,6 +219,7 @@ export function Impostazioni() {
             <StagioniManager />
             <GestioneConti />
             {config.backup && <BackupTabelle />}
+            {config.drive.url && <AccessiTesserati key={attiva} season={attiva} />}
             <Card title={<h2><BarChartOutlined aria-hidden="true" /> Classifica</h2>}>
               <ConfigClassifica />
             </Card>

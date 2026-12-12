@@ -64,6 +64,7 @@ export function Gate() {
             Entra
           </Button>
         </Form>
+        {config.drive.url && <Button block type="link" href="#/tesserati">Area tesserati</Button>}
       </Card>
       <Text type="secondary" className="gate-foot">
         {/* il Gate sta fuori dal SeasonProvider: si usa l'ultima stagione attiva nota */}

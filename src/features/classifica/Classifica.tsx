@@ -1,3 +1,5 @@
+import { useManagement } from '../../management/useManagement'
+import { App, Popconfirm } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Empty, Skeleton, Table, Space, Switch } from 'antd'
 import { useSearchParams } from 'react-router-dom'
@@ -23,6 +25,8 @@ export function Classifica() {
   return <ClassificaStagione key={attiva} stagione={attiva} />
 }
 function ClassificaStagione({ stagione }: { stagione: string }) {
+  const { sbloccato, request } = useManagement()
+  const { message } = App.useApp()
   const { items: loghi } = useCollection('loghi')
   const [data, setData] = useState<Risposta | undefined>(() => leggiClassificaCache(stagione))
   const [error, setError] = useState('')
@@ -81,6 +85,14 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
         <span className="classifica-stato" role="status">{busy ? 'Verifica aggiornamenti…' : error ? 'Copia salvata' : 'Fonte verificata'}</span>
         {data.tipo === 'uisp' && <div className="classifica-source-note"><span>Aggiornamento settimanale, non in tempo reale.</span> <a href={data.pdfUrl} target="_blank" rel="noopener noreferrer">Comunicato ufficiale ↗</a><Button type="link" size="small" disabled={busy} onClick={() => { forza.current = true; setRefresh((n) => n + 1) }}>Rileggi PDF</Button></div>}
       </div>
+      {sbloccato && !!data.righe?.length && !error && !busy && (
+        <Popconfirm title="Pubblicare questa classifica per i tesserati?" okText="Pubblica" onConfirm={async () => {
+          try {
+            await request("managementTesserati", { operazione: "pubblica", season: stagione, righe: data.righe })
+            message.success("Classifica pubblicata")
+          } catch { message.error("Pubblicazione non riuscita") }
+        }}><Button>Pubblica per i tesserati</Button></Popconfirm>
+      )}
       {esporta && <EsportaClassifica key={`${data.pdfUrl}|${data.comunicato}|${data.categoria}|${data.girone}|${data.aggiornato}`} dati={data} stagione={stagione} loghi={loghi} />}
       <div className="classifica-toolbar"><h2>Classifica del campionato</h2><label><Switch size="small" checked={dettagli} onChange={setDettagli} /> Tutte le statistiche</label></div>
       <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[

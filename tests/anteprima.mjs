@@ -28,6 +28,11 @@ try {
   await Promise.all([page.waitForEvent('load'), page.getByText('Salva menu', { exact: true }).click()])
   await page.getByText('Menu su questo dispositivo', { exact: true }).waitFor()
   assert.equal(await page.getByRole('checkbox', { name: 'Grafiche IG', exact: true }).isChecked(), false)
+  await page.getByText('Prova come giocatore').click()
+  await page.getByText('Accedi', { exact: true }).click()
+  await page.getByRole('heading', { name: 'Marco Rossi' }).waitFor()
+  await page.getByRole('tab', { name: 'Partite' }).click()
+  await page.getByText('Atletico Demo', { exact: true }).waitFor()
   assert.deepEqual(errors, [])
   console.log('Anteprima autonoma senza rete, menu e preferenze verificati')
 } finally {

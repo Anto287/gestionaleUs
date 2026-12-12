@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
 const dir = 'backend/apps-script/'
-const blocks = ['delta-opzionale.gs', 'conflitti-opzionale.gs', 'backup-tabelle.gs']
+const blocks = ['delta-opzionale.gs', 'conflitti-opzionale.gs', 'backup-tabelle.gs', 'tesserati.gs']
 const code = blocks.map((file) => readFileSync(dir + file, 'utf8').trimEnd()).join('\n\n')
 const version = createHash('sha256').update(code).digest('hex').slice(0, 12)
 const start = '// BEGIN GESTIONALE US V2'

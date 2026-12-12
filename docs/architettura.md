@@ -76,3 +76,17 @@ Per una nuova raccolta aggiorna sia COLLECTIONS sia CollectionMap e verifica se 
 Con Chromium disponibile tramite `npx playwright install chromium` o `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`, esegui `npm run verify`. La pipeline separa build, browser, layout e demo. I limiti della build sono 550.000 byte per file JS/CSS e 5.900.000 byte totali prima della compressione. La copertura di `npm run test:coverage` riguarda i file caricati dai test Node. Le prove Playwright sono separate.
 
 Per il confronto visivo, prepara un secondo checkout con le dipendenze installate ed esegui `npm run test:visual -- ../baseline`. Le immagini diverse vengono scritte in `/tmp/us-visual`. La verifica usa viewport di 390, 768 e 1440 pixel. L'anteprima della PR è un artefatto di build, senza pubblicazione su Pages.
+
+## Area tesserati
+
+Per una prova isolata, esegui `npm run demo` e apri Impostazioni → Prova come giocatore. Il codice `demo` funziona esclusivamente nella demo locale con un profilo fittizio. Per verificare anche la gestione amministrativa con risposte simulate esegui `node tests/tesserati-browser.mjs` con Chromium disponibile.
+
+Per l’ambiente Google separato di prova aggiorna il blocco unificato come descritto sopra e usa una build collegata al relativo deployment. Il modulo tesserati è incluso in Aggiornamento-US.gs. Non incollarlo una seconda volta.
+
+1. Accedi al Management. Seleziona la stagione e apri Impostazioni → Accessi tesserati. Scegli un giocatore della rosa e genera il codice. Sono esclusi ospiti, extra e dirigenti senza ruolo di giocatore.
+2. Verifica l’identità del destinatario e consegna privatamente il link e il codice personale. Non condividere la chiave della società. Il codice è una credenziale trasferibile, chi ne dispone vede la scheda associata. Usa un dispositivo senza sessione della dirigenza.
+3. Il link termina in `#/tesserati`. Il codice è valido 90 giorni per quella stagione. La generazione di un nuovo codice annulla il vecchio. Revoca l’accesso prima di rimuovere un giocatore dalla rosa. La revoca blocca le successive letture. I dati già visualizzati possono restare a schermo fino all’aggiornamento, all’uscita o per 15 minuti dall’ultima lettura.
+4. Per aggiornare la classifica apri Classifica, verifica la tabella UISP o API e premi **Pubblica per i tesserati**. Ripeti dopo ogni aggiornamento. La tabella pubblicata contiene squadra, gare e punti. La funzione non supporta widget esterni.
+5. Le partite e le statistiche vengono rilette all’accesso o con Aggiorna. I risultati sono in ordine casa–trasferta. Le statistiche includono le amichevoli. La scheda non comprende documenti, dati sanitari, contatti, quote o valutazioni.
+
+La vista usa solo la richiesta `tesseratoLeggi`. Il server ricava ID e stagione dalla concessione, ricontrolla la rosa e restituisce un elenco esplicito di campi. Codice e risposta restano in memoria nel client. Le proprietà del progetto Apps Script conservano impronta, ID, stagione e scadenza oltre alle classifiche pubblicate. La vista richiede rete e non usa la coda offline.

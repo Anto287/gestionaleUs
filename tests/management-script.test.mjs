@@ -508,3 +508,45 @@ test('Backup: verifica la revoca dopo il lock e mantiene privati gli errori inte
   assert.equal(calls, 1)
   assert.equal(s.writes(), 0)
 })
+
+test('Tesserati: scheda individuale, classifica pubblicata e sole statistiche consentite', () => {
+  const s = setup()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs','utf8'),s.context)
+  const season = '2026/27'
+  const adminToken = s.login().token
+  const admin = (operazione, extra={})=>s.call({action:'managementTesserati',season,adminToken,operazione,id:'a',...extra})
+  const read = codice=>s.call({action:'tesseratoLeggi',codice,secret:undefined,device:undefined})
+  s.records.set('giocatori/2026-27',[
+    {id:'a',nome:'Ada',cognome:'Rossi',ruoloPreferito:'DC',numeroMaglia:5,documento:'privato',note:'privato',quotaPagata:true},
+    {id:'b',nome:'Bruno',categoria:'giocatore'},
+    {id:'c',nome:'Ospite',soloAllenamento:true}
+  ])
+  s.records.set('partite/2026-27',[
+    {avversario:'Blu',data:'2026-10-12',titolari:['a'],golFatti:2,golSubiti:1,marcatori:[{giocatoreId:'a',quantita:2}],note:'privato'},
+    {avversario:'Rossi',giocata:false,golFatti:99,titolari:['a'],formazione:{note:'privato'}}
+  ])
+  for(const op of ['crea','revoca','pubblica'])assert.equal(admin(op,{adminToken:''}).code,'ADMIN_AUTH')
+  assert.equal(admin('crea',{id:'c'}).ok,false)
+  const {codice}=admin('crea')
+  assert.ok(codice)
+  assert.equal(read(codice).classifica,null)
+  assert.equal(admin('pubblica',{righe:[{squadra:'Blu',punti:3,note:'privato'}]}).ok,true)
+  const data=read(codice)
+  assert.deepEqual(data.scheda,{nome:'Ada',cognome:'Rossi',ruolo:'DC',maglia:5})
+  assert.deepEqual(data.stats,{presenze:1,gol:2,assist:0,vinte:1,pari:0,perse:0})
+  assert.equal(data.partite[1].fatti,undefined)
+  assert.equal(data.classifica.righe[0].punti,3)
+  assert.doesNotMatch(JSON.stringify(data),/privato|Bruno|quotaPagata|titolari|formazione/)
+  assert.equal([...s.props.values()].some(v=>v.includes(codice)),false)
+  const other=admin('crea',{id:'b'}).codice
+  assert.equal(read(other).scheda.nome,'Bruno')
+  const next=admin('crea').codice
+  assert.equal(read(codice).ok,false)
+  assert.equal(read(next).ok,true)
+  assert.equal(admin('revoca').ok,true)
+  assert.equal(read(next).ok,false)
+  assert.equal(read(other).ok,true)
+  s.advance(90*86400000)
+  assert.equal(read(other).ok,false)
+  assert.equal(s.writes(),0)
+})
