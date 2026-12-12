@@ -1,3 +1,4 @@
+import { prefix as clubPrefix } from '../club.ts'
 /**
  * Stile predefinito delle grafiche IG, uno per tipo (partita del giorno,
  * risultato, mese): tema, colore accento, testo in fondo e foto di sfondo.
@@ -22,7 +23,7 @@ export interface GraficaPrefs {
 
 type Tutte = Partial<Record<KindGrafica, GraficaPrefs>>
 
-const KEY = 'usriolunato:graficaPrefs'
+const KEY = clubPrefix + 'graficaPrefs'
 
 function leggiTutte(): Tutte {
   try {

@@ -3,7 +3,7 @@
 ## Aggiornare Google Apps Script
 
 1. Conserva una copia del codice Apps Script attualmente pubblicato.
-2. Sostituisci il vecchio codice con **l’intero contenuto di `docs/apps-script.gs`**. Non aggiungerlo in fondo alla vecchia versione: le funzioni avrebbero nomi duplicati. Se il progetto Google contiene più file, sostituisci le vecchie definizioni corrispondenti.
+2. Sostituisci il vecchio codice con **l’intero contenuto di `backend/apps-script/apps-script.gs`**. Non aggiungerlo in fondo alla vecchia versione: le funzioni avrebbero nomi duplicati. Se il progetto Google contiene più file, sostituisci le vecchie definizioni corrispondenti.
 3. Ripristina nelle prime righe i tuoi valori di `PARENT_FOLDER_ID`, `SECRET`, `ARCHIVIO_DOCUMENTI_ID` e `ARCHIVIO_FOTO_ID`. Il file consegnato li contiene vuoti. Mantieni la stessa `SECRET` dell’app per non cambiare l’accesso abituale. Le configurazioni dei servizi avanzati Drive/Sheets già presenti restano necessarie.
 4. In **Impostazioni progetto → Proprietà script**, aggiungi `ADMIN_PASSWORD` e scegli una password amministratore distinta da quella dell’app, lunga almeno 12 caratteri. Non scriverla nel frontend e non condividerla con gli altri utilizzatori.
 5. Salva e aggiorna il **deployment esistente**: **Distribuisci → Gestisci deployment → Modifica → Nuova versione → Distribuisci**. Mantieni l’esecuzione come proprietario e le impostazioni d’accesso del deployment già in uso. L’indirizzo `/exec` deve restare lo stesso.
@@ -40,7 +40,7 @@ Le operazioni provenienti da una versione precedente dell’app restano registra
 
 ## Promemoria per la stampa dei tesserini
 
-Aggiorna il deployment esistente usando `docs/apps-script.gs` e pubblica il frontend. Accedi come amministratore, apri **Impostazioni → Promemoria tesserini** e attiva l’interruttore. Il promemoria parte disattivato e l’impostazione è condivisa dalla società.
+Aggiorna il deployment esistente usando `backend/apps-script/apps-script.gs` e pubblica il frontend. Accedi come amministratore, apri **Impostazioni → Promemoria tesserini** e attiva l’interruttore. Il promemoria parte disattivato e l’impostazione è condivisa dalla società.
 
 Il gestionale conta i tesseramenti della stagione attiva a partire dall’attivazione. Il promemoria scatta quando, dall’app, si salva un numero di tessera su una scheda nuova o con il campo **Tessera** vuoto. Correggere un numero già presente lascia il conteggio invariato. L’app controlla all’apertura e ogni due minuti mentre è visibile.
 
@@ -83,7 +83,7 @@ Esempio: `{ "righe": [{ "squadra": "U.S. Riolunato", "punti": 12, "giocate": 6, 
 
 Le API vengono lette all’apertura e ogni cinque minuti mentre la pagina è visibile; una cache server di cinque minuti limita le chiamate al fornitore. **Aggiorna** rilegge la fonte rispettando questa cache. Gli errori sono mostrati senza usare dati inventati. Le nuove stagioni partono senza fonte: configurare l’API del nuovo girone mantiene separati gli URL delle stagioni precedenti, senza anni fissati nel codice. Le classifiche storiche restano dipendenti dalla disponibilità dell’archivio del fornitore, non sono copie congelate.
 
-Per attivare questi endpoint è necessario aggiornare e ridistribuire **anche `docs/apps-script.gs`**, mantenendo le proprie configurazioni iniziali, e autorizzare le nuove chiamate esterne (`UrlFetchApp`, ambito `script.external_request`) se Google lo richiede. Il solo frontend non aggiorna lo script remoto. Nessun provider è preconfigurato e nessuna chiave è inclusa. Il servizio di widget/API è descritto da Tuttocampo: https://www.tuttocampo.it/Veneto/News/1818058.
+Per attivare questi endpoint è necessario aggiornare e ridistribuire **anche `backend/apps-script/apps-script.gs`**, mantenendo le proprie configurazioni iniziali, e autorizzare le nuove chiamate esterne (`UrlFetchApp`, ambito `script.external_request`) se Google lo richiede. Il solo frontend non aggiorna lo script remoto. Nessun provider è preconfigurato e nessuna chiave è inclusa. Il servizio di widget/API è descritto da Tuttocampo: https://www.tuttocampo.it/Veneto/News/1818058.
 
 ## Programmi e resoconti allenamento
 
@@ -93,7 +93,7 @@ Aprendo una seduta, oltre alle presenze, puoi scrivere **Programma di allenament
 
 ## Aggiornamento tramite blocco aggiuntivo
 
-Se hai già la versione con Management persistente e preferisci conservare il file esistente, incolla **una sola volta, in fondo allo stesso file**, l’intero contenuto di `docs/apps-script-aggiunta.gs`. Il blocco aggiorna le funzioni di smistamento e le scritture e aggiunge il supporto classifiche/LOG; non cambia gli ID né `SECRET`. È verificato anche contro la versione su main precedente a questa PR. Non usarlo su script precedenti al Management persistente. In alternativa sostituisci il file intero con `docs/apps-script.gs`, ripristinando i tuoi valori iniziali. Sono due alternative: non occorre applicarle entrambe. Salva e pubblica una nuova versione del deployment esistente, mantenendo l’URL `/exec`. Per l’API autorizza le richieste esterne se Google lo richiede.
+Se hai già la versione con Management persistente e preferisci conservare il file esistente, incolla **una sola volta, in fondo allo stesso file**, l’intero contenuto di `backend/apps-script/apps-script-aggiunta.gs`. Il blocco aggiorna le funzioni di smistamento e le scritture e aggiunge il supporto classifiche/LOG; non cambia gli ID né `SECRET`. È verificato anche contro la versione su main precedente a questa PR. Non usarlo su script precedenti al Management persistente. In alternativa sostituisci il file intero con `backend/apps-script/apps-script.gs`, ripristinando i tuoi valori iniziali. Sono due alternative: non occorre applicarle entrambe. Salva e pubblica una nuova versione del deployment esistente, mantenendo l’URL `/exec`. Per l’API autorizza le richieste esterne se Google lo richiede.
 
 ## Loghi squadre
 
@@ -124,9 +124,9 @@ Ogni cinque minuti viene controllata la presenza di un nuovo comunicato; l’ind
 
 Questa nuova fonte richiede un aggiornamento rispetto al precedente blocco che supportava soltanto API JSON:
 
-- Se hai già applicato il blocco Classifica/LOG precedente, incolla **una sola volta in fondo allo stesso file** `docs/apps-script-uisp.gs`.
-- Se non lo hai ancora applicato, usa il nuovo `docs/apps-script-aggiunta.gs` completo, che include anche UISP. Non serve applicare entrambi.
-- In alternativa, sostituisci il sorgente completo con `docs/apps-script.gs`, mantenendo i tuoi ID e segreti.
+- Se hai già applicato il blocco Classifica/LOG precedente, incolla **una sola volta in fondo allo stesso file** `backend/apps-script/apps-script-uisp.gs`.
+- Se non lo hai ancora applicato, usa il nuovo `backend/apps-script/apps-script-aggiunta.gs` completo, che include anche UISP. Non serve applicare entrambi.
+- In alternativa, sostituisci il sorgente completo con `backend/apps-script/apps-script.gs`, mantenendo i tuoi ID e segreti.
 
 Salva e distribuisci una nuova versione del deployment esistente, mantenendo lo stesso URL `/exec`. Autorizza le richieste esterne se Google lo richiede. Non vengono attivate API commerciali o abbonamenti. La gratuità riguarda la fonte pubblica UISP e l’assenza di un servizio dati a pagamento; restano i normali limiti di utilizzo di Google Apps Script. Se UISP modifica la struttura del sito o dei PDF potrà essere necessario aggiornare il lettore.
 
@@ -176,7 +176,7 @@ Le presenze sono rapportate alla rosa attuale, anche per le sedute precedenti.
 
 ## Esportazioni locali e Dati società
 
-Per attivare queste funzioni, usa la versione aggiornata di [apps-script.gs](apps-script.gs).
+Per attivare queste funzioni, usa la versione aggiornata di [apps-script.gs](../backend/apps-script/apps-script.gs).
 Mantieni i quattro valori di configurazione iniziali e pubblica una nuova versione del deployment esistente, mantenendo lo stesso URL `/exec`.
 
 Le esportazioni locali registrano l’azione, il dispositivo, la data e la stagione.

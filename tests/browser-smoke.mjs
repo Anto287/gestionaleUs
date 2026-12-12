@@ -276,7 +276,7 @@ try {
   await page.getByText('8 di 8 movimenti').waitFor()
   // Generate a long report, including a row taller than a page.
   const longPdf = await page.evaluate(async () => {
-    const { creaReportPdf } = await import('/src/pages/conti/reportPdf.ts')
+    const { creaReportPdf } = await import('/src/features/conti/reportPdf.ts')
     const rows = Array.from({ length: 160 }, (_, i) => ({
       id: String(i),
       data: '2026-10-23',

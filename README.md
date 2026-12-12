@@ -3,6 +3,12 @@
 Web app in React + TypeScript + Vite per gestire la società.
 Design minimal, accesso protetto da password, dati destinati a Google Drive.
 
+## Prova isolata
+
+Con Node 24, esegui `npm ci` e `npm run demo`. Si apre una sessione locale su
+[localhost](http://127.0.0.1:5199/tests/demo.html) con dati fittizi, senza collegamento al Drive.
+Per una demo HTML autonoma esegui `npm run preview:pr` e apri `dist-demo/Anteprima.html`. Vedi la [guida a offline, backup, società e Apps Script](docs/architettura.md).
+
 ## Avvio
 
 ```bash
@@ -17,7 +23,7 @@ protezione vera sta nel backend Apps Script, che rifiuta ogni richiesta senza
 la chiave giusta. La password non è scritta nel codice — si digita al login e
 resta nel browser di ogni dispositivo (`localStorage`).
 
-La chiave è la costante `SECRET` in `docs/apps-script.gs`. Deve essere **lunga
+La chiave è la costante `SECRET` in `backend/apps-script/apps-script.gs`. Deve essere **lunga
 e casuale** (20+ caratteri; genera con `openssl rand -hex 10`). Per cambiarla:
 aggiorni `SECRET`, ripubblichi lo script **aggiornando il deployment esistente**
 (così l'URL `/exec` non cambia) e rifai il login su ogni dispositivo.
@@ -63,7 +69,7 @@ toglierne uno è una riga, la pagina e il foglio stampato si adeguano da soli.
 
 - La scheda è **una per stagione** (collezione `calciPiazzati`) e si salva a
   ogni scelta: non c'è un bottone «salva».
-- «Stampa (PDF)» produce un foglio A4 (`src/pages/piazzati/foglio.ts`). Con la
+- «Stampa (PDF)» produce un foglio A4 (`src/features/piazzati/foglio.ts`). Con la
   casella **«Stampa il foglio vuoto»** esce lo stesso foglio senza nomi, da
   riempire a penna.
 - In **Distinte**, la casella «Allega il foglio dei calci piazzati» (spenta di
@@ -84,8 +90,7 @@ deve dare quanto a chi e lo tiene aperto finché non si salda.
   parlante, e si rivede dalla spesa con l'anteprima di stampa.
 - Come i Conti, le spese condivise **non sono divise per stagione**: un conto in
   sospeso non deve sparire al cambio di annata. Sul Drive finiscono in una
-  cartella `globale` creata da sola. Per avere anche le colonne leggibili nel
-  foglio c'è il pezzo facoltativo `docs/apps-script-spese.gs`.
+  cartella `globale` creata da sola. Il formato del foglio è definito in `backend/apps-script/apps-script.gs`.
 
 ## Archivio tesserati
 
@@ -110,27 +115,25 @@ px, JPEG) prima di partire. Un file con lo stesso nome viene sostituito — nel
 cestino del Drive resta comunque recuperabile.
 
 I file **non** vengono condivisi via link: sono documenti d'identità e restano
-privati, l'app li legge passando dallo script. Serve il pezzo di codice in
-`docs/apps-script-archivio.gs`, con le istruzioni scritte in cima al file;
-finché non è incollato, la sezione resta vuota e il resto funziona normalmente.
+privati, l'app li legge passando dallo script. Le funzioni dell'archivio si trovano in `backend/apps-script/apps-script.gs`.
 
 ## Dati e Google Drive
 
 Il Drive **è** il database: non c'è nessun altro server. L'app parla con uno
 script Apps Script pubblicato come web app; lo script legge e scrive i fogli
 dentro la cartella della società (vedi la struttura in cima al file dello
-script). Senza `VITE_DRIVE_URL` l'app ricade sul browser (`localStorage`), che
-è il modo di provarla in locale senza toccare i dati veri.
+script). Se ometti `VITE_DRIVE_URL`, l'app usa l'indirizzo predefinito.
+Per la modalità locale puoi impostare esplicitamente `VITE_DRIVE_URL=` oppure avviare la demo.
 
-- `src/hooks/useCollection.ts` — l'unico modo in cui le pagine leggono/scrivono i dati
+- `src/shared/hooks/useCollection.ts` — l'unico modo in cui le pagine leggono/scrivono i dati
 - `src/data/DataProvider.tsx` — carica tutte le raccolte della stagione e le tiene in memoria
-- `src/services/driveStore.ts` — il ponte con lo script (POST con la chiave nel corpo)
-- `src/services/storage.ts` — il ripiego su localStorage quando il Drive non è configurato
+- `src/core/api/driveStore.ts` — il ponte con lo script (POST con la chiave nel corpo)
+- `src/core/storage/storage.ts` — il ripiego su localStorage quando il Drive non è configurato
 - `src/types.ts` — i modelli dati (una raccolta = un foglio sul Drive)
 
 Le raccolte sono elencate in `src/collections.ts`: aggiungerne una è sicuro,
 il foglio nasce al primo salvataggio. `conti` e `speseCondivise` non sono
-divise per stagione (vedi `COLLEZIONI_GLOBALI` nel DataProvider).
+divise per stagione (vedi `COLLEZIONI_GLOBALI` in `src/data/snapshot.ts`).
 
 ## Provare in locale senza toccare il Drive
 
@@ -209,7 +212,7 @@ La sezione offre dispositivi rinominabili e registro condiviso delle attività,
 con filtri, dettagli delle modifiche e accesso persistente fino alla disconnessione. Richiede lo
 script aggiornato e la proprietà script `ADMIN_PASSWORD` (almeno 12 caratteri).
 Vedi [attivazione, uso e limiti](docs/management.md). Il codice completo da
-pubblicare su Google è in [docs/apps-script.gs](docs/apps-script.gs), con gli
+pubblicare su Google è in [backend/apps-script/apps-script.gs](backend/apps-script/apps-script.gs), con gli
 ID e la chiave applicativa da ripristinare nella configurazione iniziale.
 
 Le foto degli scontrini nei Conti sono convertite in JPEG prima dell'invio,
@@ -238,8 +241,8 @@ sessione amministratore valida. La rimozione di una stagione conserva il
 comportamento esistente: toglie la voce dall’elenco, senza cestinare la cartella Drive.
 
 Per attivare il controllo server, aggiornare e ripubblicare il deployment
-Google Apps Script esistente con `docs/apps-script.gs`, conservando ID e SECRET,
-oppure aggiornare il blocco aggiuntivo con `docs/apps-script-aggiunta.gs`.
+Google Apps Script esistente con `backend/apps-script/apps-script.gs`, conservando ID e SECRET,
+oppure aggiornare il blocco aggiuntivo con `backend/apps-script/apps-script-aggiunta.gs`.
 Pubblicare anche la nuova build frontend.
 
 ## Incassi per servizio e backup Conti
@@ -251,7 +254,7 @@ nei Conti. I servizi sono condivisi tra le stagioni.
 
 Per rendere disponibili i comandi in **Impostazioni → Backup e reset Conti**,
 aggiorna il deployment esistente con il file completo
-[docs/apps-script.gs](docs/apps-script.gs), conservando gli ID, il SECRET e
+[backend/apps-script/apps-script.gs](backend/apps-script/apps-script.gs), conservando gli ID, il SECRET e
 le proprietà del progetto. Pubblica una nuova versione del deployment e
 autorizza l'accesso di Apps Script ai trigger se richiesto da Google.
 Con una sessione Management attiva, premi **Attiva backup automatici**.

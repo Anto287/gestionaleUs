@@ -1,3 +1,4 @@
+import { clubName, clubId } from '../club.ts'
 /**
  * Esporta gli impegni (partite, allenamenti, appuntamenti) in formato ICS
  * (iCalendar), importabile in Google Calendar / Apple Calendar. Gli eventi con
@@ -78,7 +79,7 @@ export function generaIcs(eventi: EventoCal[], nomeCalendario: string): string {
   const righe: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//US Riolunato//Gestionale//IT',
+    `PRODID:-//${clubName === 'U.S. Riolunato' ? 'US Riolunato' : clubName}//Gestionale//IT`,
     'CALSCALE:GREGORIAN',
     `X-WR-CALNAME:${escapeIcs(nomeCalendario)}`,
     'X-WR-TIMEZONE:Europe/Rome',
@@ -87,7 +88,7 @@ export function generaIcs(eventi: EventoCal[], nomeCalendario: string): string {
 
   for (const e of eventi) {
     righe.push('BEGIN:VEVENT')
-    righe.push(`UID:${e.id}@usriolunato`)
+    righe.push(`UID:${e.id}@${clubId}`)
     righe.push(`DTSTAMP:${stamp}`)
     if (e.ora) {
       const fine = aggiungiMinuti(e.data, e.ora, DURATA[e.tipo])

@@ -1,3 +1,25 @@
+import type {
+  Allenamento,
+  Appuntamento,
+  Articolo,
+  Avversario,
+  CalciPiazzati,
+  Distinta,
+  Divisa,
+  Documento,
+  Giocatore,
+  LogoSquadra,
+  Movimento,
+  Partita,
+  Promemoria,
+  SpesaCondivisa,
+  Torneo,
+  VoceMagazzino,
+} from './types'
+import type { ListaPersonalizzata, RigaLista } from './features/liste/model'
+import type { Partecipante, Servizio } from './lib/incassiServizi'
+import type { ManutenzionePeriodica } from './lib/manutenzioni'
+
 /**
  * Le raccolte di dati del gestionale. Sul Drive: giocatori, allenamenti,
  * partite, distinte, divise (tute da gara), tornei e i magazzini extra
@@ -40,3 +62,30 @@ export const COLLECTIONS = [
 ] as const
 
 export type CollectionName = (typeof COLLECTIONS)[number]
+
+export interface CollectionMap {
+  allenamenti: Allenamento
+  appuntamenti: Appuntamento
+  avversari: Avversario
+  borsaMedica: VoceMagazzino
+  calciPiazzati: CalciPiazzati
+  conti: Movimento
+  distinte: Distinta
+  divise: Divisa
+  documenti: Documento
+  giocatori: Giocatore
+  liste: ListaPersonalizzata
+  loghi: LogoSquadra
+  magazzino: Articolo & VoceMagazzino
+  manutenzione: VoceMagazzino
+  manutenzioniPeriodiche: ManutenzionePeriodica
+  materiale: VoceMagazzino
+  partecipantiIncasso: Partecipante
+  partite: Partita
+  promemoria: Promemoria
+  righeLista: RigaLista
+  serviziIncasso: Servizio
+  speseCondivise: SpesaCondivisa
+  tornei: Torneo
+  confermeCompleanni: { id: string }
+}

@@ -1,4 +1,4 @@
-import { loadValue, saveValue } from '../services/storage'
+import { loadValue, saveValue } from '../core/storage/storage'
 
 let deviceId = ''
 

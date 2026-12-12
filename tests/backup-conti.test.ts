@@ -25,7 +25,7 @@ function setup() {
       formatDate: () => '2026-11-29',
     },
   })
-  const source = readFileSync(new URL('../docs/apps-script.gs', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../backend/apps-script/apps-script.gs', import.meta.url), 'utf8')
   vm.runInContext('const accessoTest = ' + JSON.stringify(accesso) + '\n' + source.replace("const SECRET = '';", 'const SECRET = accessoTest;'), context)
   context.mgmtProps_ = () => ({ getProperty: (k: string) => props.get(k), setProperty: (k: string, v: string) => props.set(k, v) })
   context.mgmtSession_ = (p: { adminToken?: string }) => p.adminToken === sessione

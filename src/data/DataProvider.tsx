@@ -1,3 +1,9 @@
+import { useScritture } from './useScritture'
+import { SyncQueue } from './SyncQueue'
+import { config } from '../config'
+import type { CollectionMap, CollectionName } from '../collections'
+import { Aggiornamento, DriveSplash } from './SyncStatus'
+import { seasonDi, TABELLE, SEASON_GLOBALE, copiaLocale } from './snapshot'
 import {
   createContext,
   useCallback,
@@ -8,17 +14,15 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Alert, Button, Progress, Result, Spin } from 'antd'
-import { config } from '../config'
+import { Alert, Button } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { SyncGuard } from '../lib/syncGuard'
 import { riusaLista } from '../lib/riusaLista'
-import { PalloneSpinner } from '../components/PalloneSpinner'
 import { useSeason } from '../season/SeasonContext'
 import { COLLECTIONS, CONFERME_COMPLEANNI } from '../collections'
-import * as store from '../services/driveStore'
+import * as store from '../core/api/driveStore'
 import { preparaCaricamento, preparaScontrino } from '../lib/immagine'
-import { useChiudiUndoAlloSmontaggio } from '../hooks/useEliminaUndo'
+import { useChiudiUndoAlloSmontaggio } from '../shared/hooks/useEliminaUndo'
 
 import type { Giocatore } from '../types'
 
@@ -32,14 +36,12 @@ interface DataValue {
   attendiConti: () => Promise<void>
   applicaContiConfermati: (items: { id: string }[]) => void
 
-  getItems: <T>(collection: string, vistaRosa?: VistaRosa) => T[]
-  add: <T>(collection: string, item: Omit<T, 'id'>) => string
-  update: <T>(collection: string, id: string, patch: Partial<T>) => void
-  remove: (collection: string, id: string) => void
-  /** Rimette un record eliminato, con lo stesso id (per l'«Annulla»). */
-  restore: (collection: string, item: { id: string }) => void
-  /** Sostituisce l'intera raccolta (usato dall'import dei conti). */
-  replaceAll: <T extends { id: string }>(collection: string, items: T[]) => void
+  getItems: <K extends CollectionName>(collection: K, vistaRosa?: VistaRosa) => CollectionMap[K][]
+  add: <K extends CollectionName>(collection: K, item: Omit<CollectionMap[K], 'id'>) => string
+  update: <K extends CollectionName>(collection: K, id: string, patch: Partial<CollectionMap[K]>) => void
+  remove: (collection: CollectionName, id: string) => void
+  restore: <K extends CollectionName>(collection: K, item: CollectionMap[K]) => void
+  replaceAll: <K extends CollectionName>(collection: K, items: CollectionMap[K][]) => void
   /** Carica un file nella cartella Documenti della stagione (vedi sotto). */
   uploadDoc: (
     file: File,
@@ -65,17 +67,6 @@ export function useDataSyncVersion(): number {
   return useContext(SyncVersionContext)
 }
 
-// raccolte NON divise per stagione: la cassa è continua nel tempo, e così
-// anche i conti in sospeso con le altre società e le schede degli avversari
-// (si ritrovano l'anno dopo)
-const COLLEZIONI_GLOBALI = new Set(['conti', 'serviziIncasso', 'partecipantiIncasso', 'speseCondivise', 'avversari', 'loghi', 'manutenzioniPeriodiche', CONFERME_COMPLEANNI])
-const SEASON_GLOBALE = 'globale'
-// Il catalogo dei file Drive non è una tabella gestionale.
-const TABELLE = COLLECTIONS.filter((c) => c !== 'documenti')
-function seasonDi(collection: string, attiva: string): string {
-  return COLLEZIONI_GLOBALI.has(collection) ? SEASON_GLOBALE : attiva
-}
-
 function leggiBase64(file: File): Promise<string> {
   return new Promise((res, rej) => {
     const reader = new FileReader()
@@ -83,20 +74,6 @@ function leggiBase64(file: File): Promise<string> {
     reader.onerror = rej
     reader.readAsDataURL(file)
   })
-}
-
-/** La cache serve al confronto dei dati, ma non sblocca mai l’avvio. */
-function copiaLocale(attiva: string): { data: Store; completa: boolean } {
-  const data: Store = {}
-  let trovate = 0
-  for (const c of COLLECTIONS) {
-    const items = store.listCache<{ id: string }>(c, seasonDi(c, attiva))
-    if (items) {
-      data[c] = items
-      trovate++
-    }
-  }
-  return { data, completa: trovate === COLLECTIONS.length }
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -110,13 +87,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [lette, setLette] = useState(0)
   const [documentiInCaricamento, setDocumentiInCaricamento] = useState(true)
   const [erroreDocumenti, setErroreDocumenti] = useState('')
-  const [erroreSync, setErroreSync] = useState<string | null>(null)
   const [aggiornando, setAggiornando] = useState(true)
   const [tentativo, setTentativo] = useState(0)
   const [versioneSync, setVersioneSync] = useState(0)
   const [ultimoAggiornamento, setUltimoAggiornamento] = useState<Date | null>(
     null,
   )
+  const [daCache, setDaCache] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
   const refreshRef = useRef<() => void>(() => {})
   // cambiando stagione il provider si smonta: niente «Annulla» verso quello vecchio
@@ -150,7 +127,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       )
         return
       clearTimeout(timer)
-      if (!navigator.onLine && store.driveAttivo()) {
+      if (!config.offline && !navigator.onLine && store.driveAttivo()) {
         setAggiornando(false)
         setErroreCaricamento('Connessione assente')
         setStato((st) => (st === 'ready' ? st : 'error'))
@@ -171,6 +148,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       }
       try {
+        let locale = false
         let tutte: Record<string, unknown[]> | null = null
         try {
           tutte = await store.listAll(
@@ -178,6 +156,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
               collection: c,
               season: seasonDi(c, attiva),
             })),
+            () => { locale = true },
           )
         } catch {
           /* riprova le singole raccolte, come con lo script precedente */
@@ -205,7 +184,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             ? `Non riesco a leggere ${errori.length} ${errori.length === 1 ? 'tabella' : 'tabelle'} su ${TABELLE.length}. Verifica la connessione e riprova.`
             : '',
         )
-        if (!errori.length) setUltimoAggiornamento(new Date())
+        if (!errori.length) {
+          setDaCache(locale)
+          if (!locale && navigator.onLine) setUltimoAggiornamento(new Date())
+        }
         setVersioneSync((v) => v + 1)
         setStato((st) =>
           errori.length > 0 && st !== 'ready'
@@ -255,6 +237,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const snapshot = guard.current.snapshot()
     setDocumentiInCaricamento(true)
     setErroreDocumenti('')
+    if (config.offline && (daCache || !navigator.onLine)) {
+      setDocumentiInCaricamento(false)
+      return
+    }
     void store.list<{ id: string }>('documenti', attiva).then((items) => {
       if (annullato || !guard.current.canApply('documenti', snapshot)) return
       const condivisi = riusaLista(dataRef.current.documenti, items)
@@ -266,7 +252,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!annullato) setDocumentiInCaricamento(false)
     })
     return () => { annullato = true }
-  }, [stato, attiva, versioneSync])
+  }, [stato, attiva, versioneSync, daCache])
 
   // la copia locale segue quello che si vede: scritta poco dopo ogni
   // cambiamento, così la prossima apertura parte da qui
@@ -284,51 +270,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(t)
   }, [data, stato, attiva])
 
-  const fallita = useCallback((e: unknown) => {
-    setErroreSync(String((e as Error)?.message || e))
-  }, [])
-
-  // Conserva le scritture non confermate, così «Riprova salvataggio» è sicuro
-  // anche se nel frattempo lo stesso movimento viene modificato di nuovo.
-  const scritture = useRef(
-    new Map<
-      string,
-      { c: string; task: (requestId: string) => Promise<unknown>; requestId: string; fallita: boolean }
-    >(),
-  )
-  const [riprovando, setRiprovando] = useState(false)
-  const scrivi = useCallback(
-    async (c: string, id: string, task: (requestId: string) => Promise<unknown>, requestId: string = crypto.randomUUID()) => {
-      const key = `${c}/${id}`
-      const voce = { c, task, requestId, fallita: false }
-      scritture.current.set(key, voce)
-      try {
-        await guard.current.write(c, () => task(requestId))
-        if (scritture.current.get(key) === voce) scritture.current.delete(key)
-      } catch (e) {
-        voce.fallita = true
-        fallita(e)
-      } finally {
-        if (![...scritture.current.values()].some((v) => v.c === c))
-          guard.current.confirmed(c)
-        if (!scritture.current.size) setErroreSync(null)
-      }
-    },
-    [fallita],
-  )
-  const riprovaScritture = async () => {
-    setRiprovando(true)
-    try {
-      await store.attendiScritture()
-      for (const [key, voce] of [...scritture.current]) {
-        if (voce.fallita && scritture.current.get(key) === voce) {
-          await scrivi(voce.c, key.slice(voce.c.length + 1), voce.task, voce.requestId)
-        }
-      }
-    } finally {
-      setRiprovando(false)
-    }
-  }
+  const { scrivi, scritture, riprovaScritture, riprovando, fallita, erroreSync, setErroreSync } = useScritture(guard)
 
   const rosa = data.giocatori as Giocatore[] | undefined
   const visteRosa = useMemo(() => ({
@@ -357,7 +299,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const record = { ...item, id } as { id: string }
       segnaModifica(c)
       cambia(c, (items) => [...items, record])
-      void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), record, requestId))
+      void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), record, requestId, null))
       return id
     },
     [attiva, scrivi, segnaModifica, cambia],
@@ -365,22 +307,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     <T,>(c: string, id: string, patch: Partial<T>) => {
+      const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
       const applica = (items: Array<{ id: string }>) =>
         items.map((i) => (i.id === id ? { ...i, ...patch } : i))
       segnaModifica(c)
       cambia(c, applica)
       const aggiornato = (dataRef.current[c] ?? []).find((i) => i.id === id)
       if (aggiornato)
-        void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), aggiornato, requestId))
+        void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), aggiornato, requestId, precedente))
     },
     [attiva, scrivi, segnaModifica, cambia],
   )
 
   const remove = useCallback(
     (c: string, id: string) => {
+      const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
       segnaModifica(c)
       cambia(c, (items) => items.filter((i) => i.id !== id))
-      void scrivi(c, id, (requestId) => store.remove(c, seasonDi(c, attiva), id, requestId))
+      void scrivi(c, id, (requestId) => store.remove(c, seasonDi(c, attiva), id, requestId, precedente))
     },
     [attiva, scrivi, segnaModifica, cambia],
   )
@@ -392,7 +336,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       cambia(c, (items) =>
         items.some((i) => i.id === item.id) ? items : [...items, item],
       )
-      void scrivi(c, item.id, (requestId) => store.put(c, seasonDi(c, attiva), item, requestId))
+      void scrivi(c, item.id, (requestId) => store.put(c, seasonDi(c, attiva), item, requestId, null))
     },
     [attiva, scrivi, segnaModifica, cambia],
   )
@@ -408,7 +352,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         store.replaceAll(c, seasonDi(c, attiva), records, requestId),
       )
     },
-    [attiva, scrivi, segnaModifica, cambia],
+    [attiva, scritture, scrivi, segnaModifica, cambia],
   )
 
   /**
@@ -486,13 +430,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if ([...scritture.current.values()].some((v) => v.c === 'conti')) {
       throw new Error('Ci sono modifiche ai Conti in attesa. Completa il salvataggio e riprova.')
     }
-  }, [])
+  }, [scritture])
 
   const applicaContiConfermati = useCallback((items: { id: string }[]) => {
     segnaModifica('conti')
     if ([...scritture.current.values()].some((v) => v.c === 'conti')) return
     cambia('conti', () => items)
-  }, [cambia, segnaModifica])
+  }, [scritture, cambia, segnaModifica])
 
   const valore = useMemo<DataValue>(
     () => ({
@@ -538,6 +482,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const feedback = (
     <>
+        {config.offline && <SyncQueue />}
+        {config.offline && (!online || daCache) && <Alert type="warning" showIcon message="Offline · Copia locale. Le modifiche alle righe saranno sincronizzate al ritorno della rete." />}
         {erroreDocumenti && <Alert type="warning" showIcon message={erroreDocumenti} />}
         {erroreSync && (
           <Alert
@@ -579,7 +525,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           <span>
             {!store.driveAttivo()
               ? 'Modalità locale'
-              : !online
+              : !online || daCache
                 ? 'Offline'
                 : aggiornando
                   ? 'Aggiornamento dal Drive…'
@@ -607,71 +553,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       <FeedbackContext.Provider value={feedback}>{children}</FeedbackContext.Provider>
     </SyncVersionContext.Provider>
   </DataContext.Provider>
-}
-
-/**
- * Il puntino "sto rileggendo dal Drive" in basso: compare solo se l'attesa
- * si fa sentire (l'app intanto è già tutta lì, con la copia locale).
- */
-function Aggiornamento({ attivo }: { attivo: boolean }) {
-  const [visibile, setVisibile] = useState(false)
-  useEffect(() => {
-    if (!attivo) {
-      setVisibile(false)
-      return
-    }
-    const t = setTimeout(() => setVisibile(true), 800)
-    return () => clearTimeout(t)
-  }, [attivo])
-
-  if (!visibile) return null
-  return (
-    <div className="sync-chip" role="status">
-      <Spin size="small" />
-      <span>Aggiorno dal Drive…</span>
-    </div>
-  )
-}
-
-function DriveSplash({
-  errore,
-  onRiprova,
-  lette = 0,
-}: {
-  lette?: number
-  errore?: string
-  onRiprova?: () => void
-}) {
-  if (errore) {
-    return (
-      <div className="startup-screen"><div className="startup-card startup-error"><Result
-        status="warning"
-        title="Sincronizzazione non completata"
-        subTitle={errore}
-        extra={
-          onRiprova && (
-            <Button type="primary" onClick={onRiprova}>
-              Riprova
-            </Button>
-          )
-        }
-      /></div></div>
-    )
-  }
-  return (
-    <div className="startup-screen" role="status" aria-live="polite">
-      <div className="startup-card">
-        <img className="startup-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt={config.clubName} />
-        <span className="hero-eyebrow">{config.clubName}</span>
-        <h1>Sincronizzazione iniziale</h1>
-        <p>Carico tutte le tabelle dal Drive prima di aprire il gestionale.</p>
-        <PalloneSpinner />
-        <Progress percent={Math.round(lette / TABELLE.length * 100)} showInfo={false} strokeColor="var(--rosso)" />
-        <span className="startup-progress">{lette} di {TABELLE.length} tabelle verificate</span>
-        <small>Documenti e foto si caricano dopo l’apertura.</small>
-      </div>
-    </div>
-  )
 }
 
 export function useData(): DataValue {

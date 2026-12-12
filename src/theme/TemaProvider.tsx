@@ -1,3 +1,5 @@
+import { primary, accent } from '../club.ts'
+import { prefix as clubPrefix } from '../club'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ConfigProvider, theme as antdTheme } from 'antd'
 import itIT from 'antd/es/locale/it_IT'
@@ -5,7 +7,7 @@ import type { ThemeConfig } from 'antd'
 
 export type Tema = 'chiaro' | 'scuro'
 
-const CHIAVE = 'usriolunato:tema'
+const CHIAVE = clubPrefix + 'tema'
 
 /**
  * Tema "programma della partita": carta calda, cartoncini bianchi,
@@ -14,7 +16,7 @@ const CHIAVE = 'usriolunato:tema'
  */
 const chiaro: ThemeConfig = {
   token: {
-    colorPrimary: '#c22026',
+    colorPrimary: primary || '#c22026',
     colorLink: '#c22026',
     colorText: '#241d16',
     colorTextSecondary: '#75695a',
@@ -53,7 +55,7 @@ const chiaro: ThemeConfig = {
 const scuro: ThemeConfig = {
   algorithm: antdTheme.darkAlgorithm,
   token: {
-    colorPrimary: '#d4373d',
+    colorPrimary: primary || '#d4373d',
     colorLink: '#e0565b',
     colorText: '#ece5da',
     colorTextSecondary: '#a89c8c',
@@ -109,6 +111,8 @@ export function TemaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // global.css legge questo attributo per le variabili CSS fuori dai token antd
     document.documentElement.dataset.tema = tema
+    if (primary) document.documentElement.style.setProperty('--rosso', primary)
+    if (accent) document.documentElement.style.setProperty('--oro', accent)
     localStorage.setItem(CHIAVE, tema)
   }, [tema])
 

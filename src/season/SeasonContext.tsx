@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { App as AntApp, Button, Result, Space } from 'antd'
-import { PalloneSpinner } from '../components/PalloneSpinner'
+import { PalloneSpinner } from '../shared/ui/PalloneSpinner'
 import { config } from '../config'
-import * as store from '../services/driveStore'
+import * as store from '../core/api/driveStore'
 import { useManagement } from '../management/useManagement'
-import { useAuth } from '../auth/AuthContext'
+import { useAuth } from '../core/auth/AuthContext'
 
 interface SeasonValue {
   stagioni: string[]
@@ -50,7 +50,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     setErrore('')
     ;(async () => {
       try {
-        const c = await store.seasonsConfig()
+        const c = await store.seasonsConfig(true)
         let stagioni: string[]
         let attiva: string
         if (c === null) {

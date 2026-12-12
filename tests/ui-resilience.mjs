@@ -6,7 +6,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 5185, str
 await server.listen()
 let browser
 try {
- browser = await chromium.launch({ headless: true })
+ browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, headless: true })
  mkdirSync('/tmp/us-resilience', { recursive: true })
  for (const theme of ['chiaro', 'scuro']) for (const width of [320, 390, 768, 1440]) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
@@ -61,6 +61,15 @@ try {
   }
   await page.getByRole('button', { name: 'Mostra notifica lunga', exact: true }).click()
   const notification = page.locator('.ant-notification-notice'); await notification.waitFor()
+  // Il pannello entra da destra. Misura il layout solo dopo la transizione.
+  // Ant Design applica le classi di ingresso dopo il montaggio. Una singola
+  // lettura di getAnimations() può precedere l'inizio della transizione.
+  await page.waitForFunction(() => {
+    const wrapper = document.querySelector('.ant-notification-notice-wrapper')
+    return wrapper && !wrapper.className.includes('ant-notification-fade') &&
+      !wrapper.getAnimations().some(a => a.playState === 'running') &&
+      getComputedStyle(wrapper).opacity === '1'
+  })
   assert.equal(await notification.evaluate((e) => e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1), false)
   assert.equal(await overflow(), false)
   assert.deepEqual(errors, [])

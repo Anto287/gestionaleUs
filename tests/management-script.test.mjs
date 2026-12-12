@@ -51,9 +51,9 @@ function setup() {
       formatDate: (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d),
     },
   })
-  const source = readFileSync(process.env.APPS_SCRIPT_BASE || new URL('../docs/apps-script.gs', import.meta.url), 'utf8').replace("const SECRET = '';", "const SECRET = 'app-test-secret';")
+  const source = readFileSync(process.env.APPS_SCRIPT_BASE || new URL('../backend/apps-script/apps-script.gs', import.meta.url), 'utf8').replace("const SECRET = '';", "const SECRET = 'app-test-secret';")
   vm.runInContext(source, context)
-  if (process.env.APPS_SCRIPT_BASE) vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), context)
+  if (process.env.APPS_SCRIPT_BASE) vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-aggiunta.gs', import.meta.url), 'utf8'), context)
   const records = new Map()
   context.listDalFoglio_ = context.listItems = (c, season) => structuredClone(records.get(`${c}/${season}`) || [])
   context.rebuildSheet_ = (c, season, items) => { writes++; records.set(`${c}/${season}`, structuredClone(items)) }
@@ -151,7 +151,7 @@ test('management: un errore prima della scrittura viene registrato senza modific
 })
 test('management: senza configurazione della chiave applicativa nessuna richiesta è autorizzata', () => {
   const context = vm.createContext({ Utilities: { sleep() {} }, ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ setMimeType() { return this }, getContent: () => t }) } })
-  vm.runInContext(readFileSync(new URL('../docs/apps-script.gs', import.meta.url), 'utf8'), context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script.gs', import.meta.url), 'utf8'), context)
   assert.equal(JSON.parse(context.route({ action: 'seasons', secret: '' }).getContent()).ok, false)
 })
 
@@ -283,7 +283,7 @@ test('pulizia log conserva la protezione dai replay senza dettagli personali', (
 
 test('blocco aggiuntivo Apps Script: autenticazione, API e LOG operativi', () => {
   const s = setup()
-  vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
   assert.equal(s.call({ action: 'managementStandingsConfig', season: '2026/27' }).code, 'ADMIN_AUTH')
   const session = s.login()
   assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2040/41', config: { tipo: 'widget', url: 'https://www.tuttocampo.it/WidgetV2/Classifica/demo' } }).ok, true)
@@ -325,7 +325,7 @@ test('UISP: nessun ripiego sul campionato sbagliato o su un anno non disponibile
   s.context.UrlFetchApp = { fetch: () => ({ getResponseCode: () => 200, getContentText: () => '<a href="https://calcio.uispmodena.it/comunicati-2026%252F2027">COMUNICATI 2026/2027</a>' }) }
   assert.throws(() => s.context.uispLatest_('2030/31'), /Archivio comunicati UISP non trovato/)
   assert.throws(() => s.context.uispLatest_('2026/29'), /due anni consecutivi/)
-  vm.runInContext(readFileSync(new URL('../docs/apps-script-uisp.gs', import.meta.url), 'utf8'), s.context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-uisp.gs', import.meta.url), 'utf8'), s.context)
   const session = s.login()
   assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2030/31', config: { tipo: 'uisp', categoria: '2', girone: 'A' } }).ok, true)
 })
@@ -333,7 +333,7 @@ test('UISP: nessun ripiego sul campionato sbagliato o su un anno non disponibile
 test('stagioni: creazione, selezione e rimozione richiedono una sessione admin valida', () => {
   for (const aggiunta of [false, true]) {
     const s = setup()
-    if (aggiunta) vm.runInContext(readFileSync(new URL('../docs/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
+    if (aggiunta) vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-aggiunta.gs', import.meta.url), 'utf8'), s.context)
     let config = { ok: true, stagioni: ['2026/27'], attiva: '2026/27' }
     s.context.readSeasons = () => structuredClone(config)
     s.context.writeSeasons = (stagioni, attiva) => { config = { ok: true, stagioni: [...stagioni], attiva }; return config }
@@ -392,4 +392,161 @@ test('dati società: lettura e scrittura amministrative, valori assenti dal regi
   assert.equal(s.call({ action: 'managementEliminaDatoSocieta', adminToken, id: campo.id }).ok, true)
   assert.deepEqual(s.call(leggi).items, [])
   assert.doesNotMatch(JSON.stringify(s.logs()), /Password della casella|cred-test-123|Nuovo nome/)
+})
+
+test('Controllo opzionale sotto lock, concorrenza, ricevute e client precedenti', () => {
+  const s = setup()
+  const record = { id: 'm', descrizione: 'inizio', importo: 10 }
+  const base = { action: 'putChecked', collection: 'conti', season: 'globale', record, atteso: null, requestId: randomUUID() }
+  assert.equal(s.call(base).ok, false)
+  vm.runInContext(readFileSync('backend/apps-script/conflitti-opzionale.gs', 'utf8'), s.context)
+  assert.equal(s.call({ ...base, secret: 'errata' }).ok, false)
+  assert.equal(s.call(base).ok, true)
+  assert.equal(s.call(base).ok, true)
+  assert.equal(s.writes(), 1)
+  const modifica = { ...base, atteso: record, record: { ...record, importo: 20 }, requestId: randomUUID() }
+  assert.equal(s.call(modifica).ok, true)
+  assert.match(s.call({ ...modifica, requestId: randomUUID() }).error, /Conflitto/)
+  const elimina = { action: 'deleteChecked', collection: 'conti', season: 'globale', id: 'm', requestId: randomUUID() }
+  assert.equal(s.call(elimina).ok, false)
+  assert.match(s.call({ ...elimina, atteso: record }).error, /Conflitto/)
+  assert.equal(s.writes(), 2)
+  assert.equal(s.call({ ...elimina, requestId: randomUUID(), atteso: modifica.record }).ok, true)
+  assert.equal(s.call({ ...base, action: 'put', requestId: randomUUID() }).ok, true)
+  assert.equal(s.writes(), 4)
+})
+
+test('Backup tabelle in memoria, permessi, trigger, migrazione, integrità, conflitto e ripristino selettivo', () => {
+  const s = setup()
+  const files = new Map(), triggers = []
+  const folder = {
+    getId: () => 'folder',
+    createFile(blob) {
+      const id = randomUUID()
+      const f = {getId:()=>id, getName:()=>blob.name, getBlob:()=>blob}
+      files.set(id,f)
+      return f
+    },
+    getFilesByName: () => ({hasNext:()=>false})
+  }
+  const ctx = s.context
+  ctx.DriveApp = {createFolder:()=>folder, getFolderById:()=>folder, getFileById:id=>files.get(id)}
+  ctx.Utilities.newBlob = (text,type,name) => ({name, text, getDataAsString(){return this.text}})
+  ctx.ScriptApp = {
+    getProjectTriggers:()=>triggers, deleteTrigger:t=>triggers.splice(triggers.indexOf(t),1),
+    newTrigger(name){ return { timeBased(){return this},inTimezone(){return this},atHour(){return this},everyDays(){return this},create(){triggers.push({getHandlerFunction:()=>name})} } }
+  }
+  ctx.readSeasons = () => ({stagioni:['2025/26','2026/27'],attiva:'2026/27'})
+  vm.runInContext(readFileSync('backend/apps-script/backup-tabelle.gs','utf8'),ctx)
+  assert.equal(ctx.usMigra_({versione:1,data:'2026-01-01',items:[]}).versione,2)
+  assert.throws(()=>ctx.usMigra_({versione:3}),/Schema/)
+  assert.throws(()=>ctx.usValidaRighe_([{id:'a'},{id:'a'}]),/duplicato/)
+  assert.equal(s.call({action:'managementBackupUS',operazione:'crea'}).ok,false)
+  assert.equal(files.size,0)
+  const adminToken = s.login().token
+  const run = (operazione,extra={}) => s.call({action:'managementBackupUS',adminToken,operazione,slot:'manuale',...extra})
+  run('attiva'); run('attiva')
+  assert.equal(triggers.length,1)
+  run('ferma')
+  assert.equal(triggers.length,0)
+  s.records.set('partite/2026-27',[{id:'p1'}])
+  assert.equal(run('crea').ok,true)
+  const preview = run('vedi')
+  assert.equal(preview.tabelle.length,38)
+  const table = preview.tabelle.find(t => t.collection==='partite' && t.season==='2026-27')
+  const args = {...table, data:preview.data, conferma:'RIPRISTINA'}
+  assert.equal(run('ripristina',{...args,conferma:''}).ok,false)
+  s.records.set('partite/2026-27',[{id:'p2'}])
+  assert.equal(run('ripristina',args).ok,false)
+  assert.equal(s.writes(),0)
+  const updated = run('vedi').tabelle.find(t=>t.collection==='partite' && t.season==='2026-27')
+  assert.equal(run('ripristina',{...args,...updated}).ok,true)
+  assert.equal(s.writes(),1)
+  assert.equal(s.records.get('partite/2026-27')[0].id,'p1')
+  assert.equal(run('vedi',{slot:'sicurezza'}).ok,true)
+  files.values().next().value.getBlob().text = '{}'
+  assert.match(run('vedi').error,/danneggiata/)
+})
+
+test('Backup unificato: tutte le operazioni richiedono chiave, dispositivo e sessione attiva', () => {
+  const s = setup()
+  const ctx = s.context
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), ctx)
+  let calls = 0
+  ctx.usBackupAdmin_ = () => { calls++; return { ok: true } }
+  const adminToken = s.login().token
+  const run = (operazione, extra = {}) => s.call({ action: 'managementBackupUS', operazione, adminToken, ...extra })
+  const actions = ['stato', 'attiva', 'ferma', 'crea', 'vedi', 'ripristina']
+  for (const action of actions) {
+    for (const extra of [{secret:''}, {adminToken:''}, {device:{id:randomUUID()}}]) {
+      assert.equal(run(action, extra).code, 'ADMIN_AUTH')
+    }
+  }
+  assert.equal(run('sconosciuta').ok, false)
+  assert.equal(calls, 0)
+  assert.equal(run('stato').ok, true)
+  assert.equal(s.call({action:'managementLogout', adminToken}).ok, true)
+  for (const action of actions) assert.equal(run(action).code, 'ADMIN_AUTH')
+  assert.equal(calls, 1)
+  assert.equal(s.writes(), 0)
+})
+
+test('Backup: verifica la revoca dopo il lock e mantiene privati gli errori interni', () => {
+  const s = setup()
+  const ctx = s.context
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), ctx)
+  const adminToken = s.login().token
+  const run = () => s.call({action:'managementBackupUS', operazione:'stato', adminToken})
+  let calls = 0
+  ctx.usBackupAdmin_ = () => { calls++; throw Error('Dettaglio privato di prova') }
+  assert.deepEqual(run(), {ok:false, error:'Operazione di backup non riuscita'})
+  ctx.withLock_ = fn => {
+    ctx.mgmtProps_().deleteProperty('MANAGEMENT_SESSION_' + s.device.id)
+    return fn()
+  }
+  assert.equal(run().code, 'ADMIN_AUTH')
+  assert.equal(calls, 1)
+  assert.equal(s.writes(), 0)
+})
+
+test('Tesserati: scheda individuale, classifica pubblicata e sole statistiche consentite', () => {
+  const s = setup()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs','utf8'),s.context)
+  const season = '2026/27'
+  const adminToken = s.login().token
+  const admin = (operazione, extra={})=>s.call({action:'managementTesserati',season,adminToken,operazione,id:'a',...extra})
+  const read = codice=>s.call({action:'tesseratoLeggi',codice,secret:undefined,device:undefined})
+  s.records.set('giocatori/2026-27',[
+    {id:'a',nome:'Ada',cognome:'Rossi',ruoloPreferito:'DC',numeroMaglia:5,documento:'privato',note:'privato',quotaPagata:true},
+    {id:'b',nome:'Bruno',categoria:'giocatore'},
+    {id:'c',nome:'Ospite',soloAllenamento:true}
+  ])
+  s.records.set('partite/2026-27',[
+    {avversario:'Blu',data:'2026-10-12',titolari:['a'],golFatti:2,golSubiti:1,marcatori:[{giocatoreId:'a',quantita:2}],note:'privato'},
+    {avversario:'Rossi',giocata:false,golFatti:99,titolari:['a'],formazione:{note:'privato'}}
+  ])
+  for(const op of ['crea','revoca','pubblica'])assert.equal(admin(op,{adminToken:''}).code,'ADMIN_AUTH')
+  assert.equal(admin('crea',{id:'c'}).ok,false)
+  const {codice}=admin('crea')
+  assert.ok(codice)
+  assert.equal(read(codice).classifica,null)
+  assert.equal(admin('pubblica',{righe:[{squadra:'Blu',punti:3,note:'privato'}]}).ok,true)
+  const data=read(codice)
+  assert.deepEqual(data.scheda,{nome:'Ada',cognome:'Rossi',ruolo:'DC',maglia:5})
+  assert.deepEqual(data.stats,{presenze:1,gol:2,assist:0,vinte:1,pari:0,perse:0})
+  assert.equal(data.partite[1].fatti,undefined)
+  assert.equal(data.classifica.righe[0].punti,3)
+  assert.doesNotMatch(JSON.stringify(data),/privato|Bruno|quotaPagata|titolari|formazione/)
+  assert.equal([...s.props.values()].some(v=>v.includes(codice)),false)
+  const other=admin('crea',{id:'b'}).codice
+  assert.equal(read(other).scheda.nome,'Bruno')
+  const next=admin('crea').codice
+  assert.equal(read(codice).ok,false)
+  assert.equal(read(next).ok,true)
+  assert.equal(admin('revoca').ok,true)
+  assert.equal(read(next).ok,false)
+  assert.equal(read(other).ok,true)
+  s.advance(90*86400000)
+  assert.equal(read(other).ok,false)
+  assert.equal(s.writes(),0)
 })

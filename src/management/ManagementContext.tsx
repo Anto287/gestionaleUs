@@ -1,9 +1,10 @@
+import { prefix as clubPrefix } from '../club'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Alert, Form, Input, Modal } from 'antd'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/AuthContext'
-import { callDrive, driveAttivo, getSecret } from '../services/driveStore'
-import { loadValue, removeValue, saveValue } from '../services/storage'
+import { useAuth } from '../core/auth/AuthContext'
+import { callDrive, driveAttivo, getSecret } from '../core/api/driveStore'
+import { loadValue, removeValue, saveValue } from '../core/storage/storage'
 
 import { sincronizzaAzioniLocali } from './azioniLocali'
 import { Context } from './useManagement'
@@ -38,7 +39,7 @@ export function ManagementProvider({ children }: { children: ReactNode }) {
   // La chiusura della pagina non equivale alla disconnessione.
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key !== null && event.key !== `usriolunato:${SESSION_KEY}`) return
+      if (event.key !== null && event.key !== `${clubPrefix}${SESSION_KEY}`) return
       generation.current++
       const token = loadValue(SESSION_KEY)
       credentials.current = token ? { token, secret: getSecret() } : null

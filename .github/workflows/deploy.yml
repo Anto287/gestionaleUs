@@ -41,21 +41,60 @@ jobs:
           changelog="$(node scripts/versione-app.mjs --changelog)"
           printf 'VITE_APP_CHANGELOG=%s\n' "$changelog" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
-      - run: npm test
+      - run: npm run backend:check
+      - run: npm run test:architecture
+      - run: npm run test:coverage
       - run: npm run lint
+      - name: Compila il gestionale
+        env:
+          VITE_GLOBAL_SEARCH: ${{ vars.VITE_GLOBAL_SEARCH || 'false' }}
+          VITE_MODULES: ${{ vars.VITE_MODULES || 'false' }}
+          VITE_INCREMENTAL: ${{ vars.VITE_INCREMENTAL || 'false' }}
+          VITE_CHECK_WRITES: ${{ vars.VITE_CHECK_WRITES || 'false' }}
+          VITE_OFFLINE: ${{ vars.VITE_OFFLINE || 'false' }}
+          VITE_TABLE_BACKUPS: ${{ vars.VITE_TABLE_BACKUPS || 'false' }}
+        run: npm run build
+      - run: npm run test:bundle
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  browser:
+    env:
+      VITE_DRIVE_URL: https://script.google.com/macros/s/fixture-only/exec
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [browser, layout, demo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - name: Prepara Chromium e verifica le dipendenze
         run: |
           npx playwright install chromium
           if ! node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close();"; then
             npx playwright install-deps chromium
           fi
-      - run: npm run test:browser
-      - run: npm run test:layout
+      - run: npm run test:${{ matrix.suite }}
+      - run: npm run preview:pr
+        if: matrix.suite == 'demo'
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'demo' && github.event_name == 'pull_request'
+        with:
+          name: anteprima-pr
+          path: dist-demo/Anteprima.html
+          retention-days: 7
       - name: Schermate per revisione grafica
-        if: always()
+        if: always() && matrix.suite != 'demo'
         uses: actions/upload-artifact@v4
         with:
-          name: revisione-grafica
+          name: revisione-grafica-${{ matrix.suite }}
           path: |
             /tmp/us-layout-final/*.png
             /tmp/us-layout-final/audit.json
@@ -63,15 +102,10 @@ jobs:
             /tmp/us-resilience/*.png
             /tmp/us-compatta/*.png
           retention-days: 7
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
-        with:
-          path: dist
 
   deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, browser]
     runs-on: ubuntu-24.04
     environment:
       name: github-pages

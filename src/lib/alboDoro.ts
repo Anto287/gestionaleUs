@@ -10,7 +10,7 @@
  * Le amichevoli restano fuori dall'albo (classifiche, record, strisce): hanno
  * un quadro a parte, `calcolaAmichevoli`.
  */
-import * as store from '../services/driveStore'
+import * as store from '../core/api/driveStore'
 import { esitoPartita } from './social'
 import { formatData } from './format'
 import { idPresentiAllenamento, seduteSvolte } from './allenamenti'

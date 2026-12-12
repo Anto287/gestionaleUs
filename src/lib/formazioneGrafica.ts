@@ -1,5 +1,5 @@
 import type { Giocatore, Partita } from '../types'
-import type { FormazioneGrafica } from '../pages/social/editor/scene'
+import type { FormazioneGrafica } from '../features/social/editor/scene'
 import { MODULI } from './formazione'
 import { nomeGiocatoreBreve } from './format'
 

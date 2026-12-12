@@ -8,8 +8,8 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import * as store from '../services/driveStore'
-import { loadValue, saveValue } from '../services/storage'
+import * as store from '../core/api/driveStore'
+import { loadValue, saveValue } from '../core/storage/storage'
 import {
   agganciaArchivio,
   chiaveFile,
@@ -25,7 +25,6 @@ import { preparaCaricamento } from '../lib/immagine'
 import { useData, useDataSyncVersion } from './DataProvider'
 import { riusaLista } from '../lib/riusaLista'
 import { SyncGuard } from '../lib/syncGuard'
-import type { Giocatore } from '../types'
 
 /**
  * Archivio tesserati: le due cartelle del Drive con i documenti
@@ -33,7 +32,7 @@ import type { Giocatore } from '../types'
  * la stagione — quindi si aggiornano insieme ai dati principali.
  *
  * Il caricamento non blocca niente: se lo script sul Drive non conosce
- * ancora l'archivio (pezzo da incollare, vedi docs/apps-script-archivio.gs)
+ * ancora l'archivio (pezzo da incollare, vedi backend/apps-script/apps-script-archivio.gs)
  * lo stato resta 'assente' e le pagine si comportano come prima.
  */
 
@@ -137,7 +136,7 @@ export function ArchivioProvider({
   const { getItems } = useData()
   const versioneSync = useDataSyncVersion()
   const guard = useRef(new SyncGuard())
-  const giocatori = getItems<Giocatore>('giocatori')
+  const giocatori = getItems('giocatori')
 
   const [cache] = useState(leggiElenco)
   const [documenti, setDocumenti] = useState<FileArchivio[]>(

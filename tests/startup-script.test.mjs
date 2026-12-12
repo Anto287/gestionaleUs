@@ -29,7 +29,7 @@ function setup({ fail = [], cache = new Map(), rejectBatch = false } = {}) {
       }))
     } },
   })
-  vm.runInContext(readFileSync(new URL('../docs/apps-script-avvio-veloce.gs', import.meta.url), 'utf8'), context)
+  vm.runInContext(readFileSync(new URL('../backend/apps-script/apps-script-avvio-veloce.gs', import.meta.url), 'utf8'), context)
   const read = (collections) => JSON.parse(JSON.stringify(context.listAllItems(collections.map((collection) => ({ collection, season: '2026/27' })))))
   return { context, read, batches, retried, searches }
 }
@@ -81,8 +81,8 @@ test('servizi avanzati assenti: conserva la compatibilità con lo script precede
   assert.deepEqual(s.retried, ['giocatori'])
 })
 test('blocco nel file completo e nel file da incollare identici', () => {
-  const patch = readFileSync(new URL('../docs/apps-script-avvio-veloce.gs', import.meta.url), 'utf8')
-  assert.ok(readFileSync(new URL('../docs/apps-script.gs', import.meta.url), 'utf8').endsWith(patch))
+  const patch = readFileSync(new URL('../backend/apps-script/apps-script-avvio-veloce.gs', import.meta.url), 'utf8')
+  assert.ok(readFileSync(new URL('../backend/apps-script/apps-script.gs', import.meta.url), 'utf8').endsWith(patch))
 })
 
 test('cache ID scaduta: elenca una volta per cartella, con paginazione', () => {

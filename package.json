@@ -8,10 +8,21 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.ts tests/management-script.test.mjs tests/startup-script.test.mjs",
-    "test:browser": "node tests/compleanni-browser.mjs && node tests/incassi-browser.mjs && node tests/cartellini-browser.mjs && node tests/liste-browser.mjs && node tests/compact-mobile.mjs && node tests/ui-resilience.mjs && node tests/mobile-scroll.mjs && node tests/startup-smoke.mjs && node tests/browser-smoke.mjs && node tests/performance-smoke.mjs && node tests/management-browser.mjs && node tests/training-standings-browser.mjs && node tests/loghi-browser.mjs && node tests/uisp-browser.mjs",
+    "test": "node --test tests/*.test.ts tests/*.test.mjs",
+    "test:browser": "node tests/compleanni-browser.mjs && node tests/incassi-browser.mjs && node tests/cartellini-browser.mjs && node tests/liste-browser.mjs && node tests/compact-mobile.mjs && node tests/ui-resilience.mjs && node tests/mobile-scroll.mjs && node tests/startup-smoke.mjs && node tests/browser-smoke.mjs && node tests/performance-smoke.mjs && node tests/management-browser.mjs && node tests/training-standings-browser.mjs && node tests/loghi-browser.mjs && node tests/uisp-browser.mjs && node tests/tesserati-browser.mjs",
     "test:layout": "node tests/layout-audit.mjs && node tests/overlays-audit.mjs && node tests/variants-audit.mjs",
-    "test:management": "node tests/management-browser.mjs"
+    "test:management": "node tests/management-browser.mjs",
+    "demo": "vite --mode demo --host 127.0.0.1 --port 5199 --strictPort --open /tests/demo.html",
+    "test:demo": "node tests/demo-browser.mjs && node tests/compat-browser.mjs && node tests/offline-browser.mjs && node tests/pwa-offline.mjs",
+    "test:architecture": "node scripts/architecture.mjs",
+    "test:bundle": "node scripts/bundle.mjs",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include=\"src/**\" --test tests/*.test.ts tests/*.test.mjs",
+    "verify": "npm run backend:check && npm run test:architecture && npm test && npm run lint && npm run build && npm run test:bundle && npm run test:browser && npm run test:layout && npm run test:demo && npm run preview:pr",
+    "test:visual": "node tests/visual-diff.mjs",
+    "backend:build": "node scripts/apps-script.mjs --genera",
+    "backend:check": "node scripts/apps-script.mjs",
+    "backend:deploy": "node scripts/apps-script.mjs --pubblica",
+    "preview:pr": "node scripts/anteprima.mjs && node tests/anteprima.mjs"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.2",
@@ -38,7 +49,15 @@
     "oxlint": "^1.71.0",
     "playwright": "^1.62.1",
     "typescript": "~6.0.2",
-    "vite": "^8.1.1",
+    "vite": "8.1.6",
     "vite-plugin-pwa": "^1.3.0"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.3.0"
+    },
+    "workbox-build": {
+      "glob": "15.0.3"
+    }
   }
 }

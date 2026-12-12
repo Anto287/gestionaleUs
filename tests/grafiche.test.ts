@@ -1,7 +1,7 @@
 import './register-ts.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-const { buildScene } = await import('../src/pages/social/editor/scene.ts')
+const { buildScene } = await import('../src/features/social/editor/scene.ts')
 
 test('Match Day mantiene il manifesto originale e riserva al campo una colonna libera', () => {
   const dove = 'Campo sportivo comunale di San Pietro in Casale · Via dei Caduti della Resistenza 128, ingresso dal parcheggio nord'

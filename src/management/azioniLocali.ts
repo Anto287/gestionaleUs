@@ -1,5 +1,5 @@
-import { callDrive, driveAttivo, getSecret } from '../services/driveStore'
-import { keysWithPrefix, loadValue, removeValue, saveValue } from '../services/storage'
+import { callDrive, driveAttivo, getSecret } from '../core/api/driveStore'
+import { keysWithPrefix, loadValue, removeValue, saveValue } from '../core/storage/storage'
 
 const PREFIX = '__eventoLocale/'
 type Azione = 'graficaPng' | 'graficaCanva' | 'distintaPdf' | 'piazzatiPdf' |
