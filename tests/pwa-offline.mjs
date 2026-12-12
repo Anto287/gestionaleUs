@@ -15,6 +15,7 @@ Object.assign(process.env, {
 await build({ build: { outDir }, logLevel: 'error' })
 const data = fixtures()
 const writes = []
+let accessoNegato = false
 const server = await preview({
   base: '/gestionaleUs/',
   build: { outDir },
@@ -27,6 +28,7 @@ const server = await preview({
           let raw = ''
           for await (const chunk of req) raw += chunk
           const b = JSON.parse(raw)
+          if (accessoNegato) return res.end(JSON.stringify({ ok: false, error: 'Accesso negato' }))
           const r = { ok: true }
           if (b.action === 'seasons') Object.assign(r, { stagioni: ['2026/27'], attiva: '2026/27' })
           if (b.action === 'listAll')
@@ -104,6 +106,12 @@ try {
   await page.evaluate(() => (location.hash = '/conti'))
   await page.locator('.app-container .page-header').filter({ hasText: 'Conti' }).waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('usriolunato:__secret')), 'altro')
+  // Una risposta di diniego non deve mai essere sostituita dalla cache.
+  accessoNegato = true
+  await context.setOffline(false)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.getByText('Non riesco a leggere le stagioni dal Drive').waitFor()
+  assert.equal(await page.locator('.app-container').count(), 0)
   assert.deepEqual(errors, [])
   assert.deepEqual(writes, [])
   console.log(

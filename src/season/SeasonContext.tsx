@@ -50,7 +50,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     setErrore('')
     ;(async () => {
       try {
-        const c = await store.seasonsConfig()
+        const c = await store.seasonsConfig(true)
         let stagioni: string[]
         let attiva: string
         if (c === null) {

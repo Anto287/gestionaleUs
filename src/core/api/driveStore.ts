@@ -1,6 +1,10 @@
 import * as offline from '../storage/offline'
 import { preparaScrittura, inviaConRiprova } from '../sync/checked'
 import { Delta } from '../sync/delta'
+
+// Il browser può indicare rete disponibile anche quando fetch non raggiunge Drive.
+// Le risposte HTTP, i dinieghi di accesso e gli errori JSON restano distinti.
+class DriveNonRaggiungibile extends TypeError {}
 /**
  * Ponte con il Drive del Riolunato (script Apps Script).
  *
@@ -110,21 +114,34 @@ export interface Richiesta {
  */
 export async function listAll(
   richieste: Richiesta[],
+  onCache?: () => void,
 ): Promise<Record<string, unknown[]> | null> {
   if (!DRIVE_URL) return null
   // prima le scritture già partite: sennò si rilegge la versione vecchia
   await attendiScritture()
   const input = richieste.map((r) => ({ collection: r.collection, season: seasonKey(r.season) }))
   if (config.offline) {
-    if (!navigator.onLine) return offline.cachedTables(input)
+    if (!navigator.onLine) {
+      const cached = await offline.cachedTables(input)
+      onCache?.()
+      return cached
+    }
     await sincronizzaCoda()
   }
   const batch = config.incremental ? delta.prepara(input) : null
-  const data = await callDrive({
-    action: 'listAll',
-    richieste: batch?.input ?? input,
-    secret: getSecret(),
-  })
+  let data
+  try {
+    data = await callDrive({
+      action: 'listAll',
+      richieste: batch?.input ?? input,
+      secret: getSecret(),
+    })
+  } catch (e) {
+    if (!config.offline || !(e instanceof DriveNonRaggiungibile)) throw e
+    const cached = await offline.cachedTables(input)
+    onCache?.()
+    return cached
+  }
   if (!data.ok) {
     if (String(data.error || '').toLowerCase().includes('sconosciuta')) return null
     throw new Error(data.error || 'Errore Drive')
@@ -154,6 +171,9 @@ export async function callDrive(body: Record<string, unknown>) {
     signal: AbortSignal.timeout(45_000),
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ ...body, device: getDevice() }),
+  }).catch((e) => {
+    if (e instanceof TypeError) throw new DriveNonRaggiungibile(e.message)
+    throw e
   })
   if (!res.ok) throw new Error(`Drive non disponibile (${res.status})`)
   return res.json()
@@ -286,7 +306,7 @@ export interface SeasonsConfig {
  * conosce ancora l'azione (versione vecchia dello script): in quel caso
  * l'app funziona a stagione singola finché lo script non viene aggiornato.
  */
-export async function seasonsConfig(): Promise<SeasonsConfig | null> {
+export async function seasonsConfig(avvio = false): Promise<SeasonsConfig | null> {
   if (!DRIVE_URL) {
     const raw = loadValue(SEASONS_CFG_KEY)
     if (raw) {
@@ -303,7 +323,13 @@ export async function seasonsConfig(): Promise<SeasonsConfig | null> {
     if (!cached) throw Error('Primo accesso richiesto con connessione')
     return cached
   }
-  const data = await callDrive({ action: 'seasons', secret: getSecret() })
+  const data = await callDrive({ action: 'seasons', secret: getSecret() }).catch((e) => {
+    if (avvio && config.offline && e instanceof DriveNonRaggiungibile) {
+      const cached = seasonsConfigCache()
+      if (cached) return { ...cached, ok: true }
+    }
+    throw e
+  })
   if (!data.ok) {
     if (String(data.error || '').toLowerCase().includes('sconosciuta')) return null
     throw new Error(data.error || 'Errore Drive')

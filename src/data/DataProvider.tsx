@@ -93,6 +93,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [ultimoAggiornamento, setUltimoAggiornamento] = useState<Date | null>(
     null,
   )
+  const [daCache, setDaCache] = useState(false)
   const [online, setOnline] = useState(navigator.onLine)
   const refreshRef = useRef<() => void>(() => {})
   // cambiando stagione il provider si smonta: niente «Annulla» verso quello vecchio
@@ -147,6 +148,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       }
       try {
+        let locale = false
         let tutte: Record<string, unknown[]> | null = null
         try {
           tutte = await store.listAll(
@@ -154,6 +156,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
               collection: c,
               season: seasonDi(c, attiva),
             })),
+            () => { locale = true },
           )
         } catch {
           /* riprova le singole raccolte, come con lo script precedente */
@@ -181,7 +184,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             ? `Non riesco a leggere ${errori.length} ${errori.length === 1 ? 'tabella' : 'tabelle'} su ${TABELLE.length}. Verifica la connessione e riprova.`
             : '',
         )
-        if (!errori.length && navigator.onLine) setUltimoAggiornamento(new Date())
+        if (!errori.length) {
+          setDaCache(locale)
+          if (!locale && navigator.onLine) setUltimoAggiornamento(new Date())
+        }
         setVersioneSync((v) => v + 1)
         setStato((st) =>
           errori.length > 0 && st !== 'ready'
@@ -231,7 +237,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const snapshot = guard.current.snapshot()
     setDocumentiInCaricamento(true)
     setErroreDocumenti('')
-    if (config.offline && !navigator.onLine) {
+    if (config.offline && (daCache || !navigator.onLine)) {
       setDocumentiInCaricamento(false)
       return
     }
@@ -246,7 +252,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!annullato) setDocumentiInCaricamento(false)
     })
     return () => { annullato = true }
-  }, [stato, attiva, versioneSync])
+  }, [stato, attiva, versioneSync, daCache])
 
   // la copia locale segue quello che si vede: scritta poco dopo ogni
   // cambiamento, così la prossima apertura parte da qui
@@ -477,7 +483,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const feedback = (
     <>
         {config.offline && <SyncQueue />}
-        {config.offline && !online && <Alert type="warning" showIcon message="Offline · Copia locale. Le modifiche alle righe saranno sincronizzate al ritorno della rete." />}
+        {config.offline && (!online || daCache) && <Alert type="warning" showIcon message="Offline · Copia locale. Le modifiche alle righe saranno sincronizzate al ritorno della rete." />}
         {erroreDocumenti && <Alert type="warning" showIcon message={erroreDocumenti} />}
         {erroreSync && (
           <Alert
@@ -519,7 +525,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           <span>
             {!store.driveAttivo()
               ? 'Modalità locale'
-              : !online
+              : !online || daCache
                 ? 'Offline'
                 : aggiornando
                   ? 'Aggiornamento dal Drive…'
