@@ -84,7 +84,7 @@ jobs:
       - run: npm run test:${{ matrix.suite }}
       - run: npm run preview:pr
         if: matrix.suite == 'demo'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.suite == 'demo' && github.event_name == 'pull_request'
         with:
           name: anteprima-pr
@@ -92,7 +92,7 @@ jobs:
           retention-days: 7
       - name: Schermate per revisione grafica
         if: always() && matrix.suite != 'demo'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: revisione-grafica-${{ matrix.suite }}
           path: |
