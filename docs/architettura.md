@@ -90,3 +90,12 @@ Per l’ambiente Google separato di prova aggiorna il blocco unificato come desc
 5. Le partite e le statistiche vengono rilette all’accesso o con Aggiorna. I risultati sono in ordine casa–trasferta. Le statistiche includono le amichevoli. La scheda non comprende documenti, dati sanitari, contatti, quote o valutazioni.
 
 La vista usa solo la richiesta `tesseratoLeggi`. Il server ricava ID e stagione dalla concessione, ricontrolla la rosa e restituisce un elenco esplicito di campi. Codice e risposta restano in memoria nel client. Le proprietà del progetto Apps Script conservano impronta, ID, stagione e scadenza oltre alle classifiche pubblicate. La vista richiede rete e non usa la coda offline.
+
+## Opzioni su GitHub Pages
+
+In Settings → Secrets and variables → Actions → Variables crea una Repository variable per ciascuna opzione che vuoi abilitare. Il valore è la stringa minuscola `true`. Se assente, o con valore `false`, il flag resta spento.
+
+- `VITE_GLOBAL_SEARCH` e `VITE_MODULES` si possono abilitare indipendentemente.
+- Installa e verifica il blocco unificato prima di abilitare `VITE_INCREMENTAL`, `VITE_CHECK_WRITES`, `VITE_TABLE_BACKUPS` o `VITE_OFFLINE`. Offline abilita automaticamente ricerca e controllo scritture.
+- Per applicare i cambiamenti usa Actions → Deploy su GitHub Pages → Run workflow → main. Avvia una nuova esecuzione. Le opzioni sono incorporate in fase di build. Controlla il job deploy e riapri la PWA.
+- Nessuna password, chiave o codice tesserato va inserito nelle variabili VITE. L'area tesserati richiede il backend aggiornato e non ha un flag separato.

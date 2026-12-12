@@ -45,7 +45,15 @@ jobs:
       - run: npm run test:architecture
       - run: npm run test:coverage
       - run: npm run lint
-      - run: npm run build
+      - name: Compila il gestionale
+        env:
+          VITE_GLOBAL_SEARCH: ${{ vars.VITE_GLOBAL_SEARCH || 'false' }}
+          VITE_MODULES: ${{ vars.VITE_MODULES || 'false' }}
+          VITE_INCREMENTAL: ${{ vars.VITE_INCREMENTAL || 'false' }}
+          VITE_CHECK_WRITES: ${{ vars.VITE_CHECK_WRITES || 'false' }}
+          VITE_OFFLINE: ${{ vars.VITE_OFFLINE || 'false' }}
+          VITE_TABLE_BACKUPS: ${{ vars.VITE_TABLE_BACKUPS || 'false' }}
+        run: npm run build
       - run: npm run test:bundle
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
