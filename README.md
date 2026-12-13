@@ -1,5 +1,7 @@
 # U.S. Riolunato — Gestionale
 
+[Mappa del progetto e guida ai file](STRUTTURA.md)
+
 Web app in React + TypeScript + Vite per gestire la società.
 Design minimal, accesso protetto da password, dati destinati a Google Drive.
 

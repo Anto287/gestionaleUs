@@ -28,6 +28,13 @@ try {
                 ok: true,
                 stagione: '2026-27',
                 scheda: { nome, cognome: 'Cognome composto molto lungo', maglia: 7, ruolo: 'DC' },
+                allenamenti: {
+                  totale: 10,
+                  righe: [
+                    { nome: 'Verdi G.', presenze: 9, io: false },
+                    { nome: 'Rossi L.', presenze: 7, io: true },
+                  ],
+                },
                 stats: { presenze: 4, gol: 2, assist: 1, vinte: 2, pari: 1, perse: 1 },
                 partite: [
                   { data: '2026-12-19', ora: '15:00', avversario, inCasa: true, giocata: false },
@@ -52,12 +59,14 @@ try {
     await page.getByRole('heading', { name: /Alessandro/ }).waitFor()
     for (const [tab, txt] of [
       ['Scheda', 'La mia scheda'],
+      ['Allenamenti', 'Verdi G.'],
       ['Partite', '1 – 2'],
       ['Classifica', avversario],
       ['Statistiche', 'Presenze · 4'],
     ]) {
       const t = page.getByRole('tab', { name: tab, exact: true })
       await t.click()
+      assert.equal(await page.locator('input,textarea,[contenteditable=true]').count(), 0)
       await page.getByRole('tabpanel').getByText(txt, { exact: true }).waitFor()
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
     }
@@ -68,7 +77,18 @@ try {
       ),
       false,
     )
-    await page.getByText('Aggiorna', { exact: true }).click()
+    if (width === 320) {
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await page.getByText('Verifica accesso…').waitFor()
+      assert.equal(await page.getByText(/Alessandro/).count(), 0)
+      await page.evaluate(() => {
+        Reflect.deleteProperty(document, 'hidden')
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+    } else await page.getByText('Aggiorna', { exact: true }).click()
     await page.getByText(/Codice non valido/).waitFor()
     assert.deepEqual(calls, Array(2).fill({ action: 'tesseratoLeggi', codice }))
     await page.goto(root + '#/conti')
@@ -81,7 +101,10 @@ try {
     await admin.addInitScript(() => localStorage.setItem('usriolunato:__management_token', 'demo-admin'))
     await admin.route('https://script.google.com/**', (r) => {
       const body = r.request().postDataJSON()
-      if (body.action === 'standings') return r.fulfill({ json:{ ok:true, tipo:'api', aggiornato:'2026-12-01', righe:[{ squadra:'Blu', punti:5 }] } })
+      if (body.action === 'standings')
+        return r.fulfill({
+          json: { ok: true, tipo: 'api', aggiornato: '2026-12-01', righe: [{ squadra: 'Blu', punti: 5 }] },
+        })
       if (body.action !== 'managementTesserati') return r.fallback()
       return r.fulfill({
         json: body.operazione === 'crea' ? { ok: true, codice: 'x'.repeat(108) } : { ok: true },
@@ -99,9 +122,9 @@ try {
     await admin.locator('.ant-popconfirm').getByText('Revoca', { exact: true }).click()
     await card.getByText('Accesso revocato.').waitFor()
     await admin.goto(root + '#/classifica')
-    await admin.getByText('Pubblica per i tesserati', {exact:true}).click()
-    await admin.getByText('Pubblica', {exact:true}).click()
-    await admin.getByText('Classifica pubblicata', {exact:true}).waitFor()
+    await admin.getByText('Pubblica per i tesserati', { exact: true }).click()
+    await admin.getByText('Pubblica', { exact: true }).click()
+    await admin.getByText('Classifica pubblicata', { exact: true }).waitFor()
     await admin.close()
     console.log(width, 'accesso, lettura, revoca e gestione verificati')
   }

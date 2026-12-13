@@ -1,0 +1,282 @@
+.ts-area {
+  max-width: 860px;
+  margin: auto;
+  padding: 20px 16px 48px;
+  overflow-wrap: anywhere;
+  color: var(--inchiostro);
+}
+.ts-area header,
+.ts-pass,
+.ts-game,
+.ts-rank,
+.ts-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ts-area header {
+  margin-bottom: 20px;
+}
+.ts-area header img {
+  width: 42px;
+}
+.ts-area header div,
+.ts-game div,
+.ts-rank div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.ts-area small,
+.ts-area footer {
+  display: block;
+  color: var(--testo-2);
+  font-size: 13px;
+}
+.ts-pass {
+  background: linear-gradient(110deg, #751021, #b61928 65%, #9c1020);
+  color: white;
+  position: relative;
+  overflow: hidden;
+  padding: 28px 32px;
+  border-radius: 20px;
+  border-bottom: 5px solid #efb522;
+  justify-content: space-between;
+}
+.ts-pass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(115deg, transparent 0 42px, #ffffff08 42px 84px);
+  pointer-events: none;
+}
+.ts-pass small {
+  color: #ffdc81;
+  letter-spacing: 1px;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.ts-pass h1 {
+  font: 800 clamp(28px, 5vw, 46px)/1.08 var(--font-display);
+  margin: 10px 0;
+  color: inherit;
+}
+.ts-shirt {
+  background: #ffcf53;
+  color: #761421;
+  clip-path: polygon(
+    25% 0,
+    38% 0,
+    43% 8%,
+    57% 8%,
+    62% 0,
+    75% 0,
+    100% 20%,
+    88% 40%,
+    78% 35%,
+    78% 100%,
+    22% 100%,
+    22% 35%,
+    12% 40%,
+    0 20%
+  );
+  flex: 0 0 106px;
+  aspect-ratio: 1.04;
+  display: grid;
+  place-items: center;
+  font: 800 34px var(--font-display);
+  padding-top: 8px;
+}
+
+.ts-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 16px 0;
+}
+.ts-nav button {
+  background: var(--cartoncino);
+  border: 1px solid var(--linea);
+  color: var(--inchiostro);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+  padding: 4px;
+}
+.ts-nav button[aria-selected='true'] {
+  background: var(--rosso-tenue);
+  color: var(--rosso-testo);
+  border-color: var(--rosso);
+}
+.ts-panel,
+.ts-pair {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.ts-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ts-area .ant-card {
+  min-width: 0;
+  border-color: var(--linea);
+  box-shadow: var(--ombra-card);
+}
+.ts-area .ant-card-body {
+  padding: 20px;
+}
+.ts-area h2 {
+  font: 700 23px/1.2 var(--font-display);
+  margin: 0 0 12px;
+}
+.ts-nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+.ts-nums div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  background: var(--panna);
+  padding: 14px 0;
+  border-radius: 12px;
+  text-align: center;
+}
+.ts-nums dt {
+  font-size: 13px;
+  color: var(--testo-2);
+}
+.ts-nums dd {
+  font: 800 clamp(20px, 4vw, 32px) var(--font-display);
+  margin: 0;
+  color: var(--rosso-testo);
+}
+.ts-summary {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ts-game,
+.ts-rank {
+  padding: 14px 0;
+  border-top: 1px solid var(--linea);
+}
+.ts-game strong,
+.ts-rank strong {
+  display: block;
+  font-size: 16px;
+}
+.ts-game b {
+  background: var(--rosso-tenue);
+  color: var(--rosso-testo);
+  border-radius: 9px;
+  padding: 5px 9px;
+  font-size: 16px;
+  max-width: 42%;
+  text-align: center;
+}
+.ts-game span {
+  font-size: 13px;
+  color: var(--verde);
+}
+.ts-rank {
+  padding: 12px;
+}
+.ts-rank b {
+  width: 32px;
+}
+.ts-rank progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 5px;
+  accent-color: var(--testo-2);
+}
+.ts-rank div:last-child {
+  text-align: right;
+}
+.ts-me {
+  background: var(--rosso-tenue);
+  border-radius: 10px;
+  color: var(--rosso-testo);
+}
+.ts-me progress {
+  accent-color: var(--rosso);
+}
+.ts-area table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.ts-area th,
+.ts-area td {
+  padding: 12px 5px;
+  border-bottom: 1px solid var(--linea);
+}
+.ts-area th:last-child,
+.ts-area td:last-child {
+  text-align: right;
+  color: var(--rosso-testo);
+}
+.ts-area footer {
+  text-align: center;
+  margin-top: 24px;
+}
+@media (max-width: 620px) {
+  .ts-area {
+    padding: 14px 10px 36px;
+  }
+  .ts-area header {
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .ts-area header img {
+    width: 30px;
+  }
+  .ts-area header strong,
+  .ts-area header small {
+    font-size: 12px;
+  }
+  .ts-area header button {
+    padding-inline: 9px;
+  }
+  .ts-pass {
+    padding: 20px 14px;
+  }
+  .ts-pass small {
+    font-size: 10px;
+  }
+  .ts-shirt {
+    flex-basis: 73px;
+    font-size: 24px;
+  }
+  .ts-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ts-area .ant-card-body {
+    padding: 14px;
+  }
+  .ts-nav {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .ts-nav button {
+    grid-column: span 2;
+    font-size: 13px;
+  }
+  .ts-nav button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .ts-nums dt {
+    font-size: 12px;
+  }
+  .ts-rank {
+    padding: 10px 4px;
+    gap: 6px;
+  }
+}
