@@ -1,5 +1,7 @@
 # Istruzioni per Gestionale US
 
+Per orientarti, consulta prima [STRUTTURA.md](STRUTTURA.md) e segui i riferimenti pertinenti alla modifica. Aggiorna la mappa se cambiano i percorsi o i flussi descritti.
+
 Leggi questo file prima di eseguire qualsiasi comando nel progetto e applica le istruzioni per tutta la sessione.
 
 ## Coerenza dell’interfaccia
