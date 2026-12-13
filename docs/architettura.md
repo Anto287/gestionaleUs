@@ -99,3 +99,11 @@ In Settings → Secrets and variables → Actions → Variables crea una Reposit
 - Installa e verifica il blocco unificato prima di abilitare `VITE_INCREMENTAL`, `VITE_CHECK_WRITES`, `VITE_TABLE_BACKUPS` o `VITE_OFFLINE`. Offline abilita automaticamente ricerca e controllo scritture.
 - Per applicare i cambiamenti usa Actions → Deploy su GitHub Pages → Run workflow → main. Avvia una nuova esecuzione. Le opzioni sono incorporate in fase di build. Controlla il job deploy e riapri la PWA.
 - Nessuna password, chiave o codice tesserato va inserito nelle variabili VITE. L'area tesserati richiede il backend aggiornato e non ha un flag separato.
+
+### Scheda sportiva e presenze
+
+La scheda mostra le statistiche del titolare del codice, la prossima gara e l’ultimo risultato. La sezione Partite integra gli appuntamenti, separa i rinvii e mostra solo i dati individuali del titolare per le partite già giocate. I totali di squadra sono aggregati.
+
+La classifica allenamenti è visibile ai giocatori abilitati della stessa stagione. Comprende la rosa ordinaria, esclude ospiti, extra e soli dirigenti e conta le sedute fino a oggi in Italia. A pari presenze assegna la stessa posizione. Il server restituisce solo cognome e iniziale, conteggio e indicazione della propria riga. I compagni possono comunque riconoscersi. Non condividere il codice e revocarlo quando non è più necessario.
+
+Al ritorno in primo piano la pagina ricontrolla il codice. Dopo 15 minuti dall’ultima lettura si chiude. L’area dipende dalla connessione e dal blocco aggiornato di Apps Script. Nessun trigger o flag aggiuntivo per le presenze. Prima di distribuire il frontend e il blocco unificato usa un progetto di prova con soli file fittizi.

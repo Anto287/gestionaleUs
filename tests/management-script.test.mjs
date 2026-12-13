@@ -550,3 +550,42 @@ test('Tesserati: scheda individuale, classifica pubblicata e sole statistiche co
   assert.equal(read(other).ok,false)
   assert.equal(s.writes(),0)
 })
+
+test('Area sportiva: proiezione personale, presenze aggregate, appuntamenti e revoca', () => {
+  const s = setup()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs','utf8'),s.context)
+  const id = 'id-personale'
+  const other = 'id-altro'
+  const rosa = [
+    {id,nome:'Luca',cognome:'Rossi',tessera:'privato',note:'privato',bravura:4,quotaPagata:true},
+    {id:other,nome:'Gianni',cognome:'Verdi',documento:'privato',scadenzaCertificato:'privato'},
+    {id:'team',categoria:'dirigente',cognome:'privato'},
+    {id:'guest',soloAllenamento:true,cognome:'privato'}
+  ]
+  s.records.set('giocatori/2026-27',rosa)
+  s.records.set('allenamenti/2026-27',[
+    {data:'2020-01-01',presenze:{[id]:true,[other]:true},note:'privato'},
+    {data:'2020-01-02',presenzeOspiti:{[id]:true}},
+    {data:'2099-12-10',presenze:{[other]:true}}
+  ])
+  s.records.set('partite/2026-27',[
+    {data:'2020-01-05',avversario:'Blu',subentrati:[id],titolari:[other],ammoniti:[other],espulsi:[id],
+      marcatori:[{giocatoreId:other,quantita:3}],assist:[{giocatoreId:id,quantita:1}],note:'privato'},
+    {data:'2020-01-09',avversario:'Rosa',giocata:false,rinvii:[{dataPrecedente:'2020-01-07',motivo:'privato'}]}
+  ])
+  s.records.set('appuntamenti/2026-27',[{data:'2020-01-07',avversario:' ROSA '},{data:'2020-01-10',avversario:'Gialli',note:'privato'}])
+  const adminToken=s.login().token
+  const {codice}=s.call({action:'managementTesserati',operazione:'crea',season:'2026/27',id,adminToken})
+  const read=()=>s.call({action:'tesseratoLeggi',codice,secret:undefined,device:undefined})
+  const d=read()
+  assert.equal(d.ok,true)
+  assert.deepEqual(d.allenamenti,{totale:2,righe:[{nome:'Rossi L.',presenze:2,io:true},{nome:'Verdi G.',presenze:1,io:false}]})
+  assert.equal(d.partite.length,3)
+  assert.equal(d.partite[1].rinviata,true)
+  assert.equal(d.partite[1].mia,undefined)
+  assert.deepEqual(d.partite[0].mia,{titolare:false,subentrato:true,gol:0,assist:1,giallo:false,rosso:true})
+  assert.doesNotMatch(JSON.stringify(d),/privato|Gianni|id-altro|id-personale|quotaPagata|bravura|documento|tessera|certificato|presenzeOspiti/i)
+  rosa[0].categoria='dirigente'
+  assert.equal(read().ok,false)
+  assert.equal(s.writes(),0)
+})

@@ -1,5 +1,5 @@
 // BEGIN GESTIONALE US V2
-// Versione 9a45ce0cb553
+// Versione c2372c4533ac
 // Facoltativo. Aggiungere una sola volta, dopo l'ottimizzazione di avvio.
 // La lettura autorizzata avviene sempre, anche per tabelle invariate.
 listAllItems = (function (leggi) {
@@ -237,7 +237,9 @@ function usLeggiTesserato_(codice) {
   var grant = JSON.parse(raw || 'null');
   if (!grant || !(grant.scadenza > Date.now()) || !mgmtEqual_(grant.hash,mgmtDigest_(codice))) throw Error();
   var season = grant.season, id = grant.id;
-  var matches = listDalFoglio_('giocatori',season).filter(function(g){return g.id === id});
+  if (key !== 'US_TESS_'+usTesseraKey_(season,id)) throw Error();
+  var rosa = listDalFoglio_('giocatori',season);
+  var matches = rosa.filter(function(g){return g.id === id});
   var g = matches[0];
   if (matches.length !== 1 || !usTesseraValida_(g)) throw Error();
   function testo(v){return typeof v === 'string' ? v : ''}
@@ -246,21 +248,49 @@ function usLeggiTesserato_(codice) {
     return (lista || []).reduce(function(sum,e){ return sum + (e.giocatoreId === id ? numero(e.quantita) : 0) },0);
   }
   var stats = {presenze:0,gol:0,assist:0,vinte:0,pari:0,perse:0};
+  // Solo i totali della rosa ordinaria. Non inviare registri, identificativi o note.
+  var oggi = Utilities.formatDate(new Date(),'Europe/Rome','yyyy-MM-dd');
+  var sedute = listDalFoglio_('allenamenti',season).filter(function(a){
+    return /^\d{4}-\d{2}-\d{2}$/.test(a.data) && a.data<=oggi;
+  });
+  var righe = rosa.filter(usTesseraValida_).map(function(t){
+    var n = sedute.filter(function(a){
+      return (a.presenze && a.presenze[t.id]) || (a.presenzeOspiti && a.presenzeOspiti[t.id]);
+    }).length;
+    var iniziale = testo(t.nome).trim().slice(0,1);
+    return {nome:(testo(t.cognome).trim()+(iniziale?' '+iniziale+'.':'')).trim(),presenze:n,io:t.id===id};
+  }).sort(function(a,b){return b.presenze-a.presenze || a.nome.localeCompare(b.nome,'it')});
+  var allenamenti = {totale:sedute.length,righe:sedute.length?righe:[]};
+  function chiave(data,nome){return testo(data)+'|'+testo(nome).trim().toLowerCase().replace(/\s+/g,' ')}
+  var viste = Object.create(null);
   var partite = listDalFoglio_('partite',season).map(function(m){
     var r = {data:testo(m.data),ora:testo(m.ora),avversario:testo(m.avversario),inCasa:m.inCasa===true,giocata:m.giocata!==false,amichevole:m.amichevole===true};
+    viste[chiave(r.data,r.avversario)]=true;
+    var rinvii = Array.isArray(m.rinvii) ? m.rinvii : [];
+    rinvii.forEach(function(v){viste[chiave(v.dataPrecedente,r.avversario)]=true});
+    if (!r.giocata && rinvii.length && !rinvii[rinvii.length-1].dataRecupero) r.rinviata=true;
     if (r.giocata) {
+      r.mia = {titolare:(m.titolari||[]).indexOf(id)>=0,subentrato:(m.subentrati||[]).indexOf(id)>=0,
+        gol:eventi(m.marcatori),assist:eventi(m.assist),giallo:(m.ammoniti||[]).indexOf(id)>=0,rosso:(m.espulsi||[]).indexOf(id)>=0};
       r.fatti = numero(m.golFatti);
       r.subiti = numero(m.golSubiti);
       if ((m.titolari || []).concat(m.subentrati || []).indexOf(id)>=0) stats.presenze++;
-      stats.gol += eventi(m.marcatori);
-      stats.assist += eventi(m.assist);
+      stats.gol += r.mia.gol;
+      stats.assist += r.mia.assist;
       stats[r.fatti > r.subiti ? 'vinte' : r.fatti < r.subiti ? 'perse' : 'pari']++;
     }
     return r;
   });
+  listDalFoglio_('appuntamenti',season).forEach(function(a){
+    var k=chiave(a.data,a.avversario);
+    if (!viste[k] && testo(a.avversario) && testo(a.data)){
+      viste[k]=true;
+      partite.push({data:a.data,ora:testo(a.ora),avversario:a.avversario,inCasa:a.inCasa===true,giocata:false});
+    }
+  });
   var classifica = JSON.parse(props.getProperty('US_CLASS_'+mgmtDigest_(season)) || 'null');
   if (props.getProperty(key)!==raw || grant.scadenza<=Date.now()) throw Error();
-  return {ok:true,stagione:season,scheda:{nome:testo(g.nome),cognome:testo(g.cognome),ruolo:testo(g.ruoloPreferito),maglia:numero(g.numeroMaglia)},stats:stats,partite:partite,classifica:classifica};
+  return {ok:true,stagione:season,allenamenti:allenamenti,scheda:{nome:testo(g.nome),cognome:testo(g.cognome),ruolo:testo(g.ruoloPreferito),maglia:numero(g.numeroMaglia)},stats:stats,partite:partite,classifica:classifica};
 }
 
 route = (function(original){
