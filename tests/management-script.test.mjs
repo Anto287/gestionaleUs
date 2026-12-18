@@ -330,6 +330,144 @@ test('UISP: nessun ripiego sul campionato sbagliato o su un anno non disponibile
   assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2030/31', config: { tipo: 'uisp', categoria: '2', girone: 'A' } }).ok, true)
 })
 
+function uispSito(s, pagine) {
+  const pdf = Buffer.from('%PDF-1.7 comunicato')
+  s.context.Utilities.base64Encode = (bytes) => Buffer.from(bytes).toString('base64')
+  s.context.UrlFetchApp = { fetch: (url, options) => {
+    assert.equal(options.followRedirects, false)
+    const pagina = pagine(url)
+    if (pagina === null) throw new Error('offline')
+    if (pagina?.redirect) return { getResponseCode: () => 302, getHeaders: () => ({ Location: pagina.redirect }) }
+    if (pagina?.pdf) return { getResponseCode: () => 200, getHeaders: () => pagina.headers || {}, getContentText: () => pagina.pdf, getBlob: () => ({ getBytes: () => Array.from(Buffer.from(pagina.pdf)) }) }
+    const body = pagina === 'PDF' ? pdf : Buffer.from(pagina ?? '<html>Pagina non trovata</html>')
+    return { getResponseCode: () => 200, getHeaders: () => ({}), getContentText: () => body.toString(), getBlob: () => ({ getBytes: () => Array.from(body) }) }
+  } }
+}
+const homeUisp = '<a href="https://calcio.uispmodena.it/comunicati-2026%252F2027">Comunicati 2026/2027</a>'
+const righeUisp = [
+  { squadra: 'ATLETIC VIGNOLA', punti: 22, giocate: 9, vinte: 7, pareggiate: 1, perse: 1, golFatti: 18, golSubiti: 5 },
+  { squadra: 'RIOLUNATO U.S', punti: 9, giocate: 9, vinte: 2, pareggiate: 3, perse: 4, golFatti: 11, golSubiti: 15 },
+]
+
+test('UISP: i link dei comunicati sono trovati in qualunque formato e verificati come PDF', () => {
+  const formati = {
+    // formato fino a novembre 2026
+    vecchio: { archivio: '<li id="allegato_995"><h4>COMUNICATO N.08 DEL 28/10/2026</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/1/995.pdf', pdf: 'https://calcio.uispmodena.it/upload/c_allegati/file/1/995.pdf', data: '2026-10-28' },
+    // formato di dicembre 2026, con un indirizzo che non è più un PDF prima di quello buono
+    attuale: { archivio: `<li id='allegato_1026'><h4>COMUNICATO N.15 DEL16/12/2026</h4></li><li id='allegato_1018'><h4>COMUNICATO N. 7 DEL 21/10/2026</h4></li>
+      <script>FixHover('#allegato_1026',('https://calcio.uispmodena.it/ajax.php?mod=download&amp;table=c_allegati&amp;field=file&amp;type=pdf&amp;file_name=N_15&amp;id=1026'!=''?'x':'y'));
+      var vecchio = 'https://calcio.uispmodena.it/upload/c_allegati/file/1/1026.pdf'; var altro = 'https://altro-sito.it/download?id=1026'</script>`,
+    pdf: 'https://calcio.uispmodena.it/ajax.php?mod=download&table=c_allegati&field=file&type=pdf&file_name=N_15&id=1026', data: '2026-12-16' },
+    // un formato futuro qualsiasi: semplici link col titolo, link relativi e un reindirizzamento
+    futuro: { archivio: '<ul><li><a href="/documenti/scarica/88123" title="Comunicato n. 17 del 6/1/2027">Scarica</a></li><li><a href="/documenti/scarica/88001">COMUNICATO N. 16 DEL 23/12/2026</a></li></ul>',
+      redirect: { 'https://calcio.uispmodena.it/documenti/scarica/88123': 'https://calcio.uispmodena.it/files/c17.pdf' }, pdf: 'https://calcio.uispmodena.it/files/c17.pdf', data: '2027-01-06', url: 'https://calcio.uispmodena.it/documenti/scarica/88123' },
+  }
+  for (const [nome, f] of Object.entries(formati)) {
+    const s = setup(), session = s.login()
+    vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), s.context)
+    assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2026/27', config: { tipo: 'uisp', categoria: '3', girone: 'B' } }).ok, true)
+    uispSito(s, (url) => url.endsWith('.it/') ? homeUisp : url.includes('comunicati-2026') ? f.archivio
+      : f.redirect?.[url] ? { redirect: f.redirect[url] } : url === f.pdf ? 'PDF' : undefined)
+    const meta = s.call({ action: 'standings', season: '2026/27' })
+    assert.equal(meta.ok, true, nome + ': ' + meta.error)
+    assert.equal(meta.comunicato, f.data, nome)
+    assert.equal(meta.pdfUrl, f.url || f.pdf, nome)
+    const file = s.call({ action: 'standingsPdf', season: '2026/27' })
+    assert.equal(Buffer.from(file.dataBase64, 'base64').subarray(0, 5).toString(), '%PDF-', nome)
+  }
+})
+
+test('UISP: indirizzo dei comunicati scelto dall’admin, pagina-elenco o PDF diretto', () => {
+  const s = setup(), session = s.login()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), s.context)
+  const salva = (fonteUrl, extra = {}) => s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2026/27', config: { tipo: 'uisp', categoria: '3', girone: 'B', fonteUrl }, ...extra })
+  assert.equal(salva('https://altro-sito.it/comunicati', { adminToken: undefined }).code, 'ADMIN_AUTH', 'solo admin')
+  assert.equal(salva('http://altro-sito.it/comunicati').ok, false, 'solo https')
+  assert.equal(salva('javascript:alert(1)').ok, false)
+  assert.equal(salva('https://altro-sito.it/calcio/comunicati.html').ok, true)
+  const config = () => s.call({ action: 'managementStandingsConfig', season: '2026/27', adminToken: session.token }).config
+  assert.equal(config().fonteUrl, 'https://altro-sito.it/calcio/comunicati.html')
+  assert.equal(config().girone, 'B')
+  let pdfDiretto = '%PDF-1.7 n.16'
+  uispSito(s, (url) => ({
+    'https://altro-sito.it/calcio/comunicati.html': '<a href="files/c15.pdf">Comunicato n. 15 del 16/12/2026</a> <a href="https://estraneo.it/c16.pdf">Comunicato n. 16 del 23/12/2026</a> <a href="/calcio/files/c14.pdf">Comunicato n. 14 del 10/12/2026</a>',
+    'https://altro-sito.it/calcio/files/c15.pdf': 'PDF',
+    'https://altro-sito.it/ultimo.pdf': { pdf: pdfDiretto, headers: { 'Last-Modified': 'Wed, 16 Dec 2026 09:27:42 GMT' } },
+  })[url])
+  const elenco = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(elenco.ok, true, elenco.error)
+  assert.equal(elenco.pdfUrl, 'https://altro-sito.it/calcio/files/c15.pdf', 'link relativo, sito della pagina; ignorato il sito estraneo')
+  assert.equal(elenco.comunicato, '2026-12-16')
+  assert.equal(salva('https://altro-sito.it/ultimo.pdf').ok, true)
+  const diretto = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(diretto.pdfUrl, 'https://altro-sito.it/ultimo.pdf')
+  assert.equal(diretto.comunicato, '2026-12-16', 'data dall’ultima modifica del file')
+  assert.equal(Buffer.from(s.call({ action: 'standingsPdf', season: '2026/27' }).dataBase64, 'base64').toString(), pdfDiretto)
+  const righe = [{ squadra: 'A', punti: 3, giocate: 1, vinte: 1, pareggiate: 0, perse: 0, golFatti: 1, golSubiti: 0 }, { squadra: 'B', punti: 0, giocate: 1, vinte: 0, pareggiate: 0, perse: 1, golFatti: 0, golSubiti: 1 }]
+  assert.equal(s.call({ action: 'standingsSalva', season: '2026/27', pdfUrl: diretto.pdfUrl, comunicato: diretto.comunicato, versione: diretto.versione, righe }).ok, true)
+  assert.equal(s.call({ action: 'standings', season: '2026/27' }).righe.length, 2)
+  // Stesso link e stessa data, ma PDF nuovo: la copia salvata non vale più.
+  pdfDiretto = '%PDF-1.7 n.17'
+  s.cache.clear()
+  const nuovo = s.call({ action: 'standings', season: '2026/27' })
+  assert.notEqual(nuovo.versione, diretto.versione)
+  assert.equal(nuovo.righe, undefined)
+  assert.equal(salva('').ok, true)
+  assert.equal(config().fonteUrl, '', 'vuoto: ricerca automatica')
+})
+
+test('UISP: copia condivisa, sito non leggibile e comunicato caricato a mano', () => {
+  const s = setup(), session = s.login()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), s.context)
+  assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2026/27', config: { tipo: 'uisp', categoria: '3', girone: 'B' } }).ok, true)
+  let archivio = '<li id="allegato_1026"><h4>COMUNICATO N.15 DEL 16/12/2026</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/2/1026.7'
+  let online = true
+  uispSito(s, (url) => !online ? null : url.endsWith('.it/') ? homeUisp : url.includes('comunicati-') ? archivio : url.endsWith('/1026.7') || url.endsWith('/1030.pdf') ? 'PDF' : undefined)
+  const meta = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(meta.righe, undefined, 'nessuna copia finché nessuno ha letto il PDF')
+  const risultati = [{ id: '2026-12-09|VERICA|RIOLUNATO U.S', data: '2026-12-09', ora: '20:30', casa: 'VERICA', ospite: 'RIOLUNATO U.S', golCasa: 0, golOspite: 1, giornata: '7 - ANDATA' }]
+  const salva = { action: 'standingsSalva', season: '2026/27', pdfUrl: meta.pdfUrl, comunicato: meta.comunicato, righe: righeUisp, risultati }
+  assert.equal(s.call({ ...salva, secret: 'sbagliata' }).ok, false)
+  assert.equal(s.call({ ...salva, comunicato: '2026-10-21' }).ok, false, 'solo il comunicato attuale')
+  assert.equal(s.call({ ...salva, righe: [{ ...righeUisp[0], punti: 'x' }, righeUisp[1]] }).ok, false)
+  assert.equal(s.call(salva).ok, true)
+  const condivisa = s.call({ action: 'standings', season: '2026/27' })
+  assert.deepEqual(condivisa.righe, righeUisp)
+  assert.deepEqual(condivisa.risultati, risultati)
+
+  // Sito irraggiungibile o cambiato: resta l'ultima classifica salvata, con un avviso.
+  online = false
+  s.cache.clear()
+  const ripiego = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(ripiego.ok, true)
+  assert.deepEqual(ripiego.righe, righeUisp)
+  assert.match(ripiego.avviso, /non è leggibile/)
+  assert.equal(s.call({ action: 'standings', season: '2026/27', secret: 'sbagliata' }).righe, undefined, 'nulla senza chiave')
+
+  // Caricamento a mano del PDF dall'app: vale finché il sito non pubblica un comunicato più recente.
+  const manuale = s.call({ action: 'standingsSalva', season: '2026/27', manuale: true, righe: [righeUisp[1], righeUisp[0]], risultati: [] })
+  assert.equal(manuale.ok, true)
+  assert.equal(s.call({ action: 'standings', season: '2026/27' }).manuale, true)
+  online = true
+  s.cache.clear()
+  const ancoraManuale = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(ancoraManuale.manuale, true, 'il comunicato del sito è più vecchio del caricamento')
+  assert.equal(ancoraManuale.righe[0].squadra, 'RIOLUNATO U.S')
+  archivio += '<li id="allegato_1030"><h4>COMUNICATO N.16 DEL 23/12/2099</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/1/1030.pdf'
+  s.cache.clear()
+  const nuovo = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(nuovo.comunicato, '2099-12-23')
+  assert.equal(nuovo.righe, undefined, 'comunicato più recente sul sito: si torna alla lettura automatica')
+
+  // Senza nessuna copia l'errore porta categoria e girone per il caricamento a mano.
+  assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2026/27', config: { tipo: 'uisp', categoria: '3', girone: 'C' } }).ok, true)
+  online = false
+  s.cache.clear()
+  const errore = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(errore.ok, false)
+  assert.equal(errore.girone, 'C')
+})
+
 test('stagioni: creazione, selezione e rimozione richiedono una sessione admin valida', () => {
   for (const aggiunta of [false, true]) {
     const s = setup()

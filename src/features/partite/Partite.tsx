@@ -9,7 +9,6 @@ import {
   Form,
   Grid,
   Input,
-  InputNumber,
   Modal,
   Popconfirm,
   Row,
@@ -28,11 +27,12 @@ import { PageHeader } from '../../shared/ui/PageHeader'
 import { FiltriDrawer, FiltroCampo } from '../../shared/ui/FiltriDrawer'
 import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
 import { formatData, oggiIso, plurale } from '../../lib/format'
-import { inAttesaDiRecupero, REGEX_ORA } from '../../lib/partita'
+import { datiRisultato, etichettaTavolino, inAttesaDiRecupero, REGEX_ORA, type SceltaRisultato } from '../../lib/partita'
 import type { Partita } from '../../types'
 import { useSeason } from '../../season/SeasonContext'
 import { StampaCalendario } from './StampaCalendario'
 import { RinvioModale } from './RinvioModale'
+import { CampiRisultato } from './CampiRisultato'
 
 const { Text } = Typography
 
@@ -113,7 +113,7 @@ export function Partite() {
         if (statoF === 'programma' && (!programma || inAttesaDiRecupero(p))) return false
         if (statoF === 'rinviate' && !inAttesaDiRecupero(p)) return false
         // esito e porta valgono solo per le partite già giocate
-        if (esitoF && (programma || esito(p).label !== esitoF)) return false
+        if (esitoF === 'T' ? programma || !p.tavolino : esitoF && (programma || esito(p).label !== esitoF)) return false
         if (portaF && programma) return false
         if (portaF === 'inviolata' && p.golSubiti !== 0) return false
         if (portaF === 'subito' && p.golSubiti === 0) return false
@@ -128,7 +128,7 @@ export function Partite() {
 
   function apriNuova() {
     form.resetFields()
-    form.setFieldsValue({ data: oggiIso(), inCasa: true, amichevole: false, giocata: true, golFatti: 0, golSubiti: 0 })
+    form.setFieldsValue({ data: oggiIso(), inCasa: true, amichevole: false, giocata: true, tavolino: 'campo', golFatti: 0, golSubiti: 0 })
     setModale(true)
   }
 
@@ -140,6 +140,7 @@ export function Partite() {
     torneoId?: string
     amichevole?: boolean
     giocata?: boolean
+    tavolino?: SceltaRisultato
     golFatti: number
     golSubiti: number
     note?: string
@@ -153,8 +154,7 @@ export function Partite() {
       torneoId: v.torneoId || undefined,
       amichevole: v.amichevole || undefined,
       giocata,
-      golFatti: giocata ? (v.golFatti ?? 0) : 0,
-      golSubiti: giocata ? (v.golSubiti ?? 0) : 0,
+      ...datiRisultato(v, giocata),
       note: v.note?.trim() || undefined,
       marcatori: [],
       assist: [],
@@ -228,6 +228,7 @@ export function Partite() {
               {p.golFatti} - {p.golSubiti}
             </b>{' '}
             <Tag color={e.color}>{e.label}</Tag>
+            {p.tavolino && <Tag title={etichettaTavolino(p)}>Tavolino</Tag>}
           </span>
         )
       },
@@ -343,6 +344,7 @@ export function Partite() {
                     { value: 'V', label: 'Vittorie' },
                     { value: 'P', label: 'Pareggi' },
                     { value: 'S', label: 'Sconfitte' },
+                    { value: 'T', label: 'Decise a tavolino' },
                   ]}
                 />
               </FiltroCampo>
@@ -429,6 +431,7 @@ export function Partite() {
                             {p.golFatti} - {p.golSubiti}
                           </span>
                           <Tag color={e.color}>{e.label}</Tag>
+                          {p.tavolino && <Tag title={etichettaTavolino(p)}>Tavolino</Tag>}
                         </>
                       )}
                     </div>
@@ -541,20 +544,7 @@ export function Partite() {
           >
             <Switch />
           </Form.Item>
-          {giocataForm !== false && (
-            <Row gutter={12}>
-              <Col span={12}>
-                <Form.Item label="Gol fatti" name="golFatti">
-                  <InputNumber min={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item label="Gol subiti" name="golSubiti">
-                  <InputNumber min={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-            </Row>
-          )}
+          {giocataForm !== false && <CampiRisultato />}
           <Form.Item label="Note (facoltative)" name="note">
             <Input autoComplete="off" />
           </Form.Item>

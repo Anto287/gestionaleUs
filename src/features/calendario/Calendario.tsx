@@ -76,7 +76,7 @@ export function Calendario() {
         data: p.data,
         ora: p.ora,
         tipo: 'partita',
-        titolo: `${giocata ? `${clubLabel} ${p.golFatti}-${p.golSubiti}` : 'Partita vs'} ${p.avversario} (${p.inCasa ? 'casa' : 'trasferta'})`,
+        titolo: `${giocata ? `${clubLabel} ${p.golFatti}-${p.golSubiti}${p.tavolino ? ' (tav.)' : ''}` : 'Partita vs'} ${p.avversario} (${p.inCasa ? 'casa' : 'trasferta'})`,
       })
     }
     for (const a of allenamenti) {

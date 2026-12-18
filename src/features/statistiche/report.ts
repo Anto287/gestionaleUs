@@ -96,7 +96,7 @@ export async function esportaReportStagione(d: DatiReport): Promise<void> {
         formatData(p.data, true),
         p.avversario,
         p.inCasa ? 'Casa' : 'Trasferta',
-        `${p.golFatti} - ${p.golSubiti}`,
+        `${p.golFatti} - ${p.golSubiti}${p.tavolino ? ' (a tavolino)' : ''}`,
         esitoPartita(p).label,
       ]),
     )}

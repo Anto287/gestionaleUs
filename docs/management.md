@@ -120,6 +120,27 @@ Sono mostrati la classifica e i risultati pubblicati nel comunicato, con data e 
 
 Ogni cinque minuti viene controllata la presenza di un nuovo comunicato; l’indice del sito è in cache server per cinque minuti. Lo stesso PDF già letto è riutilizzato nel browser per un massimo di quindici minuti. **Aggiorna** forza anche la rilettura del PDF, utile quando UISP corregge un allegato mantenendo lo stesso indirizzo. Le immagini e i nominativi nelle altre sezioni del PDF non vengono importati. La lettura del documento avviene nel browser; lo script Google recupera soltanto i file dal dominio ufficiale fissato nel codice, senza inoltrare chiavi di altri servizi.
 
+### Classifica condivisa sul server (dicembre 2026)
+
+UISP Modena non offre un’API: pubblica solo i comunicati PDF. Per non leggere il PDF a ogni apertura, lo script conserva la classifica già elaborata (azione `standingsSalva`, chiave `US_UISP_…` nelle Proprietà script). Il primo dispositivo che vede un comunicato nuovo legge il PDF e invia al server classifica e risultati; da quel momento `standings` restituisce direttamente i dati JSON a tutti gli altri dispositivi. Il server accetta soltanto la lettura dell’ultimo comunicato della stagione configurata, con valori controllati, e la sostituisce quando esce il comunicato successivo o quando qualcuno preme **Rileggi PDF**.
+
+Il lettore non dipende da un formato fisso dei link (a dicembre 2026 UISP è passata da `upload/c_allegati/file/1/<id>.pdf` a `ajax.php?mod=download…&id=N`): per ogni comunicato raccoglie tutti gli indirizzi del sito che lo riguardano, anche semplici link con il titolo «Comunicato n. … del gg/mm/aaaa», segue i reindirizzamenti dentro il dominio ufficiale e usa il primo che scarica davvero un PDF (verifica ripetuta al massimo ogni 6 ore). Il blocco è `backend/apps-script/classifica.gs`, incluso in `Aggiornamento-US.gs`.
+
+**Indirizzo dei comunicati (solo admin).** In **Impostazioni → Classifica**, con fonte UISP, il campo facoltativo *Indirizzo dei comunicati* stabilisce da dove prendere il PDF, senza modificare il codice:
+
+- una **pagina con l’elenco dei comunicati** (anche su un altro sito): si usa il comunicato più recente, riconosciuto dal titolo «Comunicato … del gg/mm/aaaa», tra i link dello stesso sito della pagina;
+- un **link diretto al PDF**: la data mostrata è quella dell’ultima modifica del file, o il giorno in cui quel contenuto è stato visto la prima volta. Se allo stesso link viene pubblicato un PDF diverso, la classifica viene riletta;
+- **vuoto**: ricerca automatica dell’archivio «Comunicati AAAA/AAAA» su calcio.uispmodena.it.
+
+Sono accettati solo indirizzi `https`. L’indirizzo si salva per stagione insieme a categoria e girone, e dopo il salvataggio viene verificato subito, indicando il comunicato trovato o l’errore.
+
+Se comunque la fonte non è leggibile (pagina riorganizzata, dominio cambiato, sito fermo):
+
+- il server mostra l’ultima classifica salvata con un avviso, anche sui dispositivi che non l’avevano mai aperta;
+- dalla pagina **Classifica** il pulsante **Carica PDF del comunicato** legge un PDF scaricato a mano e lo condivide con tutti. La copia caricata a mano vale finché sul sito non compare un comunicato con data successiva al caricamento, poi si torna alla lettura automatica.
+
+L’unica API vera per questo campionato è quella a pagamento di Tuttocampo (vedi sotto): se in futuro si attiva, si configura come **API JSON** con un adattatore.
+
 ### Aggiornamento Apps Script per UISP
 
 Questa nuova fonte richiede un aggiornamento rispetto al precedente blocco che supportava soltanto API JSON:

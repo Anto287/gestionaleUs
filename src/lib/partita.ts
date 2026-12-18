@@ -36,20 +36,27 @@ export function sommaEventi(eventi?: EventoGol[]): number {
 export function problemiPartita(p: Partita, nome: (id: string) => string): string[] {
   const out: string[] = []
   const giocata = p.giocata !== false
+  // a tavolino i gol del campo possono superare il punteggio assegnato
+  const tavolino = giocata && !!p.tavolino
   const golMarcatori = sommaEventi(p.marcatori)
   const golAssist = sommaEventi(p.assist)
   const titolari = p.titolari ?? []
   const subentrati = p.subentrati ?? []
 
-  if (giocata && golMarcatori > p.golFatti)
+  if (giocata && !tavolino && golMarcatori > p.golFatti)
     out.push(`I marcatori sommano ${golMarcatori} gol, ma la squadra ne ha fatti ${p.golFatti}.`)
-  if (giocata && golAssist > p.golFatti)
+  if (giocata && !tavolino && golAssist > p.golFatti)
     out.push(`Gli assist sommano ${golAssist}, ma i gol fatti sono ${p.golFatti}.`)
   if (
     !giocata &&
     (golMarcatori || golAssist || (p.ammoniti ?? []).length || (p.espulsi ?? []).length)
   )
     out.push('La partita è in programma ma ha già eventi segnati: imposta il risultato o toglili.')
+
+  if (p.tavolino === 'vinta' && giocata && p.golFatti <= p.golSubiti)
+    out.push('È segnata come vittoria a tavolino ma i gol fatti non superano quelli subiti.')
+  if (p.tavolino === 'persa' && giocata && p.golFatti >= p.golSubiti)
+    out.push('È segnata come sconfitta a tavolino ma i gol fatti non sono meno di quelli subiti.')
 
   if (titolari.length > MAX_TITOLARI)
     out.push(`Ci sono ${titolari.length} titolari: in campo dal 1' vanno al massimo ${MAX_TITOLARI}.`)
@@ -68,4 +75,33 @@ export function problemiPartita(p: Partita, nome: (id: string) => string): strin
     controlla((p.assist ?? []).map((m) => m.giocatoreId), 'gli assist')
   }
   return out
+}
+
+/** Come si è deciso il risultato: sul campo o dal giudice sportivo. */
+export type SceltaRisultato = 'campo' | 'vinta' | 'persa'
+
+/** Punteggio di una gara assegnata a tavolino (3-0 o 0-3). */
+export const GOL_TAVOLINO = 3
+
+export function sceltaRisultato(p: Pick<Partita, 'tavolino'>): SceltaRisultato {
+  return p.tavolino === 'vinta' || p.tavolino === 'persa' ? p.tavolino : 'campo'
+}
+
+/** Risultato da salvare a partire dai campi del modulo. */
+export function datiRisultato(
+  v: { tavolino?: SceltaRisultato; golFatti?: number; golSubiti?: number },
+  giocata: boolean,
+): Pick<Partita, 'golFatti' | 'golSubiti' | 'tavolino'> {
+  if (!giocata) return { golFatti: 0, golSubiti: 0, tavolino: undefined }
+  return {
+    golFatti: v.golFatti ?? 0,
+    golSubiti: v.golSubiti ?? 0,
+    tavolino: v.tavolino === 'vinta' || v.tavolino === 'persa' ? v.tavolino : undefined,
+  }
+}
+
+/** Testo da affiancare al risultato, es. "Vittoria a tavolino"; vuoto se deciso sul campo. */
+export function etichettaTavolino(p: Pick<Partita, 'tavolino' | 'giocata'>): string {
+  if (p.giocata === false || !p.tavolino) return ''
+  return p.tavolino === 'vinta' ? 'Vittoria a tavolino' : 'Sconfitta a tavolino'
 }

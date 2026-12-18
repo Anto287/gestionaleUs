@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { fixtures } from './fixtures.mjs'
@@ -11,12 +11,14 @@ try {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
     const page = await context.newPage(), data = fixtures(), errors = []
-    let saved, downloads = 0, next = false, offline = false
+    let saved, shared, manuale, downloads = 0, next = false, offline = false, rotto = false
     page.on('pageerror', (e) => errors.push(e.message))
     await page.addInitScript(() => { localStorage.setItem('usriolunato:__secret', 'test-only'); localStorage.setItem('usriolunato:__management_token', 'test-session') })
     await context.route('https://script.google.com/**', async (route) => {
       const b = route.request().postDataJSON(), res = { ok: true }
       if (offline && b.action === 'standings') return route.abort()
+      if (rotto && b.action === 'standings') return route.fulfill({ json: { ok: false, error: 'Nessun comunicato settimanale UISP trovato: il sito potrebbe aver cambiato formato.', tipo: 'uisp', categoria: '3', girone: 'B' } })
+      if (b.action === 'standingsSalva' && b.manuale) { manuale = b; return route.fulfill({ json: { ok: true } }) }
       if (b.action === 'seasons') Object.assign(res, { stagioni: ['2026/27'], attiva: '2026/27' })
       if (b.action === 'listAll') res.liste = b.richieste.map((r) => ({ collection: r.collection, items: data[r.collection] || [] }))
       if (b.action === 'list') res.items = data[b.collection] || []
@@ -25,6 +27,8 @@ try {
       if (b.action === 'managementStandingsConfig') res.config = { tipo: 'uisp', categoria: '3', girone: 'B' }
       if (b.action === 'managementSaveStandings') saved = b.config
       if (b.action === 'standings') Object.assign(res, { tipo: 'uisp', categoria: '3', girone: 'B', pdfUrl: `https://calcio.uispmodena.it/upload/c_allegati/file/1/${next ? 996 : 995}.pdf`, comunicato: next ? '2026-11-04' : '2026-10-28' })
+      if (b.action === 'standingsSalva') shared = b
+      if (b.action === 'standings' && shared?.comunicato === res.comunicato && shared?.pdfUrl === res.pdfUrl) Object.assign(res, { righe: shared.righe, risultati: shared.risultati })
       if (b.action === 'standingsPdf') { downloads++; Object.assign(res, { pdfUrl: `https://calcio.uispmodena.it/upload/c_allegati/file/1/${next ? 996 : 995}.pdf`, dataBase64: readFileSync(new URL('./fixtures/uisp-girone.base64.txt', import.meta.url), 'utf8').trim() }) }
       await route.fulfill({ json: res })
     })
@@ -32,8 +36,17 @@ try {
     await page.getByRole('heading', { name: 'Classifica', exact: true }).waitFor()
     await page.getByRole('combobox', { name: 'Categoria UISP', exact: true }).waitFor()
     assert.equal(await page.getByLabel('URL HTTPS dell’API', { exact: true }).count(), 0)
+    const indirizzo = page.getByLabel('Indirizzo dei comunicati', { exact: true })
+    await indirizzo.fill('http://non-sicuro.it/comunicati')
     await page.getByRole('button', { name: 'Salva fonte per 2026/27', exact: true }).click()
-    await page.waitForTimeout(300)
+    await page.getByText('Inserisci un indirizzo che inizia con https://').waitFor()
+    assert.equal(saved, undefined, 'indirizzo non valido: nessun salvataggio')
+    await indirizzo.fill('https://calcio.uispmodena.it/comunicati-2026%252F2027')
+    await page.getByRole('button', { name: 'Salva fonte per 2026/27', exact: true }).click()
+    await page.getByText('Trovato il comunicato del 28/10/2026.').waitFor()
+    assert.equal(saved.fonteUrl, 'https://calcio.uispmodena.it/comunicati-2026%252F2027')
+    await page.locator('.ant-card').filter({ has: indirizzo }).screenshot({ path: `/tmp/us-classifica-preview/impostazioni-${width}.png` })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
     assert.equal(saved.tipo, 'uisp')
     assert.equal(saved.categoria, '3')
     assert.equal(saved.girone, 'B')
@@ -54,6 +67,14 @@ try {
     await page.getByRole('cell', { name: 'RIOLUNATO U.S', exact: true }).waitFor()
     await page.waitForTimeout(500)
     assert.equal(downloads, 1, 'cache persistente anche dopo reload')
+    assert.equal(shared?.righe?.length, 10, 'lettura condivisa sul server')
+    // Un altro dispositivo (nessuna copia locale) riceve i dati dal server, senza PDF.
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('classifica:')).forEach((k) => localStorage.removeItem(k)))
+    await page.reload()
+    await page.getByRole('cell', { name: 'RIOLUNATO U.S', exact: true }).waitFor()
+    await page.getByRole('heading', { name: 'Risultati del girone', exact: true }).waitFor()
+    await page.waitForTimeout(500)
+    assert.equal(downloads, 1, 'classifica dal server: nessun download del PDF')
     next = true
     await page.getByRole('button', { name: 'Aggiorna classifica', exact: true }).click()
     await page.getByText('Comunicato del 04/11/2026', { exact: true }).waitFor()
@@ -93,6 +114,21 @@ try {
     await page.getByRole('button', { name: 'Aggiorna classifica', exact: true }).click()
     await page.getByText('Mostriamo l’ultima copia salvata', { exact: true }).waitFor()
     await page.getByRole('cell', { name: 'RIOLUNATO U.S', exact: true }).waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
+    // Sito UISP cambiato e nessuna copia: si carica il PDF del comunicato a mano.
+    offline = false
+    rotto = true
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('classifica:')).forEach((k) => localStorage.removeItem(k)))
+    await page.reload()
+    await page.getByText('Impossibile caricare la classifica', { exact: true }).waitFor()
+    await page.screenshot({ path: `/tmp/us-classifica-preview/errore-${width}.png`, fullPage: true })
+    const file = '/tmp/us-classifica-preview/comunicato.pdf'
+    writeFileSync(file, Buffer.from(readFileSync(new URL('./fixtures/uisp-girone.base64.txt', import.meta.url), 'utf8').trim(), 'base64'))
+    await page.locator('input[type=file]').setInputFiles(file)
+    await page.getByText(/^Comunicato caricato a mano il/).waitFor({ timeout: 20000 })
+    await page.getByRole('cell', { name: 'RIOLUNATO U.S', exact: true }).waitFor()
+    assert.equal(manuale?.righe?.length, 10, 'classifica caricata a mano condivisa col server')
+    await page.screenshot({ path: `/tmp/us-classifica-preview/manuale-${width}.png`, fullPage: true })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
     assert.deepEqual(errors, [])
     await context.close()

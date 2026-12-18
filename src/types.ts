@@ -126,6 +126,12 @@ export interface Partita {
    */
   giocata?: boolean
   rinvii?: RinvioPartita[]
+  /**
+   * Risultato deciso dal giudice sportivo: 'vinta' o 'persa' a tavolino.
+   * golFatti/golSubiti contengono il punteggio assegnato (di solito 3-0 o 0-3).
+   * Assente = risultato del campo.
+   */
+  tavolino?: 'vinta' | 'persa'
   golFatti: number
   golSubiti: number
   marcatori: EventoGol[]

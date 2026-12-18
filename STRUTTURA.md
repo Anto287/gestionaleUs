@@ -32,7 +32,7 @@ Le cartelle sono sotto [src/features](src/features/). Le funzioni di dominio riu
 
 1. **Dirigenza.** La pagina usa useCollection. DataProvider coordina caricamento, aggiornamento ottimistico e scritture. driveStore invia le richieste a Apps Script. Controlla se una tabella è globale o stagionale prima di cambiare chiavi o formati.
 2. **Tesserati.** La rotta `#/tesserati` usa `tesseratoLeggi` separatamente dai provider della dirigenza. Il server determina giocatore e stagione dal codice. Mantieni espliciti i campi restituiti e prova revoca, scadenza e separazione dei profili. La visibilità nel menu non concede permessi.
-3. **Backend.** In [backend/apps-script](backend/apps-script/) trovi il sorgente base e i blocchi storici. Modifica i moduli delta-opzionale, conflitti-opzionale, backup-tabelle o tesserati. Esegui `npm run backend:build` e `npm run backend:check` e includi nella modifica anche il file generato `Aggiornamento-US.gs`. Questo file sostituisce il blocco V2 in fondo al sorgente completo. Evita duplicati. Conserva chiavi e ID privati fuori da Git.
+3. **Backend.** In [backend/apps-script](backend/apps-script/) trovi il sorgente base e i blocchi storici. Modifica i moduli delta-opzionale, conflitti-opzionale, backup-tabelle, tesserati o classifica. Esegui `npm run backend:build` e `npm run backend:check` e includi nella modifica anche il file generato `Aggiornamento-US.gs`. Questo file sostituisce il blocco V2 in fondo al sorgente completo. Evita duplicati. Conserva chiavi e ID privati fuori da Git.
 
 ## Prove e rilascio
 

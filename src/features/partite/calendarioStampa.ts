@@ -76,7 +76,7 @@ function incontro(p: Partita): string {
 function risultato(p: Partita): string {
   if (p.giocata === false) return ''
   const [a, b] = p.inCasa ? [p.golFatti, p.golSubiti] : [p.golSubiti, p.golFatti]
-  return `${a} - ${b}`
+  return `${a} - ${b}${p.tavolino ? ' (tav.)' : ''}`
 }
 
 function competizione(p: Partita, o: OpzioniCalendario): string {

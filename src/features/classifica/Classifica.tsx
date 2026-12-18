@@ -1,13 +1,14 @@
 import { useManagement } from '../../management/useManagement'
 import { App, Popconfirm } from 'antd'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Empty, Skeleton, Table, Space, Switch } from 'antd'
+import { Alert, Button, Empty, Skeleton, Table, Space, Switch, Upload } from 'antd'
 import { useSearchParams } from 'react-router-dom'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { logoSquadra } from '../../lib/loghi'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { useSeason } from '../../season/SeasonContext'
-import { ReloadOutlined, ShareAltOutlined } from '@ant-design/icons'
+import { ReloadOutlined, ShareAltOutlined, UploadOutlined } from '@ant-design/icons'
+import { oggiIso } from '../../lib/format'
 import { EsportaClassifica } from './EsportaClassifica'
 import { nostraSquadra } from './esporta'
 import type { RisultatoUisp } from '../../lib/uisp'
@@ -20,6 +21,19 @@ import {
   type RigaClassifica as Riga,
   type DatiClassifica as Risposta,
 } from '../../lib/classificaCache'
+/** Errore della fonte UISP: porta categoria e girone per il caricamento a mano del PDF. */
+class ErroreUisp extends Error {
+  fonte?: { categoria: string; girone: string }
+  constructor(messaggio: string, fonte?: { categoria: string; girone: string }) { super(messaggio); this.fonte = fonte }
+}
+const leggiBase64 = (file: File) => new Promise<string>((ok, ko) => {
+  const fr = new FileReader()
+  fr.onload = () => ok(String(fr.result).split(',')[1] ?? '')
+  fr.onerror = () => ko(fr.error)
+  fr.readAsDataURL(file)
+})
+// Letture già condivise col server in questa sessione: niente invii ripetuti ogni 5 minuti.
+const condivisi = new Set<string>()
 export function Classifica() {
   const { attiva } = useSeason()
   return <ClassificaStagione key={attiva} stagione={attiva} />
@@ -35,6 +49,8 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
   const [dettagli, setDettagli] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   const [searchParams] = useSearchParams()
   const [esporta, setEsporta] = useState(() => searchParams.get('esporta') === '1')
+  const [fonteErrore, setFonteErrore] = useState<{ categoria: string; girone: string }>()
+  const [caricando, setCaricando] = useState(false)
   const copia = useRef(data)
   const forza = useRef(false)
   useEffect(() => {
@@ -49,23 +65,44 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
         const secret = getSecret()
         const r = await richiestaClassifica(`${stagione}|${secret}|${force}`, async () => {
           const r = await callDrive({ action: 'standings', season: stagione, secret })
-          if (!r.ok) throw new Error(r.error || 'Classifica non disponibile')
-          if (r.tipo === 'uisp') {
+          if (!r.ok) throw new ErroreUisp(r.error || 'Classifica non disponibile', r.tipo === 'uisp' && r.categoria && r.girone ? { categoria: r.categoria, girone: r.girone } : undefined)
+          // UISP: il server restituisce già classifica e risultati del comunicato
+          // quando un dispositivo li ha letti. Il PDF si apre solo per un comunicato
+          // nuovo (una volta a settimana) o con «Rileggi PDF».
+          if (r.tipo === 'uisp' && (force || !r.righe?.length)) {
             const cached = copia.current
-            if (!force && stessoComunicato(cached, r)) return { ...r, righe: cached!.righe, risultati: cached!.risultati, avvisoRisultati: cached!.avvisoRisultati }
-            const [file, reader] = await Promise.all([
-              callDrive({ action: 'standingsPdf', season: stagione, secret }),
-              import('../../lib/uispPdf'),
-            ])
-            if (!file.ok) throw new Error(file.error || 'Comunicato UISP non disponibile')
-            if (file.pdfUrl !== r.pdfUrl) throw new Error('È disponibile un nuovo comunicato. Premi Aggiorna per rileggerlo.')
-            Object.assign(r, await reader.leggiPdfUisp(file.dataBase64, r.categoria, r.girone))
+            if (!force && stessoComunicato(cached, r)) {
+              Object.assign(r, { righe: cached!.righe, risultati: cached!.risultati, avvisoRisultati: cached!.avvisoRisultati })
+            } else {
+              const [file, reader] = await Promise.all([
+                callDrive({ action: 'standingsPdf', season: stagione, secret }),
+                import('../../lib/uispPdf'),
+              ])
+              if (!file.ok) throw new Error(file.error || 'Comunicato UISP non disponibile')
+              if (file.pdfUrl !== r.pdfUrl) throw new Error('È disponibile un nuovo comunicato. Premi Aggiorna per rileggerlo.')
+              Object.assign(r, await reader.leggiPdfUisp(file.dataBase64, r.categoria, r.girone))
+            }
+            // Condivide la lettura con gli altri dispositivi. Uno script non aggiornato
+            // risponde «azione sconosciuta»: la classifica resta valida comunque.
+            const chiave = `${stagione}|${r.pdfUrl}|${r.comunicato}|${r.versione ?? ''}`
+            if (force || !condivisi.has(chiave)) {
+              condivisi.add(chiave)
+              void callDrive({
+                action: 'standingsSalva', season: stagione, secret, pdfUrl: r.pdfUrl, comunicato: r.comunicato, versione: r.versione,
+                righe: r.righe, risultati: r.risultati, avvisoRisultati: r.avvisoRisultati,
+              }).catch(() => undefined)
+            }
           }
           salvaClassificaCache(stagione, r)
           return r
         })
         if (active) { copia.current = r; setData(r); setError('') }
-      } catch (e) { if (active) setError((e as Error).message) }
+      } catch (e) {
+        if (active) {
+          setError((e as Error).message)
+          if (e instanceof ErroreUisp && e.fonte) setFonteErrore(e.fonte)
+        }
+      }
       finally { loading = false; if (active) setBusy(false) }
     }
     void carica()
@@ -75,15 +112,42 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void carica() }, 300000)
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('online', torna); document.removeEventListener('visibilitychange', torna) }
   }, [stagione, refresh])
+  const fonteUisp = data?.tipo === 'uisp' && data.categoria && data.girone ? { categoria: data.categoria, girone: data.girone } : fonteErrore
+  // Rete di sicurezza se il sito UISP cambia: il PDF del comunicato si carica a mano,
+  // si legge qui e si condivide con gli altri dispositivi.
+  async function caricaPdf(file: File) {
+    if (!fonteUisp) return
+    setCaricando(true)
+    try {
+      if (file.size > 10_000_000) throw new Error('PDF troppo grande: massimo 10 MB')
+      const firma = new TextDecoder().decode(new Uint8Array(await file.slice(0, 5).arrayBuffer()))
+      if (firma !== '%PDF-') throw new Error('Il file scelto non è un PDF')
+      const [base64, reader] = await Promise.all([leggiBase64(file), import('../../lib/uispPdf')])
+      const letti = await reader.leggiPdfUisp(base64, fonteUisp.categoria, fonteUisp.girone)
+      const r: Risposta = { tipo: 'uisp', ...fonteUisp, pdfUrl: '', comunicato: oggiIso(), manuale: true, ...letti }
+      copia.current = r
+      setData(r)
+      setError('')
+      salvaClassificaCache(stagione, r)
+      const salvata = await callDrive({ action: 'standingsSalva', manuale: true, season: stagione, secret: getSecret(), righe: r.righe, risultati: r.risultati, avvisoRisultati: r.avvisoRisultati }).catch(() => ({ ok: false }))
+      if (salvata.ok) message.success('Classifica caricata e condivisa con gli altri dispositivi')
+      else message.warning('Classifica caricata su questo dispositivo, ma non è stato possibile condividerla')
+    } catch (e) { message.error((e as Error).message) }
+    finally { setCaricando(false) }
+  }
+  const pulsanteCarica = (testo: string) => fonteUisp && <Upload accept="application/pdf,.pdf" showUploadList={false} beforeUpload={(f) => { void caricaPdf(f); return false }}>
+    <Button type="link" size="small" icon={<UploadOutlined aria-hidden />} loading={caricando}>{testo}</Button>
+  </Upload>
   return <div className="classifica-page">
     <PageHeader titolo="Classifica" sottotitolo={`Campionato · ${stagione}`} azioni={<Space><Button aria-label="Aggiorna classifica" icon={<ReloadOutlined aria-hidden />} loading={busy} onClick={() => setRefresh((n) => n + 1)}>Aggiorna classifica</Button><Button aria-label="Esporta classifica" icon={<ShareAltOutlined aria-hidden />} type="primary" disabled={!data?.righe?.length} onClick={() => setEsporta((v) => !v)} aria-expanded={esporta}>Esporta classifica</Button></Space>} />
-    {error && data && <Alert type="warning" showIcon message="Mostriamo l’ultima copia salvata" description={error} style={{ marginBottom: 16 }} />}
-    {busy && !data ? <Skeleton active /> : error && !data ? <Alert type="error" message="Impossibile caricare la classifica" description={error} /> : data?.tipo === 'widget' ? <Alert type="warning" showIcon message="La fonte di questa stagione usa ancora un widget" description="Per visualizzare la classifica interna con i loghi, configura UISP Modena oppure una fonte API JSON in Impostazioni → Classifica. Un collegamento al widget non fornisce i dati della tabella." />
+    {error && data && <Alert type="warning" showIcon message="Mostriamo l’ultima copia salvata" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} style={{ marginBottom: 16 }} />}
+    {!error && data?.avviso && <Alert type="warning" showIcon message="Classifica salvata" description={<>{data.avviso}{pulsanteCarica('Carica il PDF del comunicato')}</>} style={{ marginBottom: 16 }} />}
+    {busy && !data ? <Skeleton active /> : error && !data ? <Alert type="error" message="Impossibile caricare la classifica" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} /> : data?.tipo === 'widget' ? <Alert type="warning" showIcon message="La fonte di questa stagione usa ancora un widget" description="Per visualizzare la classifica interna con i loghi, configura UISP Modena oppure una fonte API JSON in Impostazioni → Classifica. Un collegamento al widget non fornisce i dati della tabella." />
     : (data?.tipo === 'api' || data?.tipo === 'uisp') ? <>
       <div className="classifica-fonte">
-        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `Comunicato del ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${new Date(data.aggiornato!).toLocaleString('it-IT')}`}</p></div>
-        <span className="classifica-stato" role="status">{busy ? 'Verifica aggiornamenti…' : error ? 'Copia salvata' : 'Fonte verificata'}</span>
-        {data.tipo === 'uisp' && <div className="classifica-source-note"><span>Aggiornamento settimanale, non in tempo reale.</span> <a href={data.pdfUrl} target="_blank" rel="noopener noreferrer">Comunicato ufficiale ↗</a><Button type="link" size="small" disabled={busy} onClick={() => { forza.current = true; setRefresh((n) => n + 1) }}>Rileggi PDF</Button></div>}
+        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${new Date(data.aggiornato!).toLocaleString('it-IT')}`}</p></div>
+        <span className="classifica-stato" role="status">{busy ? 'Verifica aggiornamenti…' : error || data.avviso ? 'Copia salvata' : data.manuale ? 'PDF caricato a mano' : 'Fonte verificata'}</span>
+        {data.tipo === 'uisp' && <div className="classifica-source-note"><span>Aggiornamento settimanale, non in tempo reale.</span> {data.pdfUrl && <a href={data.pdfUrl} target="_blank" rel="noopener noreferrer">Comunicato ufficiale ↗</a>}<Button type="link" size="small" disabled={busy} onClick={() => { forza.current = true; setRefresh((n) => n + 1) }}>Rileggi PDF</Button>{pulsanteCarica('Carica PDF')}</div>}
       </div>
       {sbloccato && !!data.righe?.length && !error && !busy && (
         <Popconfirm title="Pubblicare questa classifica per i tesserati?" okText="Pubblica" onConfirm={async () => {
@@ -100,7 +164,7 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
         ...[['punti', 'Pt'], ['giocate', 'G'], ...(dettagli ? [['vinte', 'V'], ['pareggiate', 'N'], ['perse', 'P'], ['golFatti', 'GF'], ['golSubiti', 'GS']] : [])].map(([dataIndex, title]) => ({ title, dataIndex, width: 46, className: dataIndex === 'punti' ? 'classifica-punti' : 'classifica-numero', render: (v: number | undefined) => v ?? '—' })),
       ]} />
       {data.tipo === 'uisp' && <>
-        <div className="classifica-toolbar classifica-results-title"><h2>Risultati del girone</h2><span>Dal comunicato del {data.comunicato?.split('-').reverse().join('/')}</span></div>
+        <div className="classifica-toolbar classifica-results-title"><h2>Risultati del girone</h2><span>{data.manuale ? 'Dal PDF caricato il' : 'Dal comunicato del'} {data.comunicato?.split('-').reverse().join('/')}</span></div>
         {data.avvisoRisultati && <Alert type="warning" showIcon message={data.avvisoRisultati} style={{ marginBottom: 12 }} />}
         <div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
         <Table<RisultatoUisp> className="classifica-desktop-results" size="small" rowKey="id" pagination={false} scroll={{ x: 600 }} dataSource={data.risultati} locale={{ emptyText: 'Nessun risultato del girone pubblicato in questo comunicato.' }} columns={[

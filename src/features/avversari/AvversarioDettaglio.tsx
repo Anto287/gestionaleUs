@@ -367,7 +367,7 @@ export function AvversarioDettaglio() {
                         {rinviata ? 'Data da definire' : formatData(p.data)} · {p.inCasa ? 'in casa' : 'in trasferta'}
                       </span>
                       <Tag color={colore} style={{ marginInlineEnd: 0 }}>
-                        {rinviata ? 'Rinviata' : programma ? 'In programma' : `${p.golFatti}-${p.golSubiti}`}
+                        {rinviata ? 'Rinviata' : programma ? 'In programma' : `${p.golFatti}-${p.golSubiti}${p.tavolino ? ' a tavolino' : ''}`}
                       </Tag>
                     </li>
                   )

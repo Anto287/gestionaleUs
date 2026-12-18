@@ -9,7 +9,6 @@ import {
   Col,
   Form,
   Input,
-  InputNumber,
   Modal,
   Popconfirm,
   Result,
@@ -25,12 +24,13 @@ import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
 import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
 import { formatData } from '../../lib/format'
-import { inAttesaDiRecupero, REGEX_ORA, problemiPartita, sommaEventi } from '../../lib/partita'
+import { datiRisultato, etichettaTavolino, inAttesaDiRecupero, REGEX_ORA, problemiPartita, sceltaRisultato, sommaEventi, type SceltaRisultato } from '../../lib/partita'
 import { COLORI } from '../../lib/chart'
 import { Cartellini } from './Cartellini'
 import { EventoEditor } from './EventoEditor'
 import { FormazioneCampo } from './FormazioneCampo'
 import { RinvioModale } from './RinvioModale'
+import { CampiRisultato } from './CampiRisultato'
 import { schedaDi } from '../../lib/avversari'
 import type { EventoGol, Partita } from '../../types'
 
@@ -112,10 +112,10 @@ export function PartitaDettaglio() {
   function apriModifica() {
     // via i valori (e gli errori) di un'apertura precedente
     form.resetFields()
-    form.setFieldsValue({ ...p!, amichevole: !!p!.amichevole, giocata: p!.giocata !== false })
+    form.setFieldsValue({ ...p!, amichevole: !!p!.amichevole, giocata: p!.giocata !== false, tavolino: sceltaRisultato(p!) })
     setModale(true)
   }
-  function salvaModifica(v: Partial<Partita>) {
+  function salvaModifica(v: Omit<Partial<Partita>, 'tavolino'> & { tavolino?: SceltaRisultato }) {
     const giocata = !rinviata && v.giocata !== false
     if (!giocata && (haEventi || haFormazione)) {
       message.error(
@@ -123,16 +123,16 @@ export function PartitaDettaglio() {
       )
       return
     }
+    const { tavolino, ...campi } = v
     update(p!.id, {
-      ...v,
+      ...campi,
       giocata,
       data: rinviata ? p!.data : v.data,
       ora: rinviata ? p!.ora : v.ora?.trim() || undefined,
       avversario: (v.avversario ?? p!.avversario).trim(),
       torneoId: v.torneoId || undefined,
       amichevole: v.amichevole || undefined,
-      golFatti: giocata ? (v.golFatti ?? 0) : 0,
-      golSubiti: giocata ? (v.golSubiti ?? 0) : 0,
+      ...datiRisultato({ golFatti: v.golFatti, golSubiti: v.golSubiti, tavolino }, giocata),
     })
     setModale(false)
   }
@@ -149,6 +149,8 @@ export function PartitaDettaglio() {
     p.golFatti > p.golSubiti ? COLORI.verde : p.golFatti < p.golSubiti ? COLORI.rosso : 'var(--testo-2)'
   const esitoTag = programma
     ? rinviata ? { color: 'orange', label: 'Rinviata' } : { color: 'gold', label: 'In programma' }
+    : p.tavolino
+      ? { color: p.tavolino === 'vinta' ? 'success' : 'error', label: etichettaTavolino(p) }
     : p.golFatti > p.golSubiti
       ? { color: 'success', label: 'Vittoria' }
       : p.golFatti < p.golSubiti
@@ -294,7 +296,7 @@ export function PartitaDettaglio() {
                 <EventoEditor
                   rosa={rosa}
                   value={p.marcatori ?? []}
-                  max={p.golFatti}
+                  max={p.tavolino ? undefined : p.golFatti}
                   onChange={(marcatori: EventoGol[]) => update(p.id, { marcatori })}
                 />
               </Card>
@@ -304,7 +306,7 @@ export function PartitaDettaglio() {
                 <EventoEditor
                   rosa={rosa}
                   value={p.assist ?? []}
-                  max={p.golFatti}
+                  max={p.tavolino ? undefined : p.golFatti}
                   onChange={(assist: EventoGol[]) => update(p.id, { assist })}
                 />
               </Card>
@@ -397,35 +399,7 @@ export function PartitaDettaglio() {
               <Switch />
             </Form.Item>
           )}
-          {!rinviata && giocataForm !== false && (
-            <Row gutter={12}>
-              <Col span={12}>
-                <Form.Item
-                  label="Gol fatti"
-                  name="golFatti"
-                  rules={[
-                    {
-                      validator: (_, v) =>
-                        (v ?? 0) >= minGolFatti
-                          ? Promise.resolve()
-                          : Promise.reject(
-                              new Error(
-                                `Fra marcatori e assist ne risultano già ${minGolFatti}: correggi prima quelli`,
-                              ),
-                            ),
-                    },
-                  ]}
-                >
-                  <InputNumber min={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item label="Gol subiti" name="golSubiti">
-                  <InputNumber min={0} style={{ width: '100%' }} />
-                </Form.Item>
-              </Col>
-            </Row>
-          )}
+          {!rinviata && giocataForm !== false && <CampiRisultato minGolFatti={minGolFatti} />}
           <Form.Item label="Note" name="note">
             <Input />
           </Form.Item>

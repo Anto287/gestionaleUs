@@ -226,7 +226,8 @@ export function calcolaAlbo(storico: StagioneStorico[]): Albo {
       for (const id of partita.titolari ?? []) somma(presenzeAnno, id, 1)
       for (const id of partita.subentrati ?? []) somma(presenzeAnno, id, 1)
 
-      if (esito === 'V') {
+      // i punteggi assegnati a tavolino non sono record del campo
+      if (esito === 'V' && !partita.tavolino) {
         const scarto = partita.golFatti - partita.golSubiti
         const rec = curiosita.vittoriaPiuLarga
         if (!rec || scarto > rec.gf - rec.gs) {
@@ -241,7 +242,7 @@ export function calcolaAlbo(storico: StagioneStorico[]): Albo {
       }
       const totaleReti = partita.golFatti + partita.golSubiti
       const spett = curiosita.partitaPiuSpettacolare
-      if (totaleReti > 0 && (!spett || totaleReti > spett.gf + spett.gs)) {
+      if (totaleReti > 0 && !partita.tavolino && (!spett || totaleReti > spett.gf + spett.gs)) {
         curiosita.partitaPiuSpettacolare = {
           stagione,
           data: partita.data,

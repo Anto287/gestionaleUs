@@ -6,7 +6,6 @@ import {
   Col,
   Form,
   Input,
-  InputNumber,
   Modal,
   Popconfirm,
   Row,
@@ -21,7 +20,8 @@ import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
 import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
 import { formatData, oggiIso } from '../../lib/format'
-import { REGEX_ORA, sommaEventi } from '../../lib/partita'
+import { datiRisultato, REGEX_ORA, sceltaRisultato, sommaEventi, type SceltaRisultato } from '../../lib/partita'
+import { CampiRisultato } from '../partite/CampiRisultato'
 import type { Allenamento, Appuntamento, Partita } from '../../types'
 
 const { Text } = Typography
@@ -46,6 +46,7 @@ interface Valori {
   torneoId?: string
   amichevole?: boolean
   giocata?: boolean
+  tavolino?: SceltaRisultato
   golFatti?: number
   golSubiti?: number
   luogo?: string
@@ -107,12 +108,13 @@ export function ImpegnoModale({
         amichevole: false,
         // una data passata è quasi sempre una partita già giocata
         giocata: selezione.data < oggiIso(),
+        tavolino: 'campo',
         golFatti: 0,
         golSubiti: 0,
       })
     } else if (selezione.kind === 'partita') {
       const p = selezione.item
-      form.setFieldsValue({ ...p, giocata: p.giocata !== false, amichevole: !!p.amichevole })
+      form.setFieldsValue({ ...p, giocata: p.giocata !== false, amichevole: !!p.amichevole, tavolino: sceltaRisultato(p) })
     } else {
       form.setFieldsValue(selezione.item)
     }
@@ -142,8 +144,7 @@ export function ImpegnoModale({
         torneoId: v.torneoId || undefined,
         amichevole: v.amichevole || undefined,
         giocata: g,
-        golFatti: g ? (v.golFatti ?? 0) : 0,
-        golSubiti: g ? (v.golSubiti ?? 0) : 0,
+        ...datiRisultato(v, g),
         note: pulisci(v.note),
       }
       if (nuovo) partiteColl.add({ ...dati, marcatori: [], assist: [], ammoniti: [], espulsi: [] })
@@ -333,31 +334,7 @@ export function ImpegnoModale({
                 </Form.Item>
               </Col>
             </Row>
-            {giocata !== false && (
-              <Row gutter={12}>
-                <Col span={12}>
-                  <Form.Item
-                    label="Gol fatti"
-                    name="golFatti"
-                    rules={[
-                      {
-                        validator: (_, v) =>
-                          (v ?? 0) >= minGolFatti
-                            ? Promise.resolve()
-                            : Promise.reject(new Error(`Fra marcatori e assist ne risultano già ${minGolFatti}`)),
-                      },
-                    ]}
-                  >
-                    <InputNumber min={0} precision={0} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Gol subiti" name="golSubiti">
-                    <InputNumber min={0} precision={0} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-            )}
+            {giocata !== false && <CampiRisultato minGolFatti={minGolFatti} />}
           </>
         )}
 
