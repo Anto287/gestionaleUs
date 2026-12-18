@@ -81,7 +81,15 @@ jobs:
           if ! node --input-type=module -e "import { chromium } from 'playwright'; const browser = await chromium.launch({ headless: true }); await browser.close();"; then
             npx playwright install-deps chromium
           fi
-      - run: npm run test:${{ matrix.suite }}
+      - name: Prove nel browser
+        run: |
+          set -o pipefail
+          npm run test:${{ matrix.suite }} 2>&1 | tee /tmp/esito-prove.log
+      - name: Riporta l’errore delle prove
+        if: failure()
+        run: |
+          testo="$(tail -n 40 /tmp/esito-prove.log | sed 's/%/%25/g; s/\r/%0D/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+          echo "::error title=Prove ${{ matrix.suite }}::$testo"
       - run: npm run preview:pr
         if: matrix.suite == 'demo'
       - uses: actions/upload-artifact@v4

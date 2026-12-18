@@ -14,6 +14,9 @@ function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim()
 }
 
+// Commit che non cambiano l’app (prove, documentazione, manutenzione): non spostano la versione.
+const SENZA_RILASCIO = /^(test|docs|chore|ci|build|style|refactor)(?:\([^)]+\))?:\s+\S/
+
 function modifica(titolo) {
   const match = /^(fix|feat|perf)(?:\([^)]+\))?(!)?:\s+(\S.*)$/.exec(titolo)
   if (!match || (match[1] !== 'feat' && match[2])) {
@@ -47,6 +50,7 @@ for (let i = 0; i + 2 < campi.length; i += 3) {
   const [oggetto, ...corpo] = messaggio.split('\n')
   const merge = /^Merge pull request #(\d+) from /.exec(oggetto)
   const titolo = merge ? corpo.find((riga) => riga.trim())?.trim() ?? oggetto : oggetto
+  if (SENZA_RILASCIO.test(titolo)) continue
   const { tipo, salto, nota } = modifica(titolo)
   const squash = / \(#(\d+)\)$/.exec(nota)
   const numero = Number(merge?.[1] ?? squash?.[1] ?? 0)
