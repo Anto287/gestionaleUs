@@ -56,6 +56,7 @@ import type {
 Giocatore
 } from '../../types'
 import { seduteSvolte } from '../../lib/allenamenti'
+import { SqualificheHome } from './SqualificheHome'
 
 const { Title, Text } = Typography
 
@@ -369,6 +370,8 @@ export function Dashboard() {
           />
         </Col>
       </Row>
+
+      <SqualificheHome />
 
       <Card
         title="Da fare"

@@ -1,9 +1,18 @@
 import { useState } from 'react'
-import { Button, Card, Select, Tag, Typography } from 'antd'
+import { Button, Card, InputNumber, Select, Tag, Typography } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { isDirigente, isGiocatore } from '../../lib/categoria'
 import type { Distinta, Giocatore, Partita } from '../../types'
 import { chiaveGara } from '../../lib/partita'
+import { useCollection } from '../../shared/hooks/useCollection'
+import { giornateEspulsione, regoleDi } from '../../lib/disciplina'
+
+/** La mappa delle giornate senza un giocatore (undefined se resta vuota). */
+function senza(mappa: Record<string, number> | undefined, id: string) {
+  if (!mappa) return undefined
+  const { [id]: _tolto, ...resto } = mappa
+  return Object.keys(resto).length ? resto : undefined
+}
 
 const tipi = [
   { campo: 'ammoniti', colore: 'giallo', azione: 'Ammonisci', nome: 'Ammonizione' },
@@ -17,6 +26,7 @@ export function Cartellini({ partita, rosa, distinte, onChange }: {
   onChange: (patch: Partial<Partita>) => void
 }) {
   const [persona, setPersona] = useState<string>()
+  const regole = regoleDi(useCollection('disciplina').items)
   const gara = chiaveGara(partita.data, partita.avversario)
   const distinta = distinte.filter((d) => d.data && d.avversario && chiaveGara(d.data, d.avversario) === gara)
     .sort((a, b) => b.creata.localeCompare(a.creata))[0]
@@ -91,7 +101,20 @@ export function Cartellini({ partita, rosa, distinte, onChange }: {
                   <span className="partita-cartellino-esito" key={campo}>
                     <Tag color={colore === 'giallo' ? 'gold' : 'red'}>{nome}</Tag>
                     <Button type="text" size="small" icon={<CloseOutlined />} aria-label={`Rimuovi ${nome.toLowerCase()} di ${mostraNome(id)}`}
-                      onClick={() => onChange({ [campo]: partita[campo].filter((x) => x !== id) })} />
+                      onClick={() => onChange(campo === 'espulsi' ? { espulsi: partita.espulsi.filter((x) => x !== id), giornateSqualifica: senza(partita.giornateSqualifica, id) } : { [campo]: partita[campo].filter((x) => x !== id) })} />
+                    {campo === 'espulsi' && !partita.amichevole && (
+                      <label className="partita-cartellini-giornate">
+                        <InputNumber size="small" min={0} max={99} precision={0} inputMode="numeric" style={{ width: 64 }}
+                          aria-label={`Giornate di squalifica di ${mostraNome(id)}`}
+                          value={giornateEspulsione(partita, id, regole)}
+                          onChange={(v) => {
+                            if (v == null) return
+                            const resto = senza(partita.giornateSqualifica, id)
+                            onChange({ giornateSqualifica: v === regole.giornateRosso ? resto : { ...resto, [id]: v } })
+                          }} />
+                        <span>{giornateEspulsione(partita, id, regole) === 1 ? 'giornata' : 'giornate'} di squalifica</span>
+                      </label>
+                    )}
                   </span>
                 ))}
               </div>

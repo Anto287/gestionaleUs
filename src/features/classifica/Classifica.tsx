@@ -1,8 +1,9 @@
 import { useManagement } from '../../management/useManagement'
 import { App, Popconfirm } from 'antd'
-import { useEffect, useRef, useState } from 'react'
-import { Alert, Button, Empty, Skeleton, Table, Space, Switch, Upload } from 'antd'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Alert, Button, Empty, Skeleton, Table, Tabs, Space, Switch, Upload } from 'antd'
 import { useSearchParams } from 'react-router-dom'
+import { useFiltro } from '../../shared/hooks/useFiltro'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { logoSquadra } from '../../lib/loghi'
 import { PageHeader } from '../../shared/ui/PageHeader'
@@ -21,6 +22,8 @@ import {
   type RigaClassifica as Riga,
   type DatiClassifica as Risposta,
 } from '../../lib/classificaCache'
+// Grafici e statistiche si scaricano solo aprendo la scheda.
+const StatisticheGirone = lazy(() => import('./StatisticheGirone').then((m) => ({ default: m.StatisticheGirone })))
 /** Errore della fonte UISP: porta categoria e girone per il caricamento a mano del PDF. */
 class ErroreUisp extends Error {
   fonte?: { categoria: string; girone: string }
@@ -51,6 +54,7 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
   const [esporta, setEsporta] = useState(() => searchParams.get('esporta') === '1')
   const [fonteErrore, setFonteErrore] = useState<{ categoria: string; girone: string }>()
   const [caricando, setCaricando] = useState(false)
+  const [scheda, setScheda] = useFiltro('classifica.scheda', 'classifica')
   const copia = useRef(data)
   const forza = useRef(false)
   useEffect(() => {
@@ -158,21 +162,30 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
         }}><Button>Pubblica per i tesserati</Button></Popconfirm>
       )}
       {esporta && <EsportaClassifica key={`${data.pdfUrl}|${data.comunicato}|${data.categoria}|${data.girone}|${data.aggiornato}`} dati={data} stagione={stagione} loghi={loghi} />}
-      <div className="classifica-toolbar"><h2>Classifica del campionato</h2><label><Switch size="small" checked={dettagli} onChange={setDettagli} /> Tutte le statistiche</label></div>
-      <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
-        { title: '#', width: 36, render: (_, _r, i) => i + 1 }, { title: 'Squadra', className: 'classifica-team-cell', dataIndex: 'squadra', render: (nome: string) => { const logo = logoSquadra(loghi, nome); return <span className="classifica-team"><span className="classifica-crest">{logo ? <img src={logo.dataUrl} alt={`Logo ${nome}`} style={{ width: 32, height: 32, objectFit: 'contain' }} /> : <span aria-hidden>{nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</span>}</span><span>{nome}</span></span> } },
-        ...[['punti', 'Pt'], ['giocate', 'G'], ...(dettagli ? [['vinte', 'V'], ['pareggiate', 'N'], ['perse', 'P'], ['golFatti', 'GF'], ['golSubiti', 'GS']] : [])].map(([dataIndex, title]) => ({ title, dataIndex, width: 46, className: dataIndex === 'punti' ? 'classifica-punti' : 'classifica-numero', render: (v: number | undefined) => v ?? '—' })),
-      ]} />
-      {data.tipo === 'uisp' && <>
-        <div className="classifica-toolbar classifica-results-title"><h2>Risultati del girone</h2><span>{data.manuale ? 'Dal PDF caricato il' : 'Dal comunicato del'} {data.comunicato?.split('-').reverse().join('/')}</span></div>
-        {data.avvisoRisultati && <Alert type="warning" showIcon message={data.avvisoRisultati} style={{ marginBottom: 12 }} />}
-        <div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
-        <Table<RisultatoUisp> className="classifica-desktop-results" size="small" rowKey="id" pagination={false} scroll={{ x: 600 }} dataSource={data.risultati} locale={{ emptyText: 'Nessun risultato del girone pubblicato in questo comunicato.' }} columns={[
-          { title: 'Data', dataIndex: 'data', render: (s: string) => s.split('-').reverse().join('/') },
-          { title: 'Giornata', dataIndex: 'giornata' }, { title: 'Casa', dataIndex: 'casa' },
-          { title: 'Risultato', render: (_, r) => <strong>{r.golCasa} – {r.golOspite}</strong> }, { title: 'Trasferta', dataIndex: 'ospite' },
+      {(() => {
+        const tabella = <>
+        <div className="classifica-toolbar"><h2>Classifica del campionato</h2><label><Switch size="small" checked={dettagli} onChange={setDettagli} /> Tutte le statistiche</label></div>
+        <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
+          { title: '#', width: 36, render: (_, _r, i) => i + 1 }, { title: 'Squadra', className: 'classifica-team-cell', dataIndex: 'squadra', render: (nome: string) => { const logo = logoSquadra(loghi, nome); return <span className="classifica-team"><span className="classifica-crest">{logo ? <img src={logo.dataUrl} alt={`Logo ${nome}`} style={{ width: 32, height: 32, objectFit: 'contain' }} /> : <span aria-hidden>{nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</span>}</span><span>{nome}</span></span> } },
+          ...[['punti', 'Pt'], ['giocate', 'G'], ...(dettagli ? [['vinte', 'V'], ['pareggiate', 'N'], ['perse', 'P'], ['golFatti', 'GF'], ['golSubiti', 'GS']] : [])].map(([dataIndex, title]) => ({ title, dataIndex, width: 46, className: dataIndex === 'punti' ? 'classifica-punti' : 'classifica-numero', render: (v: number | undefined) => v ?? '—' })),
         ]} />
-      </>}
+        {data.tipo === 'uisp' && <>
+          <div className="classifica-toolbar classifica-results-title"><h2>Risultati del girone</h2><span>{data.manuale ? 'Dal PDF caricato il' : 'Dal comunicato del'} {data.comunicato?.split('-').reverse().join('/')}</span></div>
+          {data.avvisoRisultati && <Alert type="warning" showIcon message={data.avvisoRisultati} style={{ marginBottom: 12 }} />}
+          <div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
+          <Table<RisultatoUisp> className="classifica-desktop-results" size="small" rowKey="id" pagination={false} scroll={{ x: 600 }} dataSource={data.risultati} locale={{ emptyText: 'Nessun risultato del girone pubblicato in questo comunicato.' }} columns={[
+            { title: 'Data', dataIndex: 'data', render: (s: string) => s.split('-').reverse().join('/') },
+            { title: 'Giornata', dataIndex: 'giornata' }, { title: 'Casa', dataIndex: 'casa' },
+            { title: 'Risultato', render: (_, r) => <strong>{r.golCasa} – {r.golOspite}</strong> }, { title: 'Trasferta', dataIndex: 'ospite' },
+          ]} />
+        </>}
+        </>
+        if (data.tipo !== 'uisp') return tabella
+        return <Tabs className="classifica-schede" activeKey={scheda} onChange={setScheda} items={[
+          { key: 'classifica', label: 'Classifica e risultati', children: tabella },
+          { key: 'statistiche', label: 'Statistiche del girone', children: <Suspense fallback={<Skeleton active />}><StatisticheGirone dati={data} stagione={stagione} loghi={loghi} /></Suspense> },
+        ]} />
+      })()}
     </> : <Empty description="Fonte non configurata per questa stagione. Un amministratore può aggiungerla in Impostazioni → Classifica." />}
   </div>
 }

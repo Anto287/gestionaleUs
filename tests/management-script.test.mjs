@@ -468,6 +468,64 @@ test('UISP: copia condivisa, sito non leggibile e comunicato caricato a mano', (
   assert.equal(errore.girone, 'C')
 })
 
+// Drive in memoria: cartelle per nome e file di testo.
+function driveFinto(s) {
+  const cartella = (nome) => {
+    const figli = new Map(), files = new Map()
+    const iter = (x) => { let dato = x; return { hasNext: () => !!dato, next: () => { const d = dato; dato = null; return d } } }
+    return { nome, figli, files,
+      getFoldersByName: (n) => iter(figli.get(n)),
+      createFolder: (n) => { const c = cartella(n); figli.set(n, c); return c },
+      getFilesByName: (n) => iter(files.get(n)),
+      createFile: (n, testo) => { let contenuto = testo; const f = { getBlob: () => ({ getDataAsString: () => contenuto }), setContent: (t) => { contenuto = t } }; files.set(n, f); return f },
+    }
+  }
+  const radice = cartella('GESTIONALE')
+  s.context.DriveApp = { getFolderById: () => radice }
+  s.context.MimeType = { PLAIN_TEXT: 'text/plain' }
+  return radice
+}
+
+test('UISP: storico del girone, comunicati mancanti recuperati una volta sola', () => {
+  const s = setup(), session = s.login()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), s.context)
+  const radice = driveFinto(s)
+  assert.equal(s.call({ action: 'managementSaveStandings', adminToken: session.token, season: '2026/27', config: { tipo: 'uisp', categoria: '3', girone: 'B' } }).ok, true)
+  const archivio = '<li id="allegato_1026"><h4>COMUNICATO N.15 DEL 16/12/2026</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/1/1026.pdf' +
+    '<li id="allegato_1018"><h4>COMUNICATO N.14 DEL 09/12/2026</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/1/1018.pdf' +
+    '<li id="allegato_1001"><h4>COMUNICATO N.1 DEL 02/09/2026</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/1/1001.pdf' +
+    '<li id="allegato_900"><h4>COMUNICATO N.30 DEL 20/05/2026</h4></li> https://calcio.uispmodena.it/upload/c_allegati/file/1/900.pdf'
+  uispSito(s, (url) => url.endsWith('.it/') ? homeUisp : url.includes('comunicati-') ? archivio : /\/(1026|1018|1001|900)\.pdf$/.test(url) ? 'PDF' : undefined)
+  assert.equal(s.call({ action: 'standingsStorico', season: '2026/27', secret: 'sbagliata' }).ok, false)
+
+  // La lettura del comunicato attuale finisce anche nello storico.
+  const meta = s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(s.call({ action: 'standingsSalva', season: '2026/27', pdfUrl: meta.pdfUrl, comunicato: meta.comunicato, righe: righeUisp, risultati: [] }).ok, true)
+  let st = s.call({ action: 'standingsStorico', season: '2026/27' })
+  assert.equal(st.ok, true, st.error)
+  assert.deepEqual(st.storico.map((x) => x.comunicato), ['2026-12-16'])
+  assert.deepEqual(st.mancanti, ['2026-09-02', '2026-12-09'], 'solo i comunicati della stagione, dal più vecchio')
+
+  // Un comunicato vecchio: l'app scarica il PDF e salva la classifica letta.
+  const pdf = s.call({ action: 'standingsPdf', season: '2026/27', comunicato: '2026-12-09' })
+  assert.equal(pdf.ok, true, pdf.error)
+  assert.equal(pdf.pdfUrl, 'https://calcio.uispmodena.it/upload/c_allegati/file/1/1018.pdf')
+  assert.equal(s.call({ action: 'standingsPdf', season: '2026/27', comunicato: '2026-05-20' }).ok, false, 'fuori stagione')
+  const vecchie = [{ ...righeUisp[0], punti: 19 }, { ...righeUisp[1], punti: 6 }]
+  assert.equal(s.call({ action: 'standingsStoricoSalva', season: '2026/27', comunicato: '2026-12-09', righe: vecchie, risultati: [] }).ok, true)
+  assert.equal(s.call({ action: 'standingsStoricoSalva', season: '2026/27', comunicato: '2026-09-02', vuoto: true }).ok, true)
+  assert.equal(s.call({ action: 'standingsStoricoSalva', season: '2026/27', comunicato: '2026-11-11', righe: vecchie }).ok, false, 'comunicato inesistente')
+  assert.equal(s.call({ action: 'standingsStoricoSalva', season: '2026/27', comunicato: '2026-12-09', righe: [{ squadra: 'X', punti: 'a' }] }).ok, false)
+  st = s.call({ action: 'standingsStorico', season: '2026/27' })
+  assert.deepEqual(st.storico.map((x) => [x.comunicato, x.righe[1].punti]), [['2026-12-09', 6], ['2026-12-16', 9]])
+  assert.deepEqual(st.mancanti, [], 'il comunicato senza il girone non si richiede più')
+  assert.ok(radice.figli.get('2026-27').files.has('Classifica storico.json'), 'file nella cartella della stagione')
+
+  // Un PDF caricato a mano non sostituisce un comunicato ufficiale dello stesso giorno.
+  s.context.uispStoricoAggiungi_('2026/27', { categoria: '3', girone: 'B' }, '2026-12-16', { righe: vecchie, risultati: [], manuale: true })
+  assert.equal(s.call({ action: 'standingsStorico', season: '2026/27' }).storico[1].righe[1].punti, 9)
+})
+
 test('stagioni: creazione, selezione e rimozione richiedono una sessione admin valida', () => {
   for (const aggiunta of [false, true]) {
     const s = setup()
@@ -590,7 +648,7 @@ test('Backup tabelle in memoria, permessi, trigger, migrazione, integrità, conf
   s.records.set('partite/2026-27',[{id:'p1'}])
   assert.equal(run('crea').ok,true)
   const preview = run('vedi')
-  assert.equal(preview.tabelle.length,38)
+  assert.equal(preview.tabelle.length,40)
   const table = preview.tabelle.find(t => t.collection==='partite' && t.season==='2026-27')
   const args = {...table, data:preview.data, conferma:'RIPRISTINA'}
   assert.equal(run('ripristina',{...args,conferma:''}).ok,false)

@@ -109,6 +109,22 @@ export interface RinvioPartita {
 }
 
 /** Il risultato e gli eventi di una partita. Da qui derivano le statistiche. */
+/**
+ * Regole di diffida e squalifica della stagione (raccolta `disciplina`, un solo
+ * record). 0 = regola non applicata.
+ */
+export interface RegoleDisciplina {
+  id: string
+  /** gialli che fanno scattare la diffida */
+  diffidaGialli: number
+  /** gialli che fanno scattare la squalifica (poi il conto riparte da zero) */
+  squalificaGialli: number
+  /** partite di squalifica per somma di ammonizioni */
+  giornateGialli: number
+  /** partite di squalifica predefinite per un'espulsione */
+  giornateRosso: number
+}
+
 export interface Partita {
   id: string
   data: string
@@ -140,6 +156,11 @@ export interface Partita {
   ammoniti: string[]
   /** id tesserati espulsi */
   espulsi: string[]
+  /**
+   * Giornate di squalifica decise per ogni espulso (id tesserato → giornate).
+   * Assente = quelle predefinite in Impostazioni → Squalifiche e diffide.
+   */
+  giornateSqualifica?: Record<string, number>
   /** id giocatori scesi in campo dal 1' (per le presenze partita) */
   titolari?: string[]
   /** id giocatori subentrati dalla panchina */

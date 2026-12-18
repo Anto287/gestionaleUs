@@ -1,5 +1,5 @@
 // BEGIN GESTIONALE US V2
-// Versione b35b27e7abf0
+// Versione bc9c5972e112
 // Facoltativo. Aggiungere una sola volta, dopo l'ottimizzazione di avvio.
 // La lettura autorizzata avviene sempre, anche per tabelle invariate.
 listAllItems = (function (leggi) {
@@ -66,7 +66,7 @@ function usErroreCopia_(message) {
 }
 // Schema 2. Solo le tabelle gestionali. Nessun allegato o registro Management.
 var US_GLOBALI_ = ['conti','serviziIncasso','partecipantiIncasso','speseCondivise','avversari','loghi','manutenzioniPeriodiche','confermeCompleanni'];
-var US_STAGIONALI_ = ['giocatori','allenamenti','partite','appuntamenti','promemoria','distinte','calciPiazzati','magazzino','materiale','manutenzione','borsaMedica','divise','tornei','liste','righeLista'];
+var US_STAGIONALI_ = ['giocatori','allenamenti','partite','appuntamenti','promemoria','distinte','calciPiazzati','magazzino','materiale','manutenzione','borsaMedica','divise','tornei','disciplina','liste','righeLista'];
 
 function usValidaRighe_(rows) {
   var ids = Object.create(null);
@@ -541,6 +541,8 @@ function usUispSalva_(p) {
   if (testo.length > 8500) { copia.risultati = []; copia.avvisoRisultati = 'Risultati non condivisi: troppo lunghi'; testo = JSON.stringify(copia); }
   if (testo.length > 8500) throw new Error('Classifica troppo grande');
   withLock_(function () { mgmtProps_().setProperty(usUispKey_(p.season, c), testo); });
+  try { uispStoricoAggiungi_(p.season, c, copia.comunicato, { righe: copia.righe, risultati: copia.risultati, manuale: copia.manuale || undefined }); }
+  catch (e) { console.warn('Storico classifica non aggiornato: ' + e); }
   return { ok: true, comunicato: copia.comunicato };
 }
 function usUispLeggiCopia_(season, c) {
@@ -572,6 +574,98 @@ function usUispStandings_(p, body) {
   return body;
 }
 
+// ===== Storico del girone (statistiche nella pagina Classifica) =====
+// La classifica di ogni comunicato resta in un file JSON nella cartella della stagione,
+// separata per categoria e girone. I comunicati già usciti si recuperano una volta sola:
+// l'app legge i PDF mancanti e li salva qui per tutti i dispositivi.
+var UISP_STORICO_ = 'Classifica storico.json';
+function uispStoricoFile_(season, crea) {
+  var nome = seasonKey_(season);
+  var cartella = crea ? ensureChildFolder_(parentFolder_(), nome) : findChildFolder_(parentFolder_(), nome);
+  if (!cartella) return null;
+  var it = cartella.getFilesByName(UISP_STORICO_);
+  if (it.hasNext()) return it.next();
+  return crea ? cartella.createFile(UISP_STORICO_, JSON.stringify({ versione: 1, gironi: {} }), MimeType.PLAIN_TEXT) : null;
+}
+function uispStoricoDati_(file) {
+  var d = null;
+  try { d = file ? JSON.parse(file.getBlob().getDataAsString('UTF-8')) : null; } catch (e) { d = null; }
+  return d && d.versione === 1 && d.gironi && typeof d.gironi === 'object' ? d : { versione: 1, gironi: {} };
+}
+function uispStoricoGirone_(c) { return 'C' + c.categoria + c.girone; }
+// voce = { righe, risultati, manuale? } oppure { vuoto: true } (comunicato senza questo girone)
+function uispStoricoAggiungi_(season, c, comunicato, voce) {
+  return withLock_(function () {
+    var file = uispStoricoFile_(season, true), dati = uispStoricoDati_(file), g = uispStoricoGirone_(c);
+    var girone = dati.gironi[g] || (dati.gironi[g] = {});
+    // un PDF caricato a mano non sostituisce il comunicato letto dal sito
+    if (voce.manuale && girone[comunicato] && !girone[comunicato].manuale) return;
+    girone[comunicato] = voce;
+    file.setContent(JSON.stringify(dati));
+  });
+}
+// Il periodo di una stagione: da luglio del primo anno a luglio del secondo.
+function uispPeriodo_(season) {
+  var m = String(season).match(/^(\d{4})/);
+  if (!m) throw new Error('Stagione UISP non valida');
+  return { da: m[1] + '-07-01', a: (Number(m[1]) + 1) + '-07-31' };
+}
+// Tutti i comunicati della pagina-elenco della stagione (vuoto con un link diretto al PDF).
+function uispElenco_(season) {
+  var meta = uispLatest_(season);
+  if (meta.diretto || !meta.fonte) return [];
+  var cache = CacheService.getScriptCache(), key = 'UISP_ELENCO_' + mgmtDigest_(meta.fonte).slice(0, 32), hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var periodo = uispPeriodo_(season);
+  var docs = uispDocumenti_(uispScarica_(meta.fonte).getContentText(), meta.fonte).filter(function (d) {
+    return d.comunicato >= periodo.da && d.comunicato <= periodo.a;
+  });
+  var testo = JSON.stringify(docs);
+  if (testo.length < 90000) cache.put(key, testo, 600);
+  return docs;
+}
+function usUispStorico_(p) {
+  var c = standingsConfig_(p.season);
+  if (c.tipo !== 'uisp') throw new Error('Fonte UISP non configurata');
+  var girone = uispStoricoDati_(uispStoricoFile_(p.season, false)).gironi[uispStoricoGirone_(c)] || {};
+  var storico = Object.keys(girone).sort().filter(function (k) { return !girone[k].vuoto && Array.isArray(girone[k].righe); }).map(function (k) {
+    var v = girone[k], out = { comunicato: k, righe: v.righe, risultati: v.risultati || [] };
+    if (v.manuale) out.manuale = true;
+    return out;
+  });
+  var out = { ok: true, categoria: c.categoria, girone: c.girone, storico: storico, mancanti: [] };
+  try {
+    out.mancanti = uispElenco_(p.season).map(function (d) { return d.comunicato; })
+      .filter(function (d) { return !girone[d]; }).sort();
+  } catch (e) {
+    out.avviso = 'Elenco dei comunicati non leggibile: ' + String(e && e.message || e).slice(0, 200);
+  }
+  return out;
+}
+// Il PDF di un comunicato già uscito (solo se compare nella pagina-elenco della stagione).
+function usUispPdfDi_(p) {
+  var c = standingsConfig_(p.season);
+  if (c.tipo !== 'uisp') throw new Error('Fonte UISP non configurata');
+  var doc = uispElenco_(p.season).filter(function (d) { return d.comunicato === p.comunicato; })[0];
+  if (!doc) throw new Error('Comunicato non trovato');
+  for (var i = 0; i < doc.candidati.length && i < 6; i++) {
+    if (!uispEPdf_(doc.candidati[i])) continue;
+    var bytes = uispScarica_(doc.candidati[i]).getBlob().getBytes();
+    if (uispPdfBytes_(bytes)) return { ok: true, dataBase64: Utilities.base64Encode(bytes), pdfUrl: doc.candidati[i], comunicato: doc.comunicato };
+  }
+  throw new Error('Comunicato del ' + doc.comunicato.split('-').reverse().join('/') + ' non scaricabile');
+}
+function usUispStoricoSalva_(p) {
+  var c = standingsConfig_(p.season);
+  if (c.tipo !== 'uisp') throw new Error('Fonte UISP non configurata');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.comunicato))) throw new Error('Comunicato non valido');
+  if (uispElenco_(p.season).every(function (d) { return d.comunicato !== p.comunicato; })) throw new Error('Comunicato non trovato');
+  var voce = { vuoto: true };
+  if (p.vuoto !== true) { var d = usUispPulisci_(p); voce = { righe: d.righe, risultati: d.risultati }; }
+  uispStoricoAggiungi_(p.season, c, p.comunicato, voce);
+  return { ok: true };
+}
+
 route = (function (original) {
   return function (p) {
     if (p && p.action === 'managementStandingsConfig') {
@@ -583,7 +677,8 @@ route = (function (original) {
         return json(b);
       } catch (e) { return conf; }
     }
-    if (!p || (p.action !== 'standings' && p.action !== 'standingsSalva')) return original(p);
+    var storico = p && (p.action === 'standingsStorico' || p.action === 'standingsStoricoSalva' || (p.action === 'standingsPdf' && p.comunicato != null));
+    if (!p || (p.action !== 'standings' && p.action !== 'standingsSalva' && !storico)) return original(p);
     if (!SECRET || !secretOk_(p.secret)) {
       if (p.action === 'standings') return original(p);
       Utilities.sleep(1000);
@@ -595,6 +690,10 @@ route = (function (original) {
         var out = usUispStandings_(p, JSON.parse(risposta.getContent()));
         return out ? json(out) : risposta;
       } catch (e) { return risposta; }
+    }
+    if (storico) {
+      try { return json(p.action === 'standingsStorico' ? usUispStorico_(p) : p.action === 'standingsPdf' ? usUispPdfDi_(p) : usUispStoricoSalva_(p)); }
+      catch (e) { return json({ ok: false, error: e && e.message ? e.message : 'Storico non disponibile' }); }
     }
     try { return json(usUispSalva_(p)); }
     catch (e) { return json({ ok: false, error: e && e.message ? e.message : 'Classifica non salvata' }); }

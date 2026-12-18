@@ -6,7 +6,7 @@ function usErroreCopia_(message) {
 }
 // Schema 2. Solo le tabelle gestionali. Nessun allegato o registro Management.
 var US_GLOBALI_ = ['conti','serviziIncasso','partecipantiIncasso','speseCondivise','avversari','loghi','manutenzioniPeriodiche','confermeCompleanni'];
-var US_STAGIONALI_ = ['giocatori','allenamenti','partite','appuntamenti','promemoria','distinte','calciPiazzati','magazzino','materiale','manutenzione','borsaMedica','divise','tornei','liste','righeLista'];
+var US_STAGIONALI_ = ['giocatori','allenamenti','partite','appuntamenti','promemoria','distinte','calciPiazzati','magazzino','materiale','manutenzione','borsaMedica','divise','tornei','disciplina','liste','righeLista'];
 
 function usValidaRighe_(rows) {
   var ids = Object.create(null);

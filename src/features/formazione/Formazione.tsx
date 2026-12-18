@@ -20,12 +20,15 @@ import {
 } from '../../lib/formazione'
 import { Campo } from './Campo'
 import { nomeGiocatoreBreve } from '../../lib/format'
+import { calcolaDisciplina, regoleDi } from '../../lib/disciplina'
 
 const { Text } = Typography
 
 export function Formazione() {
   const giocatori = useCollection('giocatori')
   const allenamenti = useCollection('allenamenti')
+  const partite = useCollection('partite')
+  const disciplina = useCollection('disciplina')
   const navigate = useNavigate()
 
   const [moduloId, setModuloId] = useState(MODULI[0].id)
@@ -47,13 +50,25 @@ export function Formazione() {
     return c
   }, [allenamenti.items, giocatori.items])
 
-  // solo i giocatori tesserati (con numero di tessera), niente dirigenti puri né infortunati
+  // chi deve ancora scontare una squalifica salta la prossima partita
+  const squalifiche = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const s of calcolaDisciplina(partite.items, regoleDi(disciplina.items)))
+      if (s.rimanenti > 0) m.set(s.giocatoreId, Math.max(m.get(s.giocatoreId) ?? 0, s.rimanenti))
+    return m
+  }, [partite.items, disciplina.items])
+
+  // solo i giocatori tesserati (con numero di tessera), niente dirigenti puri, infortunati né squalificati
   const tesserati = useMemo(
     () =>
       giocatori.items
-        .filter((g) => isGiocatore(g) && !!g.tessera && !g.infortunato)
+        .filter((g) => isGiocatore(g) && !!g.tessera && !g.infortunato && !squalifiche.has(g.id))
         .sort((a, b) => `${a.cognome}${a.nome}`.localeCompare(`${b.cognome}${b.nome}`)),
-    [giocatori.items],
+    [giocatori.items, squalifiche],
+  )
+  const squalificati = useMemo(
+    () => giocatori.items.filter((g) => isGiocatore(g) && !!g.tessera && !g.infortunato && squalifiche.has(g.id)),
+    [giocatori.items, squalifiche],
   )
   const infortunati = useMemo(
     () => giocatori.items.filter((g) => isGiocatore(g) && !!g.tessera && g.infortunato),
@@ -271,6 +286,7 @@ export function Formazione() {
         </Space>
         <div className="formazione-avvisi">
           <ElencoCompatto titolo="Infortunati esclusi" voci={infortunati.map((g) => `${g.cognome}${g.rientroInfortunio ? ` (rientro ${g.rientroInfortunio.split('-').reverse().join('/')})` : ''}`)} />
+          <ElencoCompatto titolo="Squalificati esclusi" voci={squalificati.map((g) => { const n = squalifiche.get(g.id) ?? 0; return `${g.cognome} (${n === 1 ? 'salta la prossima' : `ancora ${n} giornate`})` })} />
           <ElencoCompatto titolo="Certificati da regolarizzare" voci={tesserati.filter((g) => certificatoCritico.has(g.id)).map((g) => `${g.cognome.trim()} ${g.nome.trim().charAt(0)}. (${statoCertificato(g).label.toLowerCase()})`)} />
           <ElencoCompatto titolo="Senza numero di tessera" voci={senzaTessera.map((g) => `${g.cognome.trim()} ${g.nome.trim().charAt(0)}.`)} />
         </div>

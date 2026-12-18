@@ -12,6 +12,7 @@ import type {
   Movimento,
   Partita,
   Promemoria,
+  RegoleDisciplina,
   SpesaCondivisa,
   Torneo,
   VoceMagazzino,
@@ -49,6 +50,7 @@ export const COLLECTIONS = [
   'borsaMedica',
   'divise',
   'tornei',
+  'disciplina',
   'conti',
   'serviziIncasso',
   'partecipantiIncasso',
@@ -71,6 +73,7 @@ export interface CollectionMap {
   calciPiazzati: CalciPiazzati
   conti: Movimento
   distinte: Distinta
+  disciplina: RegoleDisciplina
   divise: Divisa
   documenti: Documento
   giocatori: Giocatore

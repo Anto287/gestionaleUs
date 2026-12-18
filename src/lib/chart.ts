@@ -27,3 +27,10 @@ export function coloreAffluenza(perc: number) {
   if (perc >= 40) return COLORI.oro
   return COLORI.rosso
 }
+
+/**
+ * Serie a confronto (fino a 4, sempre in quest'ordine): verificate per daltonismo
+ * su fondo chiaro e scuro. L'oro ha poco contrasto sul fondo chiaro: con queste
+ * serie servono sempre la legenda e la tabella dei dati.
+ */
+export const SERIE = ['#c22026', '#2a6fb5', '#c98a00', '#1f8f5a'] as const

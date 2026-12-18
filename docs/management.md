@@ -141,6 +141,14 @@ Se comunque la fonte non è leggibile (pagina riorganizzata, dominio cambiato, s
 
 L’unica API vera per questo campionato è quella a pagamento di Tuttocampo (vedi sotto): se in futuro si attiva, si configura come **API JSON** con un adattatore.
 
+### Statistiche del girone (dicembre 2026)
+
+La pagina Classifica ha due schede: «Classifica e risultati» e «Statistiche del girone». Le statistiche mostrano posizione, distacco dalla vetta, media punti e forma della nostra squadra, il confronto con il prossimo avversario in calendario, l'andamento di posizione o punti a ogni comunicato e la forma di tutte le squadre, in casa e in trasferta.
+
+Il comunicato UISP riporta solo la classifica del momento. Per questo lo script conserva la classifica di ogni comunicato nel file `Classifica storico.json` dentro la cartella della stagione, separata per categoria e girone. La lettura condivisa (`standingsSalva`) aggiorna lo storico. I comunicati della stagione già usciti e non ancora letti si recuperano una sola volta: l'app chiede l'elenco (`standingsStorico`), scarica i PDF mancanti (`standingsPdf` con `comunicato`), li legge e li salva (`standingsStoricoSalva`). Un comunicato senza il girone viene segnato e non si chiede più. Con un link diretto al PDF in Impostazioni non esiste un elenco: lo storico cresce un comunicato alla volta. Tutte le azioni richiedono la chiave del gestionale.
+
+Il nome dell'avversario scritto nelle partite si aggancia alla squadra del girone per nome (es. «Samone» → «SAMONE U.S.») o tramite gli alias della scheda Loghi.
+
 ### Aggiornamento Apps Script per UISP
 
 Questa nuova fonte richiede un aggiornamento rispetto al precedente blocco che supportava soltanto API JSON:

@@ -34,6 +34,7 @@ import { PulsanteInstallaApp } from '../../shared/ui/PulsanteInstallaApp'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { ImpostazionePromemoriaTessere } from '../../shared/ui/PromemoriaTessere'
 import { TorneiManager } from './TorneiManager'
+import { RegoleSqualifiche } from './RegoleSqualifiche'
 import { ChangelogApp } from './ChangelogApp'
 import { plurale } from '../../lib/format'
 import './impostazioni.css'
@@ -55,6 +56,7 @@ function StagioniManager() {
   const rosa = useCollection('giocatori')
   const tornei = useCollection('tornei')
   const divise = useCollection('divise')
+  const disciplina = useCollection('disciplina')
 
   const [nuova, setNuova] = useState(() => prossimaStagione(attiva))
   const [copiaRosa, setCopiaRosa] = useState(true)
@@ -93,11 +95,12 @@ function StagioniManager() {
           }),
         )
       }
-      // tornei e tute da gara sono impostazioni della società: le portiamo
+      // tornei, tute da gara e regole di squalifica sono impostazioni della società: le portiamo
       // avanti nella nuova stagione (restano modificabili lì dentro).
       await Promise.all([
         ...tornei.items.map((t) => store.put('tornei', nome, t)),
         ...divise.items.map((d) => store.put('divise', nome, d)),
+        ...disciplina.items.map((r) => store.put('disciplina', nome, r)),
       ])
       crea(nome)
       setNuova('')
@@ -164,7 +167,7 @@ function StagioniManager() {
         <Text type="secondary">
           La nuova stagione parte con le sue cartelle vuote: allenamenti, partite, distinte,
           magazzino e documenti ricominciano da zero. Conti e spese condivise restano come sono:
-          non sono divisi per stagione. Tornei e tute da gara vengono portati avanti.
+          non sono divisi per stagione. Tornei, tute da gara e regole di squalifica vengono portati avanti.
         </Text>
         <Input
           style={{ maxWidth: 260 }}
@@ -201,6 +204,7 @@ export function Impostazioni() {
       <PageHeader titolo="Impostazioni" sottotitolo="Preferenze della società e informazioni sull’app" />
       <div className="impostazioni-grid">
         <TorneiManager />
+        <RegoleSqualifiche />
         {config.demo && <Card title="Area tesserati"><Button href="#/tesserati">Prova come giocatore</Button></Card>}
         {config.modules && <Moduli />}
         <Card title={<h2><InfoCircleOutlined aria-hidden="true" /> Info sull’app</h2>}>
