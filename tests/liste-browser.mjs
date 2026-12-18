@@ -57,7 +57,7 @@ try {
     await page.getByRole('button', { name: 'Salva fonte per 2026/27', exact: true }).waitFor()
     const boxes = page.locator('.impostazioni-grid > .ant-card')
     await page.getByRole('heading', { name: 'Accessi tesserati', exact: true }).waitFor()
-    assert.equal(await boxes.count(), 7)
+    assert.equal(await boxes.count(), 8)
     assert.equal(await page.getByRole('tablist').count(), 0)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
     const torneiBox = await boxes.nth(0).boundingBox()
