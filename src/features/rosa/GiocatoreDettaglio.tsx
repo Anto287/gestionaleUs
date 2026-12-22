@@ -266,7 +266,7 @@ export function GiocatoreDettaglio() {
           <Avatar src={foto} size={64} style={{ background: 'var(--rosso)', fontSize: 24, flex: 'none' }}>
             {iniziali(g)}
           </Avatar>
-          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+          <div className="scheda-identita">
             <Title level={3} style={{ margin: 0 }}>
               {g.cognome} {g.nome}
             </Title>
@@ -297,18 +297,13 @@ export function GiocatoreDettaglio() {
               ))}
             </Space>
           </div>
-          <Space wrap className="scheda-azioni">
-            <Button icon={<ScanOutlined />} onClick={() => setScansione(true)}>
+          <div className="scheda-azioni" role="group" aria-label="Azioni giocatore">
+            <Button icon={<ScanOutlined />} aria-label="Scansiona" onClick={() => setScansione(true)}>
               Scansiona
             </Button>
-            <Button icon={<EditOutlined />} onClick={apriModifica}>
+            <Button icon={<EditOutlined />} aria-label="Modifica" onClick={apriModifica}>
               Modifica
             </Button>
-            <AzioneSoloAllenamento g={g} tipo="default" onSposta={() => {
-              if (!update(g.id, { soloAllenamento: true })) return false
-              navigate('/rosa')
-              return true
-            }} />
             <Popconfirm
               title={`Eliminare ${g.nome} ${g.cognome}?`}
               description={
@@ -321,9 +316,14 @@ export function GiocatoreDettaglio() {
               okButtonProps={{ danger: true }}
               onConfirm={elimina}
             >
-              <Button danger icon={<DeleteOutlined />} />
+              <Button danger icon={<DeleteOutlined />} aria-label="Elimina giocatore" title="Elimina giocatore" />
             </Popconfirm>
-          </Space>
+            <AzioneSoloAllenamento g={g} tipo="default" className="scheda-azione-sposta" onSposta={() => {
+              if (!update(g.id, { soloAllenamento: true })) return false
+              navigate('/rosa')
+              return true
+            }} />
+          </div>
         </div>
       </Card>
 

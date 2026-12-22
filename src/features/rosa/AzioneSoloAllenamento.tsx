@@ -3,10 +3,11 @@ import { SwapOutlined } from '@ant-design/icons'
 import { puoPassareSoloAllenamento } from '../../lib/categoria'
 import type { Giocatore } from '../../types'
 
-export function AzioneSoloAllenamento({ g, compatta = false, tipo = 'text', onSposta }: {
+export function AzioneSoloAllenamento({ g, compatta = false, tipo = 'text', className, onSposta }: {
   g: Giocatore
   compatta?: boolean
   tipo?: 'text' | 'default'
+  className?: string
   onSposta: () => boolean
 }) {
   const { message } = App.useApp()
@@ -22,7 +23,7 @@ export function AzioneSoloAllenamento({ g, compatta = false, tipo = 'text', onSp
         if (!onSposta()) message.warning('Spostamento non consentito: verifica che il giocatore non abbia una tessera UISP.')
       }}
     >
-      <Button type={tipo} icon={<SwapOutlined aria-hidden />} aria-label={etichetta} title={compatta ? etichetta : undefined}>
+      <Button className={className} type={tipo} icon={<SwapOutlined aria-hidden />} aria-label={etichetta} title={compatta ? etichetta : undefined}>
         {!compatta && etichetta}
       </Button>
     </Popconfirm>
