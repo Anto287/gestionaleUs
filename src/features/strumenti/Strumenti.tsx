@@ -28,7 +28,7 @@ export default function Strumenti() {
       })
   }
   if (aperto && ricerca.length >= 2) {
-    for (const x of getItems('giocatori')) aggiungi('/rosa', x.nome + ' ' + x.cognome, x.id)
+    for (const x of getItems('giocatori', 'storico')) aggiungi('/rosa', x.nome + ' ' + x.cognome, x.id)
     for (const x of getItems('partite')) aggiungi('/partite', x.avversario + ' ' + x.data, x.id)
     for (const x of getItems('liste')) aggiungi('/liste', x.nome, x.id)
     for (const x of getItems('conti')) aggiungi('/conti', x.descrizione + ' ' + x.data, x.id)

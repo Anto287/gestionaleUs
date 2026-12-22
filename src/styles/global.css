@@ -2918,6 +2918,7 @@ body {
   .page-actions .ant-select-single { height: 42px; }
   .scheda-identita { flex-basis: 0; }
   .scheda-azioni { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; width: 100%; align-items: stretch; }
+  .scheda-azioni:not(:has(> .ant-btn-dangerous)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scheda-azioni > .ant-btn { width: 100%; min-height: 44px; padding-inline: 6px; }
   .scheda-azioni > .scheda-azione-sposta { grid-column: 1 / -1; }
 }

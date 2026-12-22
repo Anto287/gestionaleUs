@@ -51,6 +51,8 @@ import { coloreRuolo, ordineRuolo, OPZIONI_RUOLI, RUOLO_BY_CODE } from '../../ru
 import { statoCertificato } from '../../lib/certificato'
 import { statoScadenza } from '../../lib/scadenza'
 import {
+  isArchiviato,
+  categoriaStorica,
   isDirigente,
   isExtra,
   isGiocatore,
@@ -62,6 +64,8 @@ import { statisticheGiocatore } from '../../lib/statistiche'
 import { useArchivio } from '../../data/ArchivioProvider'
 import { ArchivioTesserato } from '../../shared/ui/archivio/ArchivioTesserato'
 import { ScansionaDocumento } from './ScansionaDocumento'
+import { AzioneArchiviazione } from './AzioneArchiviazione'
+import { attivoAllaData, haStoricoGiocatore } from '../../lib/archiviazioneRosa'
 import { AzioneSoloAllenamento } from './AzioneSoloAllenamento'
 import { statoQuota } from '../../lib/quota'
 import { formatData, formatEuro, iniziali, oggiIso } from '../../lib/format'
@@ -73,11 +77,12 @@ const { Title, Text } = Typography
 export function GiocatoreDettaglio() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const giocatori = useCollection('giocatori')
+  const giocatori = useCollection('giocatori', 'tutti')
   const { items, update } = giocatori
   const eliminaConUndo = useEliminaUndo()
   const allenamenti = useCollection('allenamenti')
   const partite = useCollection('partite')
+  const distinte = useCollection('distinte')
   const conti = useCollection('conti')
   const { message } = App.useApp()
   const [modale, setModale] = useState(false)
@@ -98,12 +103,12 @@ export function GiocatoreDettaglio() {
   // (reparto del ruolo, poi cognome)
   const ordinati = useMemo(
     () =>
-      [...items].sort(
+      items.filter(x => g && (isArchiviato(x) === isArchiviato(g)) && (Boolean(x.soloAllenamento) === Boolean(g.soloAllenamento))).sort(
         (a, b) =>
           ordineRuolo(a.ruoloPreferito) - ordineRuolo(b.ruoloPreferito) ||
           a.cognome.localeCompare(b.cognome),
       ),
-    [items],
+    [items, g],
   )
   const posizione = ordinati.findIndex((x) => x.id === id)
   const precedente = posizione > 0 ? ordinati[posizione - 1] : undefined
@@ -130,7 +135,7 @@ export function GiocatoreDettaglio() {
     // le sedute future (create in anticipo dal calendario) non contano ancora
     const svolte = seduteSvolte(allenamenti.items)
     return {
-      totali: svolte.length,
+      totali: svolte.filter(a => attivoAllaData(g, a.data) || presenteAllenamento(a, g.id)).length,
       fatte: svolte.filter((a) => presenteAllenamento(a, g.id)).length,
     }
   }, [allenamenti.items, g])
@@ -153,8 +158,7 @@ export function GiocatoreDettaglio() {
     () => (g ? statisticheGiocatore(g.id, giocate.filter((p) => p.amichevole)).gol : 0),
     [g, giocate],
   )
-  // con statistiche, eliminarlo lo toglie da classifiche e albo d'oro
-  const haStatistiche = stat.gol + stat.assist + stat.presenzePartita > 0
+  const protetto = g ? haStoricoGiocatore(g, allenamenti.items, partite.items, distinte.items) : false
 
   if (!g) {
     return (
@@ -170,6 +174,7 @@ export function GiocatoreDettaglio() {
     )
   }
 
+  const archiviato = isArchiviato(g)
   const cert = statoCertificato(g)
   const doc = statoScadenza(g.scadenzaDocumento)
   const soloDirigente = !isGiocatore(g)
@@ -273,10 +278,11 @@ export function GiocatoreDettaglio() {
             <Space size={[6, 6]} wrap style={{ marginTop: 6 }}>
               {isDirigente(g) && (
                 <Tag color="purple">
-                  {g.categoria === 'entrambi' ? 'Giocatore e dirigente' : 'Dirigente'}
+                  {categoriaStorica(g) === 'entrambi' ? 'Giocatore e dirigente' : 'Dirigente'}
                   {g.ruoloDirigenza ? ` · ${g.ruoloDirigenza}` : ''}
                 </Tag>
               )}
+              {archiviato && <Tag color="default">Archiviato</Tag>}
               {isExtra(g) && <Tag color="cyan">Giocatore Extra</Tag>}
               {isGiocatore(g) && g.infortunato && (
                 <Tag color="red" icon={<MedicineBoxOutlined />}>
@@ -298,26 +304,23 @@ export function GiocatoreDettaglio() {
             </Space>
           </div>
           <div className="scheda-azioni" role="group" aria-label="Azioni giocatore">
-            <Button icon={<ScanOutlined />} aria-label="Scansiona" onClick={() => setScansione(true)}>
+            {!archiviato && <Button icon={<ScanOutlined />} aria-label="Scansiona" onClick={() => setScansione(true)}>
               Scansiona
-            </Button>
-            <Button icon={<EditOutlined />} aria-label="Modifica" onClick={apriModifica}>
+            </Button>}
+            {!archiviato && <Button icon={<EditOutlined />} aria-label="Modifica" onClick={apriModifica}>
               Modifica
-            </Button>
-            <Popconfirm
+            </Button>}
+            {!protetto && <Popconfirm
               title={`Eliminare ${g.nome} ${g.cognome}?`}
-              description={
-                haStatistiche
-                  ? "Ha gol, assist o presenze in partita: sparirà da classifiche e albo d'oro. Meglio cambiarlo in categoria «Giocatore Extra»."
-                  : undefined
-              }
-              okText="Elimina"
-              cancelText="Annulla"
-              okButtonProps={{ danger: true }}
-              onConfirm={elimina}
+              okText="Elimina" cancelText="Annulla" okButtonProps={{ danger: true }} onConfirm={elimina}
             >
               <Button danger icon={<DeleteOutlined />} aria-label="Elimina giocatore" title="Elimina giocatore" />
-            </Popconfirm>
+            </Popconfirm>}
+            <AzioneArchiviazione g={g} className="scheda-azione-sposta" onCambia={patch => {
+              if (!update(g.id, patch)) return false
+              navigate('/rosa')
+              return true
+            }} />
             <AzioneSoloAllenamento g={g} tipo="default" className="scheda-azione-sposta" onSposta={() => {
               if (!update(g.id, { soloAllenamento: true })) return false
               navigate('/rosa')

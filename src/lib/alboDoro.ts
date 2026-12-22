@@ -14,6 +14,7 @@ import * as store from '../core/api/driveStore'
 import { esitoPartita } from './social'
 import { formatData } from './format'
 import { idPresentiAllenamento, seduteSvolte } from './allenamenti'
+import { attivoAllaData } from './archiviazioneRosa'
 import { isGiocatore } from './categoria'
 import type { Allenamento, Giocatore, Partita } from '../types'
 
@@ -254,9 +255,9 @@ export function calcolaAlbo(storico: StagioneStorico[]): Albo {
     }
 
     // affluenza: solo i giocatori (niente dirigenti né id di ex tesserati)
-    const idGiocatori = new Set(giocatori.filter(isGiocatore).map((g) => g.id))
     for (const seduta of allenamenti) {
       const presenti = idPresentiAllenamento(seduta)
+      const idGiocatori = new Set(giocatori.filter(g => isGiocatore(g) && (attivoAllaData(g, seduta.data) || presenti.has(g.id))).map(g => g.id))
       for (const id of presenti) somma(seduteAnno, id, 1)
       const nPresenti = [...presenti].filter((id) => idGiocatori.has(id)).length
       const rec = curiosita.affluenzaRecord

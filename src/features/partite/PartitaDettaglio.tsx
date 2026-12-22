@@ -1,3 +1,5 @@
+import { attivoAllaData, riferimentiPartita } from '../../lib/archiviazioneRosa'
+import { isArchiviato } from '../../lib/categoria'
 import { clubName } from '../../club.ts'
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -41,7 +43,7 @@ export function PartitaDettaglio() {
   const navigate = useNavigate()
   const partiteColl = useCollection('partite')
   const { items, update } = partiteColl
-  const giocatori = useCollection('giocatori')
+  const giocatori = useCollection('giocatori', 'storico')
   const tornei = useCollection('tornei')
   const { items: distinte } = useCollection('distinte')
   const avversari = useCollection('avversari')
@@ -56,10 +58,10 @@ export function PartitaDettaglio() {
 
   const rosa = useMemo(
     () =>
-      [...giocatori.items].sort((a, b) =>
+      giocatori.items.filter(g => !p || (p.giocata !== false ? attivoAllaData(g,p.data) : !isArchiviato(g)) || riferimentiPartita(p).has(g.id)).sort((a, b) =>
         `${a.cognome}${a.nome}`.localeCompare(`${b.cognome}${b.nome}`),
       ),
-    [giocatori.items],
+    [giocatori.items, p],
   )
   // si parte dal modulo dell'ultima partita di cui è stata segnata la formazione
   const moduloSuggerito = useMemo(

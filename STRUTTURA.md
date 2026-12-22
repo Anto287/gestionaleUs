@@ -42,3 +42,6 @@ Le cartelle sono sotto [src/features](src/features/). Le funzioni di dominio riu
 - **Versione.** [versione-app.mjs](scripts/versione-app.mjs) legge il primo ramo della cronologia. Usa un titolo PR con prefisso `feat:`, `fix:`, `perf:` o `feat!:` e conservalo nello squash. Verifica su main anche il job deploy di Pages.
 
 Aggiorna questa mappa quando sposti un modulo, cambi il flusso dei dati o introduci un nuovo punto di ingresso. Le versioni e lo stato delle opzioni cambiano con i rilasci e vanno verificati nella pipeline.
+
+### Rosa attiva e archivio storico
+Il comando di [archiviazione](src/features/rosa/AzioneArchiviazione.tsx) usa lo stesso record/ID del giocatore. La categoria tecnica `archiviato` esclude il profilo anche dall'accesso tesserati nel backend esistente; la categoria precedente e i periodi di inattività restano nel JSON. Il DataProvider separa rosa, ospiti, archivio e storico: nuove attività usano la rosa attiva; classifiche, tabellini e documenti usano i dati storici. Le presenze già registrate rimangono valide, i periodi archiviati sono esclusi dalle sedute attese. La cancellazione dalla UI è bloccata quando rimangono riferimenti storici; non sostituisce le autorizzazioni lato server.

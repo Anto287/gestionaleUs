@@ -18,16 +18,18 @@ import { Alert, Button } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { SyncGuard } from '../lib/syncGuard'
 import { riusaLista } from '../lib/riusaLista'
-import { puoPassareSoloAllenamento } from '../lib/categoria'
+import { isArchiviato, puoPassareSoloAllenamento } from '../lib/categoria'
 import { useSeason } from '../season/SeasonContext'
 import { COLLECTIONS, CONFERME_COMPLEANNI } from '../collections'
 import * as store from '../core/api/driveStore'
 import { preparaCaricamento, preparaScontrino } from '../lib/immagine'
 import { useChiudiUndoAlloSmontaggio } from '../shared/hooks/useEliminaUndo'
 
-import type { Giocatore } from '../types'
+import { archiviaGiocatore, riattivaGiocatore, haStoricoGiocatore } from '../lib/archiviazioneRosa'
+import { oggiIso } from '../lib/format'
+import type { Giocatore, Allenamento, Partita, Distinta } from '../types'
 
-type VistaRosa = 'tesserati' | 'ospiti'
+export type VistaRosa = 'tesserati' | 'ospiti' | 'storico' | 'tutti' | 'archiviati'
 
 type Store = Record<string, Array<{ id: string }>>
 
@@ -40,7 +42,7 @@ interface DataValue {
   getItems: <K extends CollectionName>(collection: K, vistaRosa?: VistaRosa) => CollectionMap[K][]
   add: <K extends CollectionName>(collection: K, item: Omit<CollectionMap[K], 'id'>) => string
   update: <K extends CollectionName>(collection: K, id: string, patch: Partial<CollectionMap[K]>) => boolean
-  remove: (collection: CollectionName, id: string) => void
+  remove: (collection: CollectionName, id: string) => boolean
   restore: <K extends CollectionName>(collection: K, item: CollectionMap[K]) => void
   replaceAll: <K extends CollectionName>(collection: K, items: CollectionMap[K][]) => void
   /** Carica un file nella cartella Documenti della stagione (vedi sotto). */
@@ -275,8 +277,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const rosa = data.giocatori as Giocatore[] | undefined
   const visteRosa = useMemo(() => ({
-    tesserati: (rosa ?? []).filter((g) => !g.soloAllenamento),
-    ospiti: (rosa ?? []).filter((g) => g.soloAllenamento),
+    tesserati: (rosa ?? []).filter((g) => !g.soloAllenamento && !isArchiviato(g)),
+    ospiti: (rosa ?? []).filter((g) => g.soloAllenamento && !isArchiviato(g)),
+    storico: (rosa ?? []).filter((g) => !g.soloAllenamento),
+    tutti: rosa ?? [],
+    archiviati: (rosa ?? []).filter(isArchiviato),
   }), [rosa])
   const getItems = useCallback(
     <T,>(c: string, vistaRosa: VistaRosa = 'tesserati'): T[] =>
@@ -310,6 +315,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
     <T,>(c: string, id: string, patch: Partial<T>) => {
       const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
       if (!precedente) return false
+      if (c === 'giocatori') {
+        const g = precedente as Giocatore
+        const modifica = patch as Partial<Giocatore>
+        if (modifica.categoria === 'archiviato' && !isArchiviato(g)) {
+          if (!Array.isArray(modifica.archiviazioni)) return false
+          patch = archiviaGiocatore(g, oggiIso()) as Partial<T>
+        } else if (isArchiviato(g) && modifica.categoria && modifica.categoria !== 'archiviato') {
+          if (!Array.isArray(modifica.archiviazioni)) return false
+          patch = riattivaGiocatore(g, oggiIso()) as Partial<T>
+        } else if (Array.isArray(modifica.archiviazioni)) return false // conferma ormai obsoleta
+
+      }
       // Ricontrollo il dato corrente prima di scrivere: una tessera potrebbe
       // essere stata aggiunta dopo l'apertura della conferma.
       if (c === 'giocatori' && (patch as Partial<Giocatore>).soloAllenamento === true) {
@@ -334,9 +351,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const remove = useCallback(
     (c: string, id: string) => {
       const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
+      if (!precedente) return false
+      if (c === 'giocatori' && haStoricoGiocatore(precedente as Giocatore,
+        (dataRef.current.allenamenti ?? []) as Allenamento[], (dataRef.current.partite ?? []) as Partita[],
+        (dataRef.current.distinte ?? []) as Distinta[])) return false
       segnaModifica(c)
       cambia(c, (items) => items.filter((i) => i.id !== id))
       void scrivi(c, id, (requestId) => store.remove(c, seasonDi(c, attiva), id, requestId, precedente))
+      return true
     },
     [attiva, scrivi, segnaModifica, cambia],
   )

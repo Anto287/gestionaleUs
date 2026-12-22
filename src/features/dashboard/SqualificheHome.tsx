@@ -1,3 +1,4 @@
+import { isArchiviato } from '../../lib/categoria'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Card, Collapse, Tag } from 'antd'
@@ -8,7 +9,7 @@ import { calcolaDisciplina, descriviStato, regoleDi, type StatoDisciplina } from
 /** In home: chi salta la prossima partita e chi è diffidato. Nascosta se non c'è nessuno. */
 export function SqualificheHome() {
   const partite = useCollection('partite')
-  const giocatori = useCollection('giocatori')
+  const giocatori = useCollection('giocatori', 'storico')
   const tornei = useCollection('tornei')
   const disciplina = useCollection('disciplina')
   const regole = regoleDi(disciplina.items)
@@ -19,10 +20,13 @@ export function SqualificheHome() {
   // il nome della competizione serve solo se le partite ne usano più d'una
   const competizioni = new Set(partite.items.filter((p) => !p.amichevole).map((p) => p.torneoId ?? ''))
   const nomeTorneo = (id: string) => competizioni.size > 1 ? tornei.items.find((t) => t.id === id)?.nome ?? (id ? 'Competizione eliminata' : 'Senza competizione') : ''
+  const archiviati = new Set(giocatori.items.filter(isArchiviato).map(g => g.id))
   const gruppi = [
-    { key: 'squalificati', titolo: 'Squalificati', righe: stati.filter((s) => s.rimanenti > 0) },
-    { key: 'diffidati', titolo: 'Diffidati', righe: stati.filter((s) => s.rimanenti === 0) },
+    { key: 'squalificati', titolo: 'Squalificati', righe: stati.filter((s) => s.rimanenti > 0 && !archiviati.has(s.giocatoreId)) },
+    { key: 'diffidati', titolo: 'Diffidati', righe: stati.filter((s) => s.rimanenti === 0 && !archiviati.has(s.giocatoreId)) },
   ].filter((g) => g.righe.length > 0)
+
+  if (!gruppi.length) return null
 
   function elenco(titolo: string, righe: StatoDisciplina[]) {
     return (

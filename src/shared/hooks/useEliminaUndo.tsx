@@ -16,7 +16,10 @@ export function useEliminaUndo() {
   const { message } = AntApp.useApp()
 
   return function elimina<T extends { id: string }>(coll: Collection<T>, item: T, testo: string) {
-    coll.remove(item.id)
+    if (!coll.remove(item.id)) {
+      message.warning('Eliminazione non consentita: conserva lo storico archiviando il giocatore.')
+      return
+    }
     const key = `undo-${item.id}-${Date.now()}`
     chiaviAperte.add(key)
     message.open({

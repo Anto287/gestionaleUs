@@ -2,6 +2,9 @@ import { CellaQuota } from './CellaQuota'
 import { useMemo, useState } from 'react'
 import { OspitiAllenamento } from './OspitiAllenamento'
 import { CardGiocatore } from './CardGiocatore'
+import { ArchivioGiocatori } from './ArchivioGiocatori'
+import { AzioneArchiviazione } from './AzioneArchiviazione'
+import { haStoricoGiocatore } from '../../lib/archiviazioneRosa'
 import { AzioneSoloAllenamento } from './AzioneSoloAllenamento'
 import { useFiltro, useFiltriDaLink } from '../../shared/hooks/useFiltro'
 import type { MouseEvent } from 'react'
@@ -52,6 +55,7 @@ import { riepilogoQuote, statoQuota } from '../../lib/quota'
 import { esportaExcel } from '../../lib/excel'
 import { idPresentiAllenamento, seduteSvolte } from '../../lib/allenamenti'
 import {
+  isArchiviato,
   isDirigente,
   isExtra,
   isGiocatore,
@@ -105,9 +109,11 @@ export function Rosa() {
   useFiltriDaLink(prefissiFiltriRosa, filtriPanoramica.get(parametri.get('filtro') ?? ''))
   const giocatori = useCollection('giocatori')
   const { items, add, update } = giocatori
+  const { items: tutti } = useCollection('giocatori', 'tutti')
   const eliminaConUndo = useEliminaUndo()
   const allenamenti = useCollection('allenamenti')
   const partite = useCollection('partite')
+  const distinte = useCollection('distinte')
   const conti = useCollection('conti')
   const navigate = useNavigate()
   const screens = Grid.useBreakpoint()
@@ -182,21 +188,7 @@ export function Rosa() {
     return conteggio
   }, [allenamenti.items])
 
-  // chi ha gol, assist o presenze in partita: eliminarlo lo toglie da classifiche e albo d'oro
-  const conStatistiche = useMemo(() => {
-    const ids = new Set<string>()
-    for (const p of partite.items) {
-      if (p.giocata === false) continue
-      for (const m of p.marcatori ?? []) ids.add(m.giocatoreId)
-      for (const a of p.assist ?? []) ids.add(a.giocatoreId)
-      for (const id of [...(p.titolari ?? []), ...(p.subentrati ?? [])]) ids.add(id)
-    }
-    return ids
-  }, [partite.items])
-  const avvisoElimina = (g: Giocatore) =>
-    conStatistiche.has(g.id)
-      ? 'Ha gol, assist o presenze in partita: sparirà da classifiche e albo d\'oro. Meglio cambiarlo in categoria «Giocatore Extra».'
-      : undefined
+  const puoEliminare = (g: Giocatore) => !haStoricoGiocatore(g, allenamenti.items, partite.items, distinte.items)
 
   const ordinati = useMemo(
     () =>
@@ -242,7 +234,7 @@ export function Rosa() {
   // le quote non passano dai Conti: qui si vede la cifra che a fine anno
   // chi le raccoglie registrerà come unica entrata
   const idMovimenti = useMemo(() => new Set(conti.items.map((m) => m.id)), [conti.items])
-  const quote = useMemo(() => riepilogoQuote(items, idMovimenti), [items, idMovimenti])
+  const quote = useMemo(() => riepilogoQuote(tutti.filter(g => !g.soloAllenamento), idMovimenti), [tutti, idMovimenti])
 
   /**
    * I versamenti di prima del 2026-09-16 avevano il movimento gemello nei Conti:
@@ -251,7 +243,7 @@ export function Rosa() {
    */
   function riportaNelRaccolto() {
     let n = 0
-    for (const g of items) {
+    for (const g of tutti) {
       const vecchi = (g.versamentiQuota ?? []).filter((v) => v.movimentoId)
       if (!vecchi.length) continue
       for (const v of vecchi) {
@@ -293,7 +285,11 @@ export function Rosa() {
     // riconoscono le persone dal nome (e dalla data di nascita, se c'è)
     const stesso = (g: Giocatore) =>
       `${g.cognome} ${g.nome}`.toLowerCase() === `${valori.cognome} ${valori.nome}`.toLowerCase()
-    const omonimo = items.find(stesso)
+    const omonimo = tutti.find(g => stesso(g) && (!g.nascita || !valori.nascita || g.nascita === valori.nascita)) ?? tutti.find(stesso)
+    if (omonimo && isArchiviato(omonimo) && (!omonimo.nascita || !valori.nascita || omonimo.nascita === valori.nascita)) {
+      message.warning("Esiste già un giocatore archiviato con questo nome: riattivalo dall’archivio per conservare lo storico.")
+      return
+    }
     add(valori)
     setModale(false)
     if (omonimo)
@@ -462,21 +458,21 @@ export function Rosa() {
     {
       title: '',
       key: 'azioni',
-      width: 94,
+      width: 126,
       ...stopCell,
       render: (_: unknown, g: Giocatore) => (
         <Space size={0}>
           {azioneSoloAllenamento(g, true)}
-          <Popconfirm
+          <AzioneArchiviazione g={g} compatta tipo="text" onCambia={patch => update(g.id, patch)} />
+          {puoEliminare(g) && <Popconfirm
             title={`Eliminare ${g.nome} ${g.cognome}?`}
-            description={avvisoElimina(g)}
             okText="Elimina"
             cancelText="Annulla"
             okButtonProps={{ danger: true }}
             onConfirm={() => eliminaConUndo(giocatori, g, `${g.cognome} ${g.nome} eliminato.`)}
           >
-            <Button type="text" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
+            <Button type="text" danger icon={<DeleteOutlined />} aria-label={`Elimina ${g.nome} ${g.cognome}`} />
+          </Popconfirm>}
         </Space>
       ),
     },
@@ -534,6 +530,7 @@ export function Rosa() {
       />
 
       <OspitiAllenamento />
+      <ArchivioGiocatori />
 
       {items.length === 0 ? (
         <Empty description="Nessun giocatore in rosa">
@@ -724,7 +721,7 @@ export function Rosa() {
               {filtrati.map((g) => <CardGiocatore key={g.id} g={g} foto={fotoDi(g)} presenze={presenze[g.id] ?? 0}
                 quota={<CellaQuota g={g} onCambia={(patch) => update(g.id, patch)} />}
                 azioneSoloAllenamento={azioneSoloAllenamento(g)}
-                avvisoElimina={avvisoElimina(g)} elimina={() => eliminaConUndo(giocatori, g, `${g.cognome} ${g.nome} eliminato.`)} />)}
+                azioneArchiviazione={<AzioneArchiviazione g={g} tipo="text" onCambia={patch => update(g.id, patch)} />} elimina={puoEliminare(g) ? () => eliminaConUndo(giocatori, g, `${g.cognome} ${g.nome} eliminato.`) : undefined} />)}
             </div>
           ) : (
             <Table
