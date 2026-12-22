@@ -117,7 +117,7 @@ export function StatisticheGirone({ dati, stagione, loghi }: { dati: DatiClassif
   const appuntamenti = useCollection('appuntamenti')
   const righe = useMemo(() => dati.righe ?? [], [dati.righe])
   const squadre = righe.map((r) => r.squadra)
-  const nostra = squadre.find(nostraSquadra)
+  const nostra = squadre.find((nome) => nostraSquadra(nome))
   const [misura, setMisura] = useState<'posizione' | 'punti'>('posizione')
   const [confronto, setConfronto] = useState<string[]>()
 

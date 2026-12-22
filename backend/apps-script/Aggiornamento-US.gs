@@ -1,5 +1,5 @@
 // BEGIN GESTIONALE US V2
-// Versione bc9c5972e112
+// Versione 03e28e06825a
 // Facoltativo. Aggiungere una sola volta, dopo l'ottimizzazione di avvio.
 // La lettura autorizzata avviene sempre, anche per tabelle invariate.
 listAllItems = (function (leggi) {
@@ -473,6 +473,32 @@ standingsSave_ = (function (originale) {
   return function (p) {
     var c = (p && p.config) || {}, fonte = String(c.fonteUrl || '').trim();
     if (c.tipo === 'uisp' && fonte && !uispUrlValido_(fonte)) throw new Error('Indirizzo dei comunicati non valido: usa un link https');
+    if (c.tipo === 'api') {
+      // Configurazione per stagione. Il contratto JSON resta esplicito: nessun
+      // endpoint privato o scraping di TuttoCampo viene assunto.
+      var url = String(c.url || '').trim(), token = String(c.apiKey || '').trim(), old = standingsConfig_(p.season);
+      var fornitore = c.fornitore || 'json';
+      if (['json', 'tuttocampo'].indexOf(fornitore) < 0 || url.length > 2000 || token.length > 500 || /[\r\n]/.test(token)) throw new Error('Configurazione API non valida');
+      standingsUrl_(url, false);
+      if (/\/WidgetV2\//i.test(url)) throw new Error('Serve un endpoint API JSON, non un widget');
+      var saved = { tipo: 'api', url: url, fornitore: fornitore, apiKey: token === 'RIMUOVI' ? '' : token || (old.tipo === 'api' && old.url === url ? old.apiKey : '') || '' };
+      ['categoria', 'girone', 'squadra'].forEach(function (k) {
+        var v = c[k] == null ? '' : String(c[k]).trim();
+        if (v.length > 150 || /[\x00-\x1f]/.test(v) || (fornitore === 'tuttocampo' && !v)) throw new Error('Inserisci categoria, girone e squadra validi');
+        if (v) saved[k] = v;
+      });
+      // Prima leggiamo e convalidiamo la nuova fonte. Se non funziona,
+      // la configurazione precedente resta attiva (anche se è UISP).
+      var lettura;
+      try { lettura = usApiLeggiFonte_(saved); }
+      catch (e) { throw new Error('API non verificata: fonte precedente mantenuta. Controlla endpoint, chiave e squadra.'); }
+      return withLock_(function () {
+        if (usApiImpronta_(standingsConfig_(p.season)) !== usApiImpronta_(old)) throw new Error('Configurazione cambiata: ricarica e riprova');
+        mgmtProps_().setProperty(standingsKey_(p.season), JSON.stringify(saved));
+        usApiMemorizza_(p.season, saved, lettura);
+        return json({ ok: true, verificata: true, squadre: lettura.righe.length });
+      });
+    }
     var risposta = originale(p);
     if (c.tipo !== 'uisp' || !JSON.parse(risposta.getContent()).ok) return risposta;
     return withLock_(function () {
@@ -574,6 +600,76 @@ function usUispStandings_(p, body) {
   return body;
 }
 
+// Cache durevole delle API autorizzate, separata per stagione e configurazione.
+function usApiCopiaKey_(season) { return 'US_API_LAST_' + standingsKey_(season); }
+function usApiImpronta_(c) { return mgmtDigest_(JSON.stringify(c)); }
+function usApiCopia_(season, c) {
+  try {
+    var copia = JSON.parse(mgmtProps_().getProperty(usApiCopiaKey_(season)) || 'null');
+    return copia && copia.impronta === usApiImpronta_(c) && copia.dati && copia.dati.righe.length ? copia.dati : null;
+  } catch (e) { return null; }
+}
+function usApiNome_(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function usApiLeggiFonte_(c) {
+  standingsUrl_(c.url, false);
+  var response = UrlFetchApp.fetch(c.url, { headers: c.apiKey ? { Authorization: 'Bearer ' + c.apiKey } : {}, followRedirects: false, muteHttpExceptions: true, validateHttpsCertificates: true });
+  if (response.getResponseCode() !== 200) throw new Error('API HTTP non valida');
+  var testo = response.getContentText();
+  if (testo.length > 500000) throw new Error('API troppo grande');
+  var body = JSON.parse(testo), rows = Array.isArray(body) ? body : body.righe;
+  if (!Array.isArray(rows) || !rows.length || rows.length > 100) throw new Error('Nessuna classifica valida');
+  ['categoria', 'girone'].forEach(function (k) {
+    if (c[k] && !Array.isArray(body) && body[k] != null && usApiNome_(body[k]) !== usApiNome_(c[k])) throw new Error('Girone non corrispondente');
+  });
+  var names = {};
+  var clean = rows.map(function (r) {
+    if (!r || typeof r.squadra !== 'string' || !r.squadra.trim() || r.squadra.length > 150 || typeof r.punti !== 'number' || !isFinite(r.punti) || Math.floor(r.punti) !== r.punti || Math.abs(r.punti) > 9999) throw new Error('Riga classifica non valida');
+    var name = r.squadra.trim(), norm = usApiNome_(name);
+    if (!norm || names['_' + norm]) throw new Error('Squadra duplicata o non valida');
+    names['_' + norm] = true;
+    var out = { squadra: name, punti: r.punti };
+    ['giocate', 'vinte', 'pareggiate', 'perse', 'golFatti', 'golSubiti'].forEach(function (k) {
+      if (r[k] == null) return;
+      out[k] = usUispIntero_(r[k], 0);
+    });
+    return out;
+  });
+  if (c.squadra && clean.filter(function (r) { return usApiNome_(r.squadra) === usApiNome_(c.squadra); }).length !== 1) throw new Error('Squadra non presente nel girone');
+  var b = { ok: true, tipo: 'api', righe: clean, aggiornato: new Date().toISOString() };
+  ['fornitore', 'categoria', 'girone', 'squadra'].forEach(function (k) { if (c[k]) b[k] = c[k]; });
+  return b;
+}
+function usApiCacheKey_(season,c) { return usApiCopiaKey_(season) + '_' + usApiImpronta_(c); }
+// Chiamata solo con il lock già acquisito. Nessuna credenziale nella copia.
+function usApiMemorizza_(season,c,b) {
+  try {
+    var copia = JSON.stringify({ impronta: usApiImpronta_(c), dati: b });
+    if (Utilities.newBlob ? Utilities.newBlob(copia).getBytes().length <= 8000 : copia.length <= 7500) mgmtProps_().setProperty(usApiCopiaKey_(season), copia);
+    CacheService.getScriptCache().put(usApiCacheKey_(season,c), JSON.stringify(b), 300);
+  } catch (e) { console.warn('Copia API non salvata'); }
+}
+standingsRead_ = (function (originale) {
+  return function (season) {
+    var c = standingsConfig_(season);
+    if (c.tipo !== 'api') return originale(season);
+    try {
+      var hit = CacheService.getScriptCache().get(usApiCacheKey_(season,c));
+      if (hit) return json(JSON.parse(hit));
+      var b = usApiLeggiFonte_(c);
+      withLock_(function () {
+        if (usApiImpronta_(standingsConfig_(season)) === usApiImpronta_(c)) usApiMemorizza_(season, c, b);
+      });
+      return json(b);
+    } catch (e) {
+      var last = usApiCopia_(season, c);
+      if (last) { last.avviso = 'La fonte API non è disponibile o non restituisce il girone configurato. Mostriamo l’ultima classifica valida.'; return json(last); }
+      return json({ ok: false, tipo: 'api', error: 'API classifica non disponibile o dati non coerenti con la configurazione' });
+    }
+  };
+})(standingsRead_);
+
 // ===== Storico del girone (statistiche nella pagina Classifica) =====
 // La classifica di ogni comunicato resta in un file JSON nella cartella della stagione,
 // separata per categoria e girone. I comunicati già usciti si recuperano una volta sola:
@@ -673,7 +769,12 @@ route = (function (original) {
       try {
         var b = JSON.parse(conf.getContent());
         if (!b.ok || !b.config) return conf;
-        b.config.fonteUrl = String(standingsConfig_(p.season).fonteUrl || '');
+        var cfg = standingsConfig_(p.season);
+        b.config.fonteUrl = String(cfg.fonteUrl || '');
+        if (cfg.tipo === 'api') {
+          b.config.fornitore = cfg.fornitore || 'json';
+          ['categoria', 'girone', 'squadra'].forEach(function (k) { b.config[k] = cfg[k] || ''; });
+        }
         return json(b);
       } catch (e) { return conf; }
     }

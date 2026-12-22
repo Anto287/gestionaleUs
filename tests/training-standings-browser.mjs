@@ -12,7 +12,7 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     headless: true,
   })
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 820, 390]) {
     const context = await browser.newContext({
       viewport: { width, height: 950 },
       reducedMotion: 'reduce',
@@ -141,10 +141,20 @@ try {
     assert.equal(cleared, true)
     await page.goto('http://127.0.0.1:5181/#/impostazioni')
     await page.getByRole('heading', { name: 'Classifica', exact: true }).waitFor()
+    await page.getByRole('combobox', { name: 'Fornitore classifica', exact: true }).click()
+    await page.getByText('TuttoCampo · API autorizzata', { exact: true }).click()
+    await page.getByLabel('Categoria API', { exact: true }).fill('UISP Modena Cat. 3')
+    await page.getByLabel('Girone API', { exact: true }).fill('B')
+    await page.getByLabel('Squadra API', { exact: true }).fill('U.S. Riolunato')
     await page.getByLabel('URL HTTPS dell’API', { exact: true }).fill('https://api.example.com/standings')
     await page.getByRole('button', { name: 'Salva fonte per 2026/27', exact: true }).click()
     await page.waitForTimeout(500)
     assert.match(config.url, /api.example.com/)
+    assert.equal(config.fornitore, 'tuttocampo')
+    assert.equal(config.categoria, 'UISP Modena Cat. 3')
+    assert.equal(config.girone, 'B')
+    assert.equal(config.squadra, 'U.S. Riolunato')
+    await page.getByText('API verificata', { exact: true }).waitFor()
     legacy = true
     await page.goto('http://127.0.0.1:5181/#/classifica')
     await page.getByText('La fonte di questa stagione usa ancora un widget', { exact: true }).waitFor()
