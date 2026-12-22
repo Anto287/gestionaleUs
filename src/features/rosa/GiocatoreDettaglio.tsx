@@ -62,6 +62,7 @@ import { statisticheGiocatore } from '../../lib/statistiche'
 import { useArchivio } from '../../data/ArchivioProvider'
 import { ArchivioTesserato } from '../../shared/ui/archivio/ArchivioTesserato'
 import { ScansionaDocumento } from './ScansionaDocumento'
+import { AzioneSoloAllenamento } from './AzioneSoloAllenamento'
 import { statoQuota } from '../../lib/quota'
 import { formatData, formatEuro, iniziali, oggiIso } from '../../lib/format'
 import type { Giocatore, VersamentoQuota } from '../../types'
@@ -303,6 +304,11 @@ export function GiocatoreDettaglio() {
             <Button icon={<EditOutlined />} onClick={apriModifica}>
               Modifica
             </Button>
+            <AzioneSoloAllenamento g={g} tipo="default" onSposta={() => {
+              if (!update(g.id, { soloAllenamento: true })) return false
+              navigate('/rosa')
+              return true
+            }} />
             <Popconfirm
               title={`Eliminare ${g.nome} ${g.cognome}?`}
               description={

@@ -6,6 +6,11 @@ export function isGiocatore(g: Pick<Giocatore, 'categoria'>): boolean {
   return (g.categoria ?? 'giocatore') !== 'dirigente'
 }
 
+/** Il numero di tessera UISP impedisce il ritorno tra gli ospiti. */
+export function puoPassareSoloAllenamento(g: Pick<Giocatore, 'categoria' | 'tessera' | 'soloAllenamento'>): boolean {
+  return isGiocatore(g) && !g.soloAllenamento && String(g.tessera ?? '').trim() === ''
+}
+
 export function isDirigente(g: Pick<Giocatore, 'categoria'>): boolean {
   return g.categoria === 'dirigente' || g.categoria === 'entrambi'
 }

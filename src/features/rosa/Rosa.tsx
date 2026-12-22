@@ -2,6 +2,7 @@ import { CellaQuota } from './CellaQuota'
 import { useMemo, useState } from 'react'
 import { OspitiAllenamento } from './OspitiAllenamento'
 import { CardGiocatore } from './CardGiocatore'
+import { AzioneSoloAllenamento } from './AzioneSoloAllenamento'
 import { useFiltro, useFiltriDaLink } from '../../shared/hooks/useFiltro'
 import type { MouseEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -34,7 +35,6 @@ import {
   MedicineBoxOutlined,
   SearchOutlined,
   WarningOutlined,
-  SwapOutlined,
 } from '@ant-design/icons'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { useEliminaUndo } from '../../shared/hooks/useEliminaUndo'
@@ -307,21 +307,7 @@ export function Rosa() {
   const stopCell = { onCell: () => ({ onClick: (e: MouseEvent) => e.stopPropagation() }) }
 
   function azioneSoloAllenamento(g: Giocatore, compatta = false) {
-    if (!isGiocatore(g)) return null
-    const etichetta = 'Passa a solo allenamento'
-    return (
-      <Popconfirm
-        title={`Spostare ${g.nome} ${g.cognome} in «Solo allenamento»?`}
-        description="Le presenze restano salvate. Scheda, quote e dati delle partite tornano visibili se lo riporti in rosa."
-        okText="Sposta"
-        cancelText="Annulla"
-        onConfirm={() => update(g.id, { soloAllenamento: true })}
-      >
-        <Button type="text" icon={<SwapOutlined aria-hidden />} aria-label={etichetta} title={compatta ? etichetta : undefined}>
-          {!compatta && etichetta}
-        </Button>
-      </Popconfirm>
-    )
+    return <AzioneSoloAllenamento g={g} compatta={compatta} onSposta={() => update(g.id, { soloAllenamento: true })} />
   }
 
   const columns = [

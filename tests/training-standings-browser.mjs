@@ -12,7 +12,7 @@ try {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
     headless: true,
   })
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 820, 390]) {
     const context = await browser.newContext({
       viewport: { width, height: 950 },
       reducedMotion: 'reduce',
@@ -21,6 +21,7 @@ try {
     const page = await context.newPage(), data = fixtures(), errors = []
     let saved, config = { tipo: 'api', url: '' }, cleared = false, legacy = false
     data.allenamenti = [{ id: 'seduta-test', data: '2026-10-30', presenze: {} }]
+    data.giocatori[2].tessera = '   ' // codice vuoto importato: non è una tessera
     page.on('pageerror', (e) => errors.push(e.message))
     await page.addInitScript(() => {
       localStorage.setItem('usriolunato:__secret', 'test-only')
@@ -47,6 +48,24 @@ try {
     await page.goto('http://127.0.0.1:5181/#/rosa')
     const sezioneOspiti = page.getByRole('region', { name: 'Solo allenamento', exact: true })
     await sezioneOspiti.getByText('Nessun ospite nella lista.', { exact: true }).waitFor()
+    // La presenza del codice UISP, non del documento d'identità, blocca lo spostamento.
+    const azione = { name: 'Passa a solo allenamento', exact: true }
+    const riga = (g) => page.getByRole(width < 576 ? 'article' : 'row').filter({ hasText: g.cognome + ' ' + g.nome })
+    for (const [g, ammesso] of [[data.giocatori[1], false], [data.giocatori[2], true], [data.giocatori[14], false]]) {
+      const tesserato = riga(g)
+      await tesserato.waitFor()
+      if (width < 576) await tesserato.getByText('Dettagli', { exact: true }).click()
+      assert.equal(await tesserato.getByRole('button', azione).count(), ammesso ? 1 : 0)
+    }
+    for (const [g, ammesso] of [[data.giocatori[1], false], [data.giocatori[2], true]]) {
+      await page.goto('http://127.0.0.1:5181/#/rosa/' + g.id)
+      await page.getByRole('heading', { name: g.cognome + ' ' + g.nome, exact: true }).waitFor()
+      assert.equal(await page.getByRole('button', azione).count(), ammesso ? 1 : 0)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    }
+    await page.goto('http://127.0.0.1:5181/#/rosa')
+    await sezioneOspiti.getByText('Nessun ospite nella lista.', { exact: true }).waitFor()
+
     await sezioneOspiti.getByRole('button', { name: 'Aggiungi ospite', exact: true }).click()
     const editor = page.getByRole('dialog', { name: 'Aggiungi ospite' })
     assert.equal(await editor.getByRole('textbox').count(), 2)
@@ -130,6 +149,26 @@ try {
     await presenza.waitFor()
     assert.equal(await presenza.getAttribute('aria-pressed'), 'true')
     await dialog.getByText(`1 di ${giocatoriAttesi + 1} presenti`, { exact: true }).waitFor()
+
+    // Anche dalla scheda individuale: annullamento, conferma e conservazione dell'ID/presenze.
+    await page.goto(urlRosa)
+    const secondaPromozione = scritturaGiocatore()
+    await page.getByRole('button', { name: 'Passa in rosa', exact: true }).click()
+    await secondaPromozione
+    await page.goto(urlRosa + '/' + ospite.id)
+    const spostaDaScheda = page.getByRole('button', azione)
+    await spostaDaScheda.click()
+    await page.getByRole('button', { name: 'Annulla', exact: true }).click()
+    assert.equal(data.giocatori.find((g) => g.id === ospite.id).soloAllenamento, undefined)
+    await spostaDaScheda.click()
+    const secondaRetrocessione = scritturaGiocatore()
+    await page.getByRole('button', { name: 'Sposta', exact: true }).click()
+    await secondaRetrocessione
+    await sezioneOspiti.getByText('Ospitetest Mario', { exact: true }).waitFor()
+    assert.equal(data.giocatori.find((g) => g.id === ospite.id).soloAllenamento, true)
+    await page.goto(urlSeduta)
+    await presenza.waitFor()
+    assert.equal(await presenza.getAttribute('aria-pressed'), 'true')
 
     await page.goto('http://127.0.0.1:5181/#/classifica')
     await page.getByRole('cell', { name: 'U.S. Riolunato', exact: true }).waitFor()
