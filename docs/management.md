@@ -216,3 +216,26 @@ La scheda **Società → Dati società** richiede la sessione Management.
 I campi sono condivisi fra le stagioni e salvati nel foglio privato del Management.
 La spunta per nascondere un valore controlla la visualizzazione. Gli amministratori
 autorizzati e i proprietari del foglio possono leggerlo. Il registro conserva l’operazione senza nomi o valori dei campi.
+
+### Predisposizione API autorizzate (TuttoCampo e altri fornitori)
+
+In Impostazioni → Classifica → API JSON, l'amministratore può indicare il fornitore,
+campionato/categoria, girone e il nome della squadra esattamente come compare nella
+fonte. In modalità TuttoCampo i tre campi sono obbligatori; il server verifica
+che la squadra sia presente in modo univoco e conserva l'ordine del fornitore.
+Il girone indicato è un'etichetta della configurazione: l'URL deve già puntare
+alla classifica di quel girone. Non vengono inventati parametri API né estratti
+endpoint interni del sito. La chiave resta sul server; nessuna chiave viene
+trasferita a un URL diverso. Una risposta valida è conservata con data e
+impronta della configurazione; in caso di guasto viene mostrata la copia
+condivisa, se salvabile nelle Proprietà script, solo per la stessa configurazione.
+Una risposta senza squadre o senza la squadra configurata non la sostituisce. La nuova configurazione API viene salvata soltanto se la lettura di prova è valida; in caso di errore rimane la fonte precedente.
+
+**TuttoCampo:** questa è la predisposizione del connettore, non un accesso
+attivato. Occorre la documentazione/credenziale del servizio autorizzato
+(https://www.tuttocampo.it/WidgetApi). Se il formato non coincide col JSON
+documentato sopra, si scriverà un adattatore sul formato ufficiale. I termini
+(https://www.tuttocampo.it/docs/v1/termini-condizioni.html, art. 8) limitano
+la riproduzione dei contenuti senza consenso scritto. Conservare UISP come
+fonte attiva finché la nuova API non è stata verificata. Per queste modifiche
+aggiornare il blocco unificato Aggiornamento-US.gs sul deployment esistente.
