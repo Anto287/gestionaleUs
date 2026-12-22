@@ -4,7 +4,7 @@ import { useData } from '../../data/DataProvider'
 export interface Collection<T> {
   items: T[]
   add: (item: Omit<T, 'id'>) => string
-  update: (id: string, patch: Partial<T>) => void
+  update: (id: string, patch: Partial<T>) => boolean
   remove: (id: string) => void
   /** rimette un record eliminato con lo stesso id (per l'«Annulla») */
   ripristina: (item: T) => void

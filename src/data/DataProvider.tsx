@@ -18,6 +18,7 @@ import { Alert, Button } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { SyncGuard } from '../lib/syncGuard'
 import { riusaLista } from '../lib/riusaLista'
+import { puoPassareSoloAllenamento } from '../lib/categoria'
 import { useSeason } from '../season/SeasonContext'
 import { COLLECTIONS, CONFERME_COMPLEANNI } from '../collections'
 import * as store from '../core/api/driveStore'
@@ -38,7 +39,7 @@ interface DataValue {
 
   getItems: <K extends CollectionName>(collection: K, vistaRosa?: VistaRosa) => CollectionMap[K][]
   add: <K extends CollectionName>(collection: K, item: Omit<CollectionMap[K], 'id'>) => string
-  update: <K extends CollectionName>(collection: K, id: string, patch: Partial<CollectionMap[K]>) => void
+  update: <K extends CollectionName>(collection: K, id: string, patch: Partial<CollectionMap[K]>) => boolean
   remove: (collection: CollectionName, id: string) => void
   restore: <K extends CollectionName>(collection: K, item: CollectionMap[K]) => void
   replaceAll: <K extends CollectionName>(collection: K, items: CollectionMap[K][]) => void
@@ -308,6 +309,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const update = useCallback(
     <T,>(c: string, id: string, patch: Partial<T>) => {
       const precedente = dataRef.current[c]?.find(i => i.id === id) ?? null
+      if (!precedente) return false
+      // Ricontrollo il dato corrente prima di scrivere: una tessera potrebbe
+      // essere stata aggiunta dopo l'apertura della conferma.
+      if (c === 'giocatori' && (patch as Partial<Giocatore>).soloAllenamento === true) {
+        const g = precedente as Giocatore
+        if (!g.soloAllenamento && (
+          !puoPassareSoloAllenamento(g) ||
+          !puoPassareSoloAllenamento({ ...g, ...patch as Partial<Giocatore>, soloAllenamento: undefined })
+        )) return false
+      }
       const applica = (items: Array<{ id: string }>) =>
         items.map((i) => (i.id === id ? { ...i, ...patch } : i))
       segnaModifica(c)
@@ -315,6 +326,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const aggiornato = (dataRef.current[c] ?? []).find((i) => i.id === id)
       if (aggiornato)
         void scrivi(c, id, (requestId) => store.put(c, seasonDi(c, attiva), aggiornato, requestId, precedente))
+      return Boolean(aggiornato)
     },
     [attiva, scrivi, segnaModifica, cambia],
   )
