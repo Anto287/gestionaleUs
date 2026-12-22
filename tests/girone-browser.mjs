@@ -48,6 +48,13 @@ try {
     // Home
     await page.goto('http://127.0.0.1:5192/#/')
     const card = page.locator('.ant-card', { hasText: 'Squalifiche e diffide' })
+    const squalificati = card.getByRole('button', { name: /Squalificati · 1/ })
+    const diffidati = card.getByRole('button', { name: /Diffidati · 1/ })
+    await squalificati.waitFor()
+    assert.equal(await squalificati.getAttribute('aria-expanded'), 'false')
+    assert.equal(await diffidati.getAttribute('aria-expanded'), 'false')
+    await squalificati.click()
+    await diffidati.click()
     await card.getByText('Squalificato · ancora 2 giornate').waitFor()
     await card.getByText('Diffidato · 2 gialli').waitFor()
     await card.getByText(/espulso contro Squadra di prova 4/).waitFor()
