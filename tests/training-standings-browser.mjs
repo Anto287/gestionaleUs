@@ -62,6 +62,43 @@ try {
       await page.getByRole('heading', { name: g.cognome + ' ' + g.nome, exact: true }).waitFor()
       assert.equal(await page.getByRole('button', azione).count(), ammesso ? 1 : 0)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+      const toolbar = page.getByRole('group', { name: 'Azioni giocatore' })
+      assert.equal(await toolbar.getByRole('button').count(), ammesso ? 4 : 3)
+      // Non basta misurare lo scroll della pagina: le etichette possono uscire
+      // dal singolo pulsante e sovrapporsi anche senza overflow del documento.
+      for (const w of width === 390 ? [320, 360, 390, 430] : [width]) {
+        await page.setViewportSize({ width: w, height: 950 })
+        assert.ok(await toolbar.evaluate((el) => {
+          const bounds = el.getBoundingClientRect()
+          const buttons = [...el.querySelectorAll('button')]
+          const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 &&
+            a.top >= b.top - 1 && a.bottom <= b.bottom + 1
+          const rects = buttons.map((b) => b.getBoundingClientRect())
+          return el.scrollWidth <= el.clientWidth + 1 && bounds.right <= innerWidth + 1 &&
+            buttons.every((b, i) => {
+              const r = rects[i]
+              const label = b.querySelector(':scope > span:not(.ant-btn-icon)')
+              const range = document.createRange()
+              if (label) range.selectNodeContents(label)
+              const textRects = label ? [...range.getClientRects()] : []
+              return inside(r, bounds) &&
+                textRects.every((t) => inside(t, r)) &&
+                rects.every((other, j) => i === j || r.right <= other.left + 1 ||
+                  r.left >= other.right - 1 || r.bottom <= other.top + 1 || r.top >= other.bottom - 1)
+            })
+        }), `Azioni leggibili senza sovrapposizioni a ${w}px, tessera assente=${ammesso}`)
+        if (ammesso && (w === 390 || w === 320)) {
+          await page.screenshot({ path: join(tmpdir(), `scheda-giocatore-${w}.png`) })
+        }
+        if (w < 768 && ammesso) {
+          const move = await toolbar.getByRole('button', azione).boundingBox()
+          const first = await toolbar.getByRole('button', { name: 'Scansiona', exact: true }).boundingBox()
+          const bounds = await toolbar.boundingBox()
+          assert.ok(move.y >= first.y + first.height && Math.abs(move.width - bounds.width) <= 1,
+            'Lo spostamento occupa una riga dedicata a tutta larghezza')
+        }
+      }
+      await page.setViewportSize({ width, height: 950 })
     }
     await page.goto('http://127.0.0.1:5181/#/rosa')
     await sezioneOspiti.getByText('Nessun ospite nella lista.', { exact: true }).waitFor()
