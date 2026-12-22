@@ -149,11 +149,11 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
     {busy && !data ? <Skeleton active /> : error && !data ? <Alert type="error" message="Impossibile caricare la classifica" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} /> : data?.tipo === 'widget' ? <Alert type="warning" showIcon message="La fonte di questa stagione usa ancora un widget" description="Per visualizzare la classifica interna con i loghi, configura UISP Modena oppure una fonte API JSON in Impostazioni → Classifica. Un collegamento al widget non fornisce i dati della tabella." />
     : (data?.tipo === 'api' || data?.tipo === 'uisp') ? <>
       <div className="classifica-fonte">
-        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${new Date(data.aggiornato!).toLocaleString('it-IT')}`}</p></div>
+        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : `${data.fornitore === 'tuttocampo' ? 'TuttoCampo' : 'API JSON'}${data.categoria ? ' · ' + data.categoria : ''}${data.girone ? ', Girone ' + data.girone : ''}`}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${new Date(data.aggiornato!).toLocaleString('it-IT')}`}</p></div>
         <span className="classifica-stato" role="status">{busy ? 'Verifica aggiornamenti…' : error || data.avviso ? 'Copia salvata' : data.manuale ? 'PDF caricato a mano' : 'Fonte verificata'}</span>
         {data.tipo === 'uisp' && <div className="classifica-source-note"><span>Aggiornamento settimanale, non in tempo reale.</span> {data.pdfUrl && <a href={data.pdfUrl} target="_blank" rel="noopener noreferrer">Comunicato ufficiale ↗</a>}<Button type="link" size="small" disabled={busy} onClick={() => { forza.current = true; setRefresh((n) => n + 1) }}>Rileggi PDF</Button>{pulsanteCarica('Carica PDF')}</div>}
       </div>
-      {sbloccato && !!data.righe?.length && !error && !busy && (
+      {sbloccato && !!data.righe?.length && !error && !data.avviso && !busy && (
         <Popconfirm title="Pubblicare questa classifica per i tesserati?" okText="Pubblica" onConfirm={async () => {
           try {
             await request("managementTesserati", { operazione: "pubblica", season: stagione, righe: data.righe })
@@ -165,7 +165,7 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
       {(() => {
         const tabella = <>
         <div className="classifica-toolbar"><h2>Classifica del campionato</h2><label><Switch size="small" checked={dettagli} onChange={setDettagli} /> Tutte le statistiche</label></div>
-        <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
+        <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra, data.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
           { title: '#', width: 36, render: (_, _r, i) => i + 1 }, { title: 'Squadra', className: 'classifica-team-cell', dataIndex: 'squadra', render: (nome: string) => { const logo = logoSquadra(loghi, nome); return <span className="classifica-team"><span className="classifica-crest">{logo ? <img src={logo.dataUrl} alt={`Logo ${nome}`} style={{ width: 32, height: 32, objectFit: 'contain' }} /> : <span aria-hidden>{nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</span>}</span><span>{nome}</span></span> } },
           ...[['punti', 'Pt'], ['giocate', 'G'], ...(dettagli ? [['vinte', 'V'], ['pareggiate', 'N'], ['perse', 'P'], ['golFatti', 'GF'], ['golSubiti', 'GS']] : [])].map(([dataIndex, title]) => ({ title, dataIndex, width: 46, className: dataIndex === 'punti' ? 'classifica-punti' : 'classifica-numero', render: (v: number | undefined) => v ?? '—' })),
         ]} />
