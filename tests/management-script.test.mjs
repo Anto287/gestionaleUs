@@ -785,3 +785,51 @@ test('Area sportiva: proiezione personale, presenze aggregate, appuntamenti e re
   assert.equal(read().ok,false)
   assert.equal(s.writes(),0)
 })
+
+test('API autorizzata: configurazione per stagione, squadra e ultima copia condivisa', () => {
+  const s = setup(), session = s.login()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs', 'utf8'), s.context)
+  const config = { tipo: 'api', fornitore: 'tuttocampo', url: 'https://api.example.com/classifica', categoria: 'Amatori UISP', girone: 'B', squadra: 'RIO U.S.', apiKey: 'PRIVATE' }
+  const save = (extra = {}, token = session.token) => s.call({ action: 'managementSaveStandings', season: '2026/27', adminToken: token, config: { ...config, ...extra } })
+  const read = () => s.call({ action: 'standings', season: '2026/27' })
+  assert.equal(save({}, 'bad').code, 'ADMIN_AUTH')
+  assert.equal(save({ girone: '' }).ok, false)
+  assert.equal(save({ url: 'https://www.tuttocampo.it/WidgetV2/Classifica/demo' }).ok, false)
+  s.context.UrlFetchApp = { fetch: (_url, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer PRIVATE')
+    assert.equal(options.followRedirects, false)
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ righe: [{ squadra: 'RIO US', punti: 6 }, { squadra: 'Altra', punti: 3 }] }) }
+  } }
+  assert.equal(save().ok, true)
+  let c = s.call({ action: 'managementStandingsConfig', season: '2026/27', adminToken: session.token }).config
+  assert.equal(c.fornitore, 'tuttocampo')
+  assert.equal(c.girone, 'B')
+  assert.equal(c.squadra, 'RIO U.S.')
+  assert.equal(c.hasApiKey, true)
+  assert.equal(JSON.stringify(c).includes('PRIVATE'), false)
+  const r = read()
+  assert.equal(r.ok, true)
+  assert.equal(r.squadra, 'RIO U.S.')
+  assert.equal(r.girone, 'B')
+  assert.equal(r.righe[0].punti, 6)
+  assert.equal(JSON.stringify(r).includes('PRIVATE'), false)
+  s.cache.clear()
+  s.context.UrlFetchApp.fetch = () => { throw new Error('PRIVATE') }
+  const stale = read()
+  assert.equal(stale.ok, true)
+  assert.equal(stale.aggiornato, r.aggiornato)
+  assert.equal(stale.righe[0].punti, 6)
+  assert.ok(stale.avviso)
+  assert.equal(JSON.stringify(stale).includes('PRIVATE'), false)
+  assert.equal(save({ girone: 'C', squadra: 'Altra' }).ok, false, 'una fonte non verificata non sostituisce la precedente')
+  assert.equal(read().girone, 'B')
+  s.context.UrlFetchApp.fetch = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ girone: 'C', righe: [{ squadra: 'RIO US', punti: 6 }] }) })
+  assert.equal(save({ girone: 'C', squadra: 'Altra' }).ok, false, 'la squadra configurata deve essere presente')
+  s.context.UrlFetchApp.fetch = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ girone: 'C', righe: [{ squadra: 'Altra', punti: 9 }] }) })
+  assert.equal(save({ girone: 'C', squadra: 'Altra' }).ok, true)
+  assert.equal(read().righe[0].squadra, 'Altra')
+  s.cache.clear()
+  s.context.UrlFetchApp.fetch = () => { throw new Error('PRIVATE') }
+  assert.equal(read().girone, 'C', 'mai la stessa copia per un altro girone')
+  assert.equal(s.call({ action: 'standings', season: '2027/28' }).tipo, 'nessuna')
+})
