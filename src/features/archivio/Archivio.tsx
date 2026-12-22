@@ -27,7 +27,7 @@ const ETICHETTA: Record<Genere, string> = { foto: 'Foto', fronte: 'Fronte', retr
 export function Archivio() {
   const { stato, errore, scheda, miniatura, chiediMiniature, aggancio, documenti, foto, ricarica } =
     useArchivio()
-  const { items: rosa } = useCollection('giocatori')
+  const { items: rosa } = useCollection('giocatori', 'storico')
   const navigate = useNavigate()
   const [vista, setVista] = useFiltro<'rosa' | 'orfani'>('archivio.vista', 'rosa')
   const [q, setQ] = useFiltro('archivio.q', '')

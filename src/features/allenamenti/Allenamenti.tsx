@@ -42,6 +42,7 @@ import { useSeason } from '../../season/SeasonContext'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { DataPicker, propsCampoData } from '../../shared/ui/DataPicker'
 import { formatData, oggiIso, plurale } from '../../lib/format'
+import { attivoAllaData } from '../../lib/archiviazioneRosa'
 import { presenteAllenamento, seduteSvolte } from '../../lib/allenamenti'
 import { OPZIONI_PERIODO, mesiPeriodo, type PeriodoChart } from '../../lib/periodo'
 import { isGiocatore } from '../../lib/categoria'
@@ -74,6 +75,7 @@ export function Allenamenti() {
   const eliminaConUndo = useEliminaUndo()
   const giocatori = useCollection('giocatori')
   const { items: ospiti } = useCollection('giocatori', 'ospiti')
+  const { items: storico } = useCollection('giocatori', 'tutti')
   const { attiva } = useSeason()
   const { message } = AntApp.useApp()
   const [modaleNuova, setModaleNuova] = useState(false)
@@ -97,6 +99,9 @@ export function Allenamenti() {
     [giocatori.items],
   )
 
+  const tesseratiStorici = useMemo(() => storico.filter(g => !g.soloAllenamento && isGiocatore(g)), [storico])
+  const ospitiStorici = useMemo(() => storico.filter(g => g.soloAllenamento), [storico])
+  const idoneo = (g: Giocatore, s: Allenamento) => attivoAllaData(g,s.data) || presenteAllenamento(s,g.id)
   const sedute = useMemo(() => [...items].sort((a, b) => b.data.localeCompare(a.data)), [items])
   // statistiche solo sulle sedute già svolte: quelle future (create in anticipo
   // dal calendario) restano in elenco ma non abbassano medie e percentuali
@@ -106,12 +111,12 @@ export function Allenamenti() {
   const dateOccupate = useMemo(() => new Set(items.map((s) => s.data)), [items])
 
   const affluenza = useMemo(() => new Map(sedute.map((s) => {
-    const ospitiPresenti = ospiti.filter((g) => presenteAllenamento(s, g.id)).length
-    const presenti = rosa.filter((g) => presenteAllenamento(s, g.id)).length + ospitiPresenti
+    const ospitiPresenti = ospitiStorici.filter((g) => presenteAllenamento(s, g.id)).length
+    const presenti = tesseratiStorici.filter((g) => presenteAllenamento(s, g.id)).length + ospitiPresenti
     // Gli ospiti sono occasionali: ciascuno entra nel totale solo se ha partecipato.
-    const totale = rosa.length + ospitiPresenti
+    const totale = tesseratiStorici.filter(g => idoneo(g,s)).length + ospitiPresenti
     return [s.id, { presenti, totale, percentuale: totale ? Math.round(presenti / totale * 100) : 0 }]
-  })), [sedute, rosa, ospiti])
+  })), [sedute, tesseratiStorici, ospitiStorici])
 
   const totali = svolte.reduce((tot, s) => {
     const seduta = affluenza.get(s.id)!
@@ -141,33 +146,37 @@ export function Allenamenti() {
 
   const classifica: RigaClassifica[] = useMemo(
     () =>
-      [...rosa, ...ospiti]
+      [...tesseratiStorici, ...ospitiStorici]
         .map((g) => {
           const p = svolte.filter((s) => presenteAllenamento(s, g.id)).length
+          const totale = svolte.filter(s => idoneo(g,s)).length
           return {
             id: g.id,
             nome: `${g.cognome} ${g.nome}`,
             presenze: p,
-            perc: svolte.length ? Math.round((p / svolte.length) * 100) : 0,
+            totale,
+            perc: totale ? Math.round((p / totale) * 100) : 0,
           }
         })
         .sort((a, b) => b.presenze - a.presenze || a.nome.localeCompare(b.nome)),
-    [rosa, ospiti, svolte],
+    [tesseratiStorici, ospitiStorici, svolte],
   )
 
   const sessioneAperta = apertaId ? items.find((s) => s.id === apertaId) : null
   const affluenzaAperta = sessioneAperta && affluenza.get(sessioneAperta.id)
 
+  const rosaSeduta = useMemo(() => sessioneAperta ? tesseratiStorici.filter(g => idoneo(g,sessioneAperta)).sort((a,b) => (a.cognome+a.nome).localeCompare(b.cognome+b.nome)) : rosa, [sessioneAperta,tesseratiStorici,rosa])
+  const ospitiSeduta = useMemo(() => sessioneAperta ? ospitiStorici.filter(g => idoneo(g,sessioneAperta)) : ospiti, [sessioneAperta,ospitiStorici,ospiti])
   const { rosaModale, ospitiModale } = useMemo(() => {
     const t = ricerca.trim().toLowerCase()
     const corrisponde = (g: Giocatore) => `${g.cognome} ${g.nome}`.toLowerCase().includes(t)
     return {
-      rosaModale: rosa.filter(corrisponde),
-      ospitiModale: ospiti.filter(corrisponde).sort((a, b) =>
+      rosaModale: rosaSeduta.filter(corrisponde),
+      ospitiModale: ospitiSeduta.filter(corrisponde).sort((a, b) =>
         `${a.cognome} ${a.nome}`.localeCompare(`${b.cognome} ${b.nome}`, 'it'),
       ),
     }
-  }, [rosa, ospiti, ricerca])
+  }, [rosaSeduta, ospitiSeduta, ricerca])
 
   function apriSeduta(id: string) {
     setRicerca('')
@@ -218,6 +227,7 @@ export function Allenamenti() {
   }
 
   function togglePresenza(s: Allenamento, g: Giocatore) {
+    if (!attivoAllaData(g,s.data)) return // conserva un'eventuale presenza già registrata nel periodo archiviato
     const presente = presenteAllenamento(s, g.id)
     const presenze = { ...s.presenze }
     const presenzeOspiti = { ...s.presenzeOspiti }
@@ -233,7 +243,7 @@ export function Allenamenti() {
   function segnaTutti(s: Allenamento, presente: boolean) {
     const presenze = { ...s.presenze }
     const presenzeOspiti = { ...s.presenzeOspiti }
-    for (const g of presente ? rosa : [...rosa, ...ospiti]) {
+    for (const g of (presente ? rosaSeduta : [...rosaSeduta, ...ospitiSeduta]).filter(g => attivoAllaData(g,s.data))) {
       delete presenzeOspiti[g.id]
       if (presente) presenze[g.id] = true
       else delete presenze[g.id]
@@ -250,7 +260,7 @@ export function Allenamenti() {
     }
   }
 
-  if (rosa.length === 0 && ospiti.length === 0) {
+  if (storico.length === 0 && items.length === 0) {
     return (
       <>
         <PageHeader titolo="Allenamenti" />
@@ -346,7 +356,7 @@ export function Allenamenti() {
                 </Space>
               }
             >
-              <AffluenzaChart dati={datiChart} media={mediaChart} scala={rosa.length} tipo={tipoChart} />
+              <AffluenzaChart dati={datiChart} media={mediaChart} scala={Math.max(rosa.length, ...datiChart.map(d=>d.totale))} tipo={tipoChart} />
             </Card>
           </Col>
           <Col xs={24} lg={10}>
@@ -548,8 +558,8 @@ export function Allenamenti() {
                 trailColor="var(--linea)"
               />
               <Space style={{ marginTop: 10 }}>
-                <Button size="small" disabled={rosa.length === 0} onClick={() => segnaTutti(sessioneAperta, true)}>
-                  {ospiti.length ? 'Tutti i giocatori presenti' : 'Tutti presenti'}
+                <Button size="small" disabled={!rosaSeduta.some(g => attivoAllaData(g,sessioneAperta.data))} onClick={() => segnaTutti(sessioneAperta, true)}>
+                  {ospitiSeduta.length ? 'Tutti i giocatori presenti' : 'Tutti presenti'}
                 </Button>
                 <Button size="small" onClick={() => segnaTutti(sessioneAperta, false)}>
                   Azzera
@@ -580,6 +590,7 @@ export function Allenamenti() {
                         type="button"
                         className={`presenza-chip${presente ? ' on' : ''}`}
                         aria-pressed={presente}
+                        disabled={!attivoAllaData(g,sessioneAperta.data)}
                         onClick={() => togglePresenza(sessioneAperta, g)}
                       >
                         {presente && <CheckOutlined aria-hidden />}
@@ -603,6 +614,7 @@ export function Allenamenti() {
                         type="button"
                         className={`presenza-chip${presente ? ' on' : ''}`}
                         aria-pressed={presente}
+                        disabled={!attivoAllaData(g,sessioneAperta.data)}
                         onClick={() => togglePresenza(sessioneAperta, g)}
                       >
                         {presente && <CheckOutlined aria-hidden />}

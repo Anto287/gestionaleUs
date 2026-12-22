@@ -64,6 +64,8 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
       const toolbar = page.getByRole('group', { name: 'Azioni giocatore' })
       assert.equal(await toolbar.getByRole('button').count(), ammesso ? 4 : 3)
+      assert.equal(await toolbar.getByRole('button', { name: 'Elimina giocatore', exact: true }).count(), 0)
+      assert.equal(await toolbar.getByRole('button', { name: 'Archivia giocatore', exact: true }).count(), 1)
       // Non basta misurare lo scroll della pagina: le etichette possono uscire
       // dal singolo pulsante e sovrapporsi anche senza overflow del documento.
       for (const w of width === 390 ? [320, 360, 390, 430] : [width]) {

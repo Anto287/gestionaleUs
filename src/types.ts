@@ -5,7 +5,9 @@
 
 /** Categoria del tesserato: chi manca del campo (dati esistenti) è giocatore.
  *  'extra' = giocatore una tantum: utile tenerlo in lista, ma non c'è sempre. */
-export type Categoria = 'giocatore' | 'dirigente' | 'entrambi' | 'extra'
+export type CategoriaAttiva = 'giocatore' | 'dirigente' | 'entrambi' | 'extra'
+export type Categoria = CategoriaAttiva | 'archiviato'
+export interface PeriodoArchiviazione { dal: string; al?: string }
 
 /**
  * Un giocatore della rosa. Presenze (dagli allenamenti) e statistiche
@@ -19,6 +21,10 @@ export interface Giocatore {
   /** Ospite della rosa, disponibile solo per le presenze agli allenamenti. */
   soloAllenamento?: true
   categoria?: Categoria
+  /** Categoria archiviato impedisce anche l’accesso tesserato nel backend già distribuito. */
+  categoriaPrimaArchivio?: CategoriaAttiva
+  /** Intervalli di inattività: il giorno di riattivazione è incluso nella rosa attiva. */
+  archiviazioni?: PeriodoArchiviazione[]
   /** incarico in dirigenza, testo libero (es. "Presidente"); solo per dirigenti */
   ruoloDirigenza?: string
   /** codice ruolo stile FIFA (vedi src/ruoli.ts), es. 'DC', 'COC' */

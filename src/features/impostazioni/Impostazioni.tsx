@@ -84,6 +84,8 @@ function StagioniManager() {
         await Promise.all(
           rosa.items.map((g) => {
             const {
+              archiviazioni: _a,
+              categoriaPrimaArchivio: _c,
               tessera: _t,
               dataRilascio: _d,
               versamentiQuota: _v,

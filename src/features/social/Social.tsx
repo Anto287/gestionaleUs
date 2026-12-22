@@ -71,7 +71,7 @@ export function Social() {
   const navigate = useNavigate()
   const { items: loghi } = useCollection('loghi')
   const { items: partite } = useCollection('partite')
-  const { items: giocatori } = useCollection('giocatori')
+  const { items: giocatori } = useCollection('giocatori', 'storico')
   const { list: appuntamenti, aggiungi, rimuovi } = useAppuntamenti()
   const { message } = App.useApp()
   const { attiva } = useSeason()

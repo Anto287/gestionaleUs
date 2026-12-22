@@ -1,11 +1,11 @@
 import type { CollectionMap, CollectionName } from '../../collections'
-import { useData } from '../../data/DataProvider'
+import { useData, type VistaRosa } from '../../data/DataProvider'
 
 export interface Collection<T> {
   items: T[]
   add: (item: Omit<T, 'id'>) => string
   update: (id: string, patch: Partial<T>) => boolean
-  remove: (id: string) => void
+  remove: (id: string) => boolean
   /** rimette un record eliminato con lo stesso id (per l'«Annulla») */
   ripristina: (item: T) => void
   replace: (next: T[]) => void
@@ -16,7 +16,7 @@ export interface Collection<T> {
  * DataProvider (Drive del Riolunato, o browser se il Drive non è
  * configurato). Le pagine non sanno da dove vengono: usano solo questo hook.
  */
-export function useCollection<K extends CollectionName>(nome: K, vistaRosa?: 'ospiti'): Collection<CollectionMap[K]> {
+export function useCollection<K extends CollectionName>(nome: K, vistaRosa?: VistaRosa): Collection<CollectionMap[K]> {
   const data = useData()
   return {
     items: data.getItems(nome, vistaRosa),

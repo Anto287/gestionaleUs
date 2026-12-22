@@ -785,3 +785,24 @@ test('Area sportiva: proiezione personale, presenze aggregate, appuntamenti e re
   assert.equal(read().ok,false)
   assert.equal(s.writes(),0)
 })
+
+test('Archiviazione: il backend esistente conserva il record e blocca accessi tesserati', () => {
+  const s = setup()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs','utf8'),s.context)
+  const season = '2026-27', id='test-archivio'
+  const g={id,nome:'Prova',cognome:'Archivio',categoria:'giocatore',tessera:'TEST'}
+  s.records.set('giocatori/2026-27',[g])
+  const adminToken=s.login().token
+  const crea=()=>s.call({action:'managementTesserati',operazione:'crea',season,id,adminToken})
+  const {codice}=crea()
+  const read=()=>s.call({action:'tesseratoLeggi',codice,secret:undefined,device:undefined})
+  assert.equal(read().ok,true)
+  const archiviato={...g,categoria:'archiviato',categoriaPrimaArchivio:'giocatore',archiviazioni:[{dal:'2026-12-01'}]}
+  assert.equal(s.call({action:'put',collection:'giocatori',season,record:archiviato}).ok,true)
+  assert.equal(s.records.get('giocatori/2026-27')[0].categoria,'archiviato')
+  assert.deepEqual(s.records.get('giocatori/2026-27')[0].archiviazioni,[{dal:'2026-12-01'}])
+  assert.equal(read().ok,false)
+  assert.equal(crea().ok,false)
+  assert.equal(s.call({action:'put',collection:'giocatori',season,record:{...g,archiviazioni:[{dal:'2026-12-01',al:'2026-12-10'}]}}).ok,true)
+  assert.equal(read().ok,true)
+})

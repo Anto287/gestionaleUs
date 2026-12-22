@@ -7,6 +7,7 @@ export interface RigaClassifica {
   nome: string
   presenze: number
   perc: number
+  totale?: number
 }
 
 /** oro, argento, bronzo per i primi tre posti */
@@ -76,7 +77,7 @@ export function ClassificaPresenze({ righe, totale }: { righe: RigaClassifica[];
             >
               <b>{r.presenze}</b>
               <span style={{ color: 'var(--testo-2)' }}>
-                {totale ? `/${totale}` : ''} ({r.perc}%)
+                {(r.totale ?? totale) !== undefined ? `/${r.totale ?? totale}` : ''} ({r.perc}%)
               </span>
             </span>
           </div>
@@ -131,7 +132,7 @@ export async function esportaClassificaPdf(
             (r, i) => `<tr>
               <td style="border:1px solid #000;padding:6px;text-align:center;">${i + 1}</td>
               <td style="border:1px solid #000;padding:6px;">${esc(r.nome)}</td>
-              <td style="border:1px solid #000;padding:6px;text-align:center;">${r.presenze} / ${totaleSedute}</td>
+              <td style="border:1px solid #000;padding:6px;text-align:center;">${r.presenze} / ${r.totale ?? totaleSedute}</td>
               <td style="border:1px solid #000;padding:6px;text-align:center;">${r.perc}%</td>
             </tr>`,
           )

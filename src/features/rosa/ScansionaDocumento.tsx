@@ -88,7 +88,7 @@ export function ScansionaDocumento({
   giocatore?: Giocatore
 }) {
   const { message } = App.useApp()
-  const { items, add, update } = useCollection('giocatori')
+  const { items, add, update } = useCollection('giocatori', 'storico')
   const [form] = Form.useForm<Campi>()
   const valoriForm = Form.useWatch([], form) as Partial<Campi> | undefined
   const [tipo, setTipo] = useState<TipoDocumento>(giocatore ? 'visita' : 'identita')

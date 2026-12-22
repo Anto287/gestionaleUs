@@ -1,23 +1,30 @@
-import type { Categoria, Giocatore } from '../types'
+import type { Categoria, CategoriaAttiva, Giocatore } from '../types'
 
 /** Categoria del tesserato: giocatore, dirigente o entrambe le cose. */
 
-export function isGiocatore(g: Pick<Giocatore, 'categoria'>): boolean {
-  return (g.categoria ?? 'giocatore') !== 'dirigente'
+type CategoriaPersona = Pick<Giocatore, 'categoria' | 'categoriaPrimaArchivio'>
+export function isArchiviato(g: Pick<Giocatore, 'categoria'>): boolean {
+  return g.categoria === 'archiviato'
+}
+export function categoriaStorica(g: CategoriaPersona): CategoriaAttiva {
+  return g.categoria === 'archiviato' ? g.categoriaPrimaArchivio ?? 'giocatore' : g.categoria ?? 'giocatore'
+}
+export function isGiocatore(g: CategoriaPersona): boolean {
+  return categoriaStorica(g) !== 'dirigente'
 }
 
 /** Il numero di tessera UISP impedisce il ritorno tra gli ospiti. */
 export function puoPassareSoloAllenamento(g: Pick<Giocatore, 'categoria' | 'tessera' | 'soloAllenamento'>): boolean {
-  return isGiocatore(g) && !g.soloAllenamento && String(g.tessera ?? '').trim() === ''
+  return !isArchiviato(g) && isGiocatore(g) && !g.soloAllenamento && String(g.tessera ?? '').trim() === ''
 }
 
-export function isDirigente(g: Pick<Giocatore, 'categoria'>): boolean {
-  return g.categoria === 'dirigente' || g.categoria === 'entrambi'
+export function isDirigente(g: CategoriaPersona): boolean {
+  return categoriaStorica(g) === 'dirigente' || categoriaStorica(g) === 'entrambi'
 }
 
 /** Giocatore "extra": viene una tantum, va tenuto in lista ma non è sempre presente. */
-export function isExtra(g: Pick<Giocatore, 'categoria'>): boolean {
-  return g.categoria === 'extra'
+export function isExtra(g: CategoriaPersona): boolean {
+  return categoriaStorica(g) === 'extra'
 }
 
 export const LABEL_CATEGORIA: Record<Categoria, string> = {
@@ -25,12 +32,13 @@ export const LABEL_CATEGORIA: Record<Categoria, string> = {
   dirigente: 'Dirigente',
   entrambi: 'Giocatore e dirigente',
   extra: 'Giocatore Extra',
+  archiviato: 'Archiviato',
 }
 
-/** Opzioni per i Select. */
+/** L'archiviazione passa dal comando dedicato, mai dal selettore categoria. */
 export const OPZIONI_CATEGORIA = (
   Object.entries(LABEL_CATEGORIA) as [Categoria, string][]
-).map(([value, label]) => ({ value, label }))
+).filter(([value]) => value !== 'archiviato').map(([value, label]) => ({ value, label }))
 
 /** Incarichi tipici della dirigenza: suggerimenti per il campo (testo libero). */
 export const RUOLI_DIRIGENZA = [

@@ -50,7 +50,7 @@ export function CaricaFile({
   apertura: AperturaCarica | null
   onChiudi: () => void
 }) {
-  const { items: rosa } = useCollection('giocatori')
+  const { items: rosa } = useCollection('giocatori', 'storico')
   const { carica, elimina, scheda, omonimo, documenti, foto } = useArchivio()
   const { message } = App.useApp()
   const screens = Grid.useBreakpoint()

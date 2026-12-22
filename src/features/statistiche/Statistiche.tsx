@@ -28,7 +28,8 @@ import { ClassificaPresenze, type RigaClassifica } from '../allenamenti/classifi
 import { AlboDoro } from './AlboDoro'
 import { esportaReportStagione } from './report'
 import { plurale } from '../../lib/format'
-import { idPresentiAllenamento, seduteSvolte } from '../../lib/allenamenti'
+import { attivoAllaData } from '../../lib/archiviazioneRosa'
+import { presenteAllenamento, idPresentiAllenamento, seduteSvolte } from '../../lib/allenamenti'
 
 const { Text } = Typography
 
@@ -42,7 +43,7 @@ function labelBreve(iso: string) {
 export function Statistiche() {
   const { message } = App.useApp()
   const { items: partite } = useCollection('partite')
-  const { items: giocatori } = useCollection('giocatori')
+  const { items: giocatori } = useCollection('giocatori', 'storico')
   const { items: tutteLeSedute } = useCollection('allenamenti')
   // le sedute future (create in anticipo dal calendario) non contano ancora
   const allenamenti = useMemo(() => seduteSvolte(tutteLeSedute), [tutteLeSedute])
@@ -196,12 +197,11 @@ export function Statistiche() {
     }
     return giocatori
       .filter(isGiocatore)
-      .map((g) => ({
-        id: g.id,
-        nome: `${g.cognome} ${g.nome}`,
-        presenze: conteggio[g.id] ?? 0,
-        perc: allenamenti.length ? Math.round(((conteggio[g.id] ?? 0) / allenamenti.length) * 100) : 0,
-      }))
+      .map((g) => {
+        const totale = allenamenti.filter(a => attivoAllaData(g,a.data) || presenteAllenamento(a,g.id)).length
+        return { id:g.id, nome:`${g.cognome} ${g.nome}`, presenze:conteggio[g.id] ?? 0,
+          totale, perc:totale ? Math.round(((conteggio[g.id] ?? 0) / totale) * 100) : 0 }
+      })
       .sort((a, b) => b.presenze - a.presenze || a.nome.localeCompare(b.nome))
   }, [giocatori, allenamenti])
 

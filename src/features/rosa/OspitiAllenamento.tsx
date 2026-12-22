@@ -1,3 +1,5 @@
+import { AzioneArchiviazione } from './AzioneArchiviazione'
+import { haStoricoGiocatore } from '../../lib/archiviazioneRosa'
 import { useState } from 'react'
 import { Avatar, Button, Card, Form, Input, List, Modal, Popconfirm } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, TeamOutlined, UserAddOutlined } from '@ant-design/icons'
@@ -12,6 +14,9 @@ type Nominativo = Pick<Giocatore, 'nome' | 'cognome'>
 export function OspitiAllenamento() {
   const ospiti = useCollection('giocatori', 'ospiti')
   const eliminaConUndo = useEliminaUndo()
+  const allenamenti = useCollection('allenamenti')
+  const partite = useCollection('partite')
+  const distinte = useCollection('distinte')
   const [form] = Form.useForm<Nominativo>()
   const [editor, setEditor] = useState<{ id?: string } | null>(null)
 
@@ -66,7 +71,8 @@ export function OspitiAllenamento() {
                     Passa in rosa
                   </Button>
                   <Button type="text" icon={<EditOutlined aria-hidden />} aria-label={`Modifica ${g.nome} ${g.cognome}`} onClick={() => apri(g)} />
-                  <Popconfirm
+                  <AzioneArchiviazione g={g} compatta tipo="text" onCambia={patch => ospiti.update(g.id, patch)} />
+                  {!haStoricoGiocatore(g, allenamenti.items, partite.items, distinte.items) && <Popconfirm
                     title={`Eliminare ${g.nome} ${g.cognome}?`}
                     okText="Elimina"
                     cancelText="Annulla"
@@ -74,7 +80,7 @@ export function OspitiAllenamento() {
                     onConfirm={() => eliminaConUndo(ospiti, g, `${g.cognome} ${g.nome} eliminato.`)}
                   >
                     <Button type="text" danger icon={<DeleteOutlined aria-hidden />} aria-label={`Elimina ${g.nome} ${g.cognome}`} />
-                  </Popconfirm>
+                  </Popconfirm>}
                 </div>
               </List.Item>
             )}

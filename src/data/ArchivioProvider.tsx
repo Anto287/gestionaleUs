@@ -136,7 +136,7 @@ export function ArchivioProvider({
   const { getItems } = useData()
   const versioneSync = useDataSyncVersion()
   const guard = useRef(new SyncGuard())
-  const giocatori = getItems('giocatori')
+  const giocatori = getItems('giocatori', 'storico')
 
   const [cache] = useState(leggiElenco)
   const [documenti, setDocumenti] = useState<FileArchivio[]>(
