@@ -1,3 +1,4 @@
+import { riepilogoQuote } from '../src/lib/quota.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { archiviaGiocatore, riattivaGiocatore, attivoAllaData, haStoricoGiocatore } from '../src/lib/archiviazioneRosa.ts'
@@ -42,4 +43,19 @@ test('protezione eliminazione: presenze normali e ospiti, gol, assist, cartellin
  assert.equal(haStoricoGiocatore(base,[],[],[distinta]),true)
  assert.equal(haStoricoGiocatore({...base,quotaPagata:true},[],[]),true)
  assert.equal(haStoricoGiocatore({...base,...archiviaGiocatore(base,'2026-12-01')},[],[]),true)
+})
+
+test('saldo stagionale blocca solo l’archiviazione, anche con interruttore', () => {
+ const oggi = '2026-12-01'
+ const saldo = {...base, quotaImporto: 50, versamentiQuota: [{id:'v',data:oggi,importo:50}]}
+ assert.deepEqual(archiviaGiocatore(saldo, oggi), {})
+ assert.deepEqual(archiviaGiocatore({...base,quotaPagata:true}, oggi), {})
+ assert.equal(archiviaGiocatore({...base,quotaEsente:true}, oggi).categoria, 'archiviato')
+ assert.equal(archiviaGiocatore({...saldo,versamentiQuota:[],quotaPagata:false}, oggi).categoria, 'archiviato')
+ const archivio = {...base, ...archiviaGiocatore(base, oggi)}
+ const pagato = {...archivio, quotaPagata:true}
+ assert.equal(riattivaGiocatore(pagato, oggi).categoria, 'entrambi')
+ const q = riepilogoQuote([base, archivio, pagato, {...archivio,quotaEsente:true},
+   {...archivio,quotaImporto:50,versamentiQuota:[{id:'a',data:oggi,importo:20}]}])
+ assert.deepEqual([q.saldati,q.totali,q.esenti,q.aperte,q.raccolto,q.mancante],[1,2,0,1,20,0])
 })

@@ -45,3 +45,5 @@ Aggiorna questa mappa quando sposti un modulo, cambi il flusso dei dati o introd
 
 ### Rosa attiva e archivio storico
 Il comando di [archiviazione](src/features/rosa/AzioneArchiviazione.tsx) usa lo stesso record/ID del giocatore. La categoria tecnica `archiviato` esclude il profilo anche dall'accesso tesserati nel backend esistente; la categoria precedente e i periodi di inattività restano nel JSON. Il DataProvider separa rosa, ospiti, archivio e storico: nuove attività usano la rosa attiva; classifiche, tabellini e documenti usano i dati storici. Le presenze già registrate rimangono valide, i periodi archiviati sono esclusi dalle sedute attese. La cancellazione dalla UI è bloccata quando rimangono riferimenti storici; non sostituisce le autorizzazioni lato server.
+
+La quota saldata blocca l’archiviazione fino al cambio stagione. Il riepilogo esclude gli archiviati senza saldo dai conteggi, mantenendo gli acconti nel raccolto e i saldi storici della stagione.

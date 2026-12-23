@@ -4,7 +4,7 @@
  * altrimenti vale il vecchio interruttore pagata/non pagata. Chi è esente
  * non deve niente: conta come a posto, ma non come "saldato".
  */
-import { isGiocatore } from './categoria'
+import { isArchiviato, isGiocatore } from './categoria.ts'
 import type { Giocatore } from '../types'
 
 export interface StatoQuota {
@@ -50,6 +50,11 @@ export function statoQuota(
   }
 }
 
+export function quotaSaldata(g: Parameters<typeof statoQuota>[0]): boolean {
+  const q = statoQuota(g)
+  return q.completa && !q.esente
+}
+
 /** Come vanno le quote di tutta la rosa, per il riepilogo di chi le raccoglie. */
 export interface RiepilogoQuote {
   /** quanto è stato raccolto finora (versamenti di tutti, esclusi quelli già nei Conti) */
@@ -78,11 +83,11 @@ export interface RiepilogoQuote {
  * serve proprio a sapere quale cifra scrivere.
  */
 export function riepilogoQuote(
-  tesserati: Pick<Giocatore, 'categoria' | 'quotaPagata' | 'quotaImporto' | 'versamentiQuota' | 'quotaEsente'>[],
+  tesserati: Pick<Giocatore, 'categoria' | 'quotaPagata' | 'quotaImporto' | 'versamentiQuota' | 'quotaEsente' | 'categoriaPrimaArchivio'>[],
   /** id dei movimenti ancora nei Conti: un versamento vecchio il cui movimento è sparito torna nel raccolto */
   idMovimenti?: Set<string>,
 ): RiepilogoQuote {
-  const giocatori = tesserati.filter(isGiocatore)
+  const giocatori = tesserati.filter(g => isGiocatore(g) && (!isArchiviato(g) || quotaSaldata(g)))
   const esenti = giocatori.filter((g) => g.quotaEsente).length
   // chi è esente non deve niente: fuori da atteso, saldati e aperte
   const rosa = giocatori.filter((g) => !g.quotaEsente)
