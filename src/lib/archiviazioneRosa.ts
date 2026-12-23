@@ -1,8 +1,10 @@
 import type { Allenamento, Distinta, Giocatore, Partita } from '../types'
 import { categoriaStorica, isArchiviato } from './categoria.ts'
 
+import { quotaSaldata } from './quota.ts'
+
 export function archiviaGiocatore(g: Giocatore, oggi: string): Partial<Giocatore> {
-  if (isArchiviato(g)) return {}
+  if (isArchiviato(g) || quotaSaldata(g)) return {}
   return { categoria: 'archiviato', categoriaPrimaArchivio: categoriaStorica(g),
     archiviazioni: [...(g.archiviazioni ?? []), { dal: oggi }] }
 }

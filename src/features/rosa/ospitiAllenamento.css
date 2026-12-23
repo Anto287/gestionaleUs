@@ -135,3 +135,89 @@
     align-items: center;
   }
 }
+
+.rosa-archivio .ant-collapse > .ant-collapse-item > .ant-collapse-header {
+  padding: 6px 0;
+  align-items: center;
+}
+
+.rosa-archivio .ant-collapse .ant-collapse-content > .ant-collapse-content-box,
+.rosa-archivio .ant-collapse .ant-collapse-panel > .ant-collapse-body {
+  padding: 0;
+}
+
+.rosa-archivio .ospiti-allenamento-name {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.rosa-archivio .ant-tag {
+  white-space: normal;
+  margin: 0;
+  max-width: 100%;
+}
+
+.rosa-archivio .ant-avatar { flex-shrink: 0; }
+
+.rosa-archivio .ospiti-allenamento-azioni {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+}
+
+.rosa-archivio .ant-btn {
+  height: auto;
+  min-height: 38px;
+  white-space: normal;
+}
+
+@container (min-width: 23rem) {
+  .rosa-archivio .ospiti-allenamento-azioni {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@container (min-width: 30rem) and (max-width: 39.99rem) {
+  .rosa-archivio .ospiti-allenamento-list .ant-list-item.ospiti-allenamento-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.quote-riepilogo.ant-card { container-type: inline-size; }
+
+.quote-riepilogo .quote-riepilogo-cifre {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.quote-riepilogo .quote-riepilogo-num {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.quote-riepilogo .quote-riepilogo-cifre > .ant-btn {
+  grid-column: 1 / -1;
+  min-height: 36px;
+}
+
+@container (min-width: 42rem) {
+  .quote-riepilogo .quote-riepilogo-cifre > .ant-btn {
+    grid-column: auto;
+    grid-row: span 3;
+    align-self: center;
+  }
+}
+
+@supports (grid-template-rows: subgrid) {
+  .quote-riepilogo .quote-riepilogo-voce {
+    display: grid;
+    align-self: stretch;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 2px;
+  }
+}
