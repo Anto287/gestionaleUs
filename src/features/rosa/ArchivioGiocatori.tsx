@@ -1,5 +1,5 @@
-import { Avatar, Card, Collapse, List, Tag } from 'antd'
-import { Link } from 'react-router-dom'
+import { Avatar, Button, Card, Collapse, List, Tag } from 'antd'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCollection } from '../../shared/hooks/useCollection'
 import { iniziali, formatData } from '../../lib/format'
 import { categoriaStorica, LABEL_CATEGORIA } from '../../lib/categoria'
@@ -7,6 +7,7 @@ import { AzioneArchiviazione } from './AzioneArchiviazione'
 import './ospitiAllenamento.css'
 
 export function ArchivioGiocatori() {
+  const navigate = useNavigate()
   const { items, update } = useCollection('giocatori', 'archiviati')
   if (!items.length) return null
   return <Card className="ospiti-allenamento rosa-archivio" size="small">
@@ -30,7 +31,7 @@ export function ArchivioGiocatori() {
               </Link>
               <div className="ospiti-allenamento-azioni">
                 <AzioneArchiviazione g={g} onCambia={patch => update(g.id, patch)} />
-                <Link className="rosa-apri" to={`/rosa/${g.id}`}>Apri scheda</Link>
+                <Button onClick={() => navigate(`/rosa/${g.id}`)}>Apri scheda</Button>
               </div>
             </List.Item>
           }} />
