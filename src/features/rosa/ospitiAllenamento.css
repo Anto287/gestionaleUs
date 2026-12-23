@@ -167,16 +167,6 @@
   align-items: center;
 }
 
-.rosa-archivio .rosa-apri {
-  display: grid;
-  place-items: center;
-  min-height: 36px;
-  padding-inline: 10px;
-  border: 1px solid var(--linea);
-  border-radius: 8px;
-  color: var(--inchiostro);
-}
-
 .rosa-archivio .ant-btn {
   height: auto;
   min-height: 38px;
