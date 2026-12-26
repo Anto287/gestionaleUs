@@ -302,6 +302,7 @@ export function Dashboard() {
       ? `Ultimo allenamento: ${formatData(ultimoAllenamento, true)}`
       : ''
 
+  const controlli = daFare.filter((v) => ['cert', 'doc', 'tessere'].includes(v.key))
   return (
     <>
       <div className="page-header">
@@ -372,14 +373,14 @@ export function Dashboard() {
         </Col>
       </Row>
 
-      {daFare.some((v) => ['cert', 'doc', 'tessere'].includes(v.key)) && (
+      {controlli.length > 0 && (
         <Card size="small" title="Dati da verificare" style={{ marginBottom: 16 }}>
           <Row gutter={[12, 12]}>
-            {daFare.filter((v) => ['cert', 'doc', 'tessere'].includes(v.key)).map((v) => (
+            {controlli.map((v) => (
               <Col key={v.key} xs={24} md={8}>
-                <Link to={v.to} className="dafare-riga">
+                <Link to={v.to} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
                   <strong style={{ color: 'var(--rosso-testo)', fontSize: 20 }}>{v.n}</strong>
-                  <span className="dafare-testo">{v.testo}</span>
+                  <span>{v.key === 'cert' ? 'Certificati da verificare' : v.key === 'doc' ? 'Documenti scaduti' : 'Tessere mancanti'}</span>
                 </Link>
               </Col>
             ))}
