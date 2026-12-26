@@ -1,3 +1,4 @@
+import { useSezioni } from '../../shared/hooks/useSezioni'
 import { Avatar, Button, Card, Collapse, List, Tag } from 'antd'
 import { Link } from 'react-router-dom'
 import { useCollection } from '../../shared/hooks/useCollection'
@@ -7,10 +8,11 @@ import { AzioneArchiviazione } from './AzioneArchiviazione'
 import './ospitiAllenamento.css'
 
 export function ArchivioGiocatori() {
+  const [aperte, salva] = useSezioni('archivio')
   const { items, update } = useCollection('giocatori', 'archiviati')
   if (!items.length) return null
   return <Card className="ospiti-allenamento" size="small">
-    <Collapse ghost defaultActiveKey={[]} items={[{
+    <Collapse ghost activeKey={[...aperte]} onChange={salva} items={[{
       key: 'archivio',
       label: `Giocatori archiviati · ${items.length}`,
       children: <section aria-label="Giocatori archiviati">

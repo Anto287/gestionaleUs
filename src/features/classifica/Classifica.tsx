@@ -143,14 +143,21 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
   const pulsanteCarica = (testo: string) => fonteUisp && <Upload accept="application/pdf,.pdf" showUploadList={false} beforeUpload={(f) => { void caricaPdf(f); return false }}>
     <Button type="link" size="small" icon={<UploadOutlined aria-hidden />} loading={caricando}>{testo}</Button>
   </Upload>
+  const lettura = data?.tipo === 'uisp' ? data.comunicato : data?.aggiornato
+  const istante = lettura ? new Date(lettura).getTime() : NaN
+  const vecchia = Number.isFinite(istante) && new Date(oggiIso()).getTime() - istante > 14 * 86400000
   return <div className="classifica-page">
     <PageHeader titolo="Classifica" sottotitolo={`Campionato · ${stagione}`} azioni={<Space><Button aria-label="Aggiorna classifica" icon={<ReloadOutlined aria-hidden />} loading={busy} onClick={() => setRefresh((n) => n + 1)}>Aggiorna classifica</Button><Button aria-label="Esporta classifica" icon={<ShareAltOutlined aria-hidden />} type="primary" disabled={!data?.righe?.length} onClick={() => setEsporta((v) => !v)} aria-expanded={esporta}>Esporta classifica</Button></Space>} />
     {error && data && <Alert type="warning" showIcon message="Mostriamo l’ultima copia salvata" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} style={{ marginBottom: 16 }} />}
     {!error && data?.avviso && <Alert type="warning" showIcon message="Classifica salvata" description={<>{data.avviso}{pulsanteCarica('Carica il PDF del comunicato')}</>} style={{ marginBottom: 16 }} />}
     {busy && !data ? <Skeleton active /> : error && !data ? <Alert type="error" message="Impossibile caricare la classifica" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} /> : data?.tipo === 'widget' ? <Alert type="warning" showIcon message="La fonte di questa stagione usa ancora un widget" description="Per visualizzare la classifica interna con i loghi, configura UISP Modena oppure una fonte API JSON in Impostazioni → Classifica. Un collegamento al widget non fornisce i dati della tabella." />
     : (data?.tipo === 'api' || data?.tipo === 'uisp') ? <>
+      {!busy && (!data.righe?.length || !Number.isFinite(istante) || vecchia) &&
+        <Alert style={{ marginBottom: 12 }} type="warning" showIcon message={!data.righe?.length
+          ? 'Classifica senza squadre' : vecchia ? 'Dati di oltre 14 giorni fa' : 'Data della classifica mancante'}
+          description="Verifica la fonte prima di condividere la classifica." />}
       <div className="classifica-fonte">
-        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${new Date(data.aggiornato!).toLocaleString('it-IT')}`}</p></div>
+        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${Number.isFinite(istante) ? new Date(istante).toLocaleString('it-IT') : 'data non disponibile'}`}</p></div>
         <span className="classifica-stato" role="status">{busy ? 'Verifica aggiornamenti…' : error || data.avviso ? 'Copia salvata' : data.manuale ? 'PDF caricato a mano' : 'Fonte verificata'}</span>
         {data.tipo === 'uisp' && <div className="classifica-source-note"><span>Aggiornamento settimanale, non in tempo reale.</span> {data.pdfUrl && <a href={data.pdfUrl} target="_blank" rel="noopener noreferrer">Comunicato ufficiale ↗</a>}<Button type="link" size="small" disabled={busy} onClick={() => { forza.current = true; setRefresh((n) => n + 1) }}>Rileggi PDF</Button>{pulsanteCarica('Carica PDF')}</div>}
       </div>

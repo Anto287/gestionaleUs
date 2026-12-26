@@ -73,6 +73,10 @@ try {
         const toggle = page.getByRole('tabpanel').locator('summary')
         await toggle.click()
         await voce.waitFor({ state: 'hidden' })
+        await page.getByRole('tab', { name: 'Scheda', exact: true }).click()
+        await t.click()
+        await toggle.waitFor()
+        await voce.waitFor({ state: 'hidden' })
         await toggle.click()
         await voce.waitFor()
       }

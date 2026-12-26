@@ -1,3 +1,4 @@
+import { useSezioni } from '../../shared/hooks/useSezioni'
 import { createElement, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -89,7 +90,7 @@ export function Dashboard() {
   const saldiPerServizio = usePromemoriaIncassi()
   const eliminaConUndo = useEliminaUndo()
   const [dettaglio, setDettaglio] = useState<VistaDettaglio | null>(null)
-  const [sezioniDaFare, setSezioniDaFare] = useState<string[]>([])
+  const [sezioniDaFare, setSezioniDaFare] = useSezioni('da-fare')
   const [modalePromemoria, setModalePromemoria] = useState(false)
   const [formP] = Form.useForm()
 
@@ -115,7 +116,7 @@ export function Dashboard() {
       assegnatoA: v.assegnatoA?.trim() || undefined,
       creato: oggiIso(),
     })
-    setSezioniDaFare((sezioni) => sezioni.includes('manuali') ? sezioni : [...sezioni, 'manuali'])
+    if (!sezioniDaFare.includes('manuali')) setSezioniDaFare([...sezioniDaFare, 'manuali'])
     setModalePromemoria(false)
   }
 
@@ -371,6 +372,20 @@ export function Dashboard() {
         </Col>
       </Row>
 
+      {daFare.some((v) => ['cert', 'doc', 'tessere'].includes(v.key)) && (
+        <Card size="small" title="Dati da verificare" style={{ marginBottom: 16 }}>
+          <Row gutter={[12, 12]}>
+            {daFare.filter((v) => ['cert', 'doc', 'tessere'].includes(v.key)).map((v) => (
+              <Col key={v.key} xs={24} md={8}>
+                <Link to={v.to} className="dafare-riga">
+                  <strong style={{ color: 'var(--rosso-testo)', fontSize: 20 }}>{v.n}</strong>
+                  <span className="dafare-testo">{v.testo}</span>
+                </Link>
+              </Col>
+            ))}
+          </Row>
+        </Card>
+      )}
       <SqualificheHome />
 
       <Card

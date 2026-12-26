@@ -32,6 +32,10 @@ try {
       } else if (b.action.startsWith('management')) {
         if (!token || b.adminToken !== token) Object.assign(res, { ok: false, code: 'ADMIN_AUTH', error: 'Sessione scaduta' })
         else if (b.action === 'managementLogout') token = ''
+        else if (b.action === 'managementOverview') Object.assign(res, {
+          totale: 14, campione: 14, tesserati: 2, admin: 1, aperture: 4,
+          ultimi: [{id: 'evt', azione: 'Accesso tesserato', deviceId: 'tesserato', giocatore: 'Marco Bianchi', data: old.ultimoAccesso}],
+        })
         else if (b.action === 'managementDevices') res.devices = [...(removed ? [] : [old]), { ...device, nome, primoAccesso: '2026-10-28T10:00:00Z', ultimoAccesso: '2026-10-28T12:00:00Z' }]
         else if (b.action === 'managementRemoveDevice') {
           assert.equal(b.id, old.id)
@@ -99,7 +103,14 @@ try {
     await page.getByRole('button', { name: 'Azzera filtri', exact: true }).click()
     await page.getByText('Movimento di prova', { exact: true }).waitFor()
     await page.screenshot({ path: `/tmp/team-management-activities-${width}.png`, fullPage: true })
+    if (width >= 1024) {
+      await page.getByRole('tab', { name: 'Riepilogo', exact: true }).click()
+      await page.getByText('Marco Bianchi', { exact: true }).waitFor()
+    }
     await page.getByRole('tab', { name: 'Dispositivi', exact: true }).click()
+    await page.getByRole('button', { name: /Inattivi oltre 90 giorni/ }).click()
+    await page.getByText('Vecchio tablet', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Tutti i dispositivi' }).click()
     await page.getByRole('button', { name: 'Rimuovi', exact: true }).click()
     await page.locator('.ant-popconfirm').getByRole('button', { name: 'Rimuovi', exact: true }).click()
     await page.getByText('Vecchio tablet', { exact: true }).waitFor({ state: 'hidden' })

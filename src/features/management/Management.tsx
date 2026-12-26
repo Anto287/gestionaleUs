@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Riepilogo } from './Riepilogo'
 import { Navigate } from 'react-router-dom'
 import { Alert, App, Button, Empty, Form, Input, Select, Skeleton, Space, Popconfirm, Table, Tabs, Tag, Typography } from 'antd'
 import { LockOutlined, ReloadOutlined } from '@ant-design/icons'
@@ -33,6 +34,10 @@ function ManagementPronto() {
   const [name, setName] = useState('')
   const [saving, setSaving] = useState(false)
   const [updated, setUpdated] = useState('')
+  const [soloInattivi, setSoloInattivi] = useState(false)
+  const [scheda, setScheda] = useState('attivita')
+  const inattivo = (d: Device) => Date.parse(updated) - Date.parse(d.ultimoAccesso) > 90 * 86400000
+  const inattivi = devices.filter(inattivo)
   const currentDevice = getDevice().id
 
   useEffect(() => {
@@ -145,15 +150,18 @@ function ManagementPronto() {
       <Text type="secondary">{updated ? `Aggiornato il ${date(updated)} · Orari di Roma` : 'Caricamento del registro'}</Text>
     </div>
     {error && <Alert type="error" showIcon message="Impossibile aggiornare il Management" description={error} action={<Button onClick={() => setRefresh((n) => n + 1)}>Riprova</Button>} style={{ marginBottom: 16 }} />}
-    {!ready && busy ? <Skeleton active paragraph={{ rows: 8 }} /> : <Tabs defaultActiveKey="attivita" items={[
+    {!ready && busy ? <Skeleton active paragraph={{ rows: 8 }} /> : <Tabs activeKey={scheda} onChange={setScheda} items={[
       { key: 'attivita', label: 'Registro attività', children: activityTable },
       { key: 'dispositivi', label: 'Dispositivi', children: <>
         <Paragraph type="secondary">Ogni browser ha un identificativo proprio. Cancellando i dati del browser verrà registrato un nuovo dispositivo. L’ultimo contatto può aggiornarsi con alcuni minuti di ritardo.</Paragraph>
-        <Table<Device> rowKey="id" dataSource={devices} loading={busy} scroll={{ x: 800 }} pagination={{ pageSize: 15, showSizeChanger: false }} locale={{ emptyText: 'I dispositivi compariranno al primo utilizzo dell’app aggiornata.' }} columns={[
+        <Button style={{ marginBottom: 12 }} aria-pressed={soloInattivi} onClick={() => setSoloInattivi(!soloInattivi)}>
+          {soloInattivi ? 'Tutti i dispositivi' : 'Inattivi oltre 90 giorni (' + inattivi.length + ')'}
+        </Button>
+        <Table<Device> rowKey="id" dataSource={soloInattivi ? inattivi : devices} loading={busy} scroll={{ x: 800 }} pagination={{ pageSize: 15, showSizeChanger: false }} locale={{ emptyText: soloInattivi ? 'Nessun dispositivo inattivo' : 'I dispositivi compariranno al primo utilizzo dell’app aggiornata.' }} columns={[
           { title: 'Nome', key: 'nome', width: 280, render: (_, d) => editing === d.id ? <Space direction="vertical">
             <Input aria-label="Nome dispositivo" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onPressEnter={() => { if (!saving) void rename(d.id) }} disabled={saving} />
             <Space><Button size="small" type="primary" loading={saving} onClick={() => rename(d.id)}>Salva</Button><Button size="small" disabled={saving} onClick={() => setEditing('')}>Annulla</Button></Space>
-          </Space> : <><Text strong>{deviceName(d.id)}</Text> {d.id === currentDevice && <Tag>Questo dispositivo</Tag>}<br /><Button type="link" size="small" onClick={() => { setEditing(d.id); setName(d.nome) }}>Rinomina</Button>
+          </Space> : <><Text strong>{deviceName(d.id)}</Text> {inattivo(d) && <Tag color="orange">Inattivo da oltre 90 giorni</Tag>} {d.id === currentDevice && <Tag>Questo dispositivo</Tag>}<br /><Button type="link" size="small" onClick={() => { setEditing(d.id); setName(d.nome) }}>Rinomina</Button>
             {d.id !== currentDevice && <Popconfirm title={`Rimuovere ${deviceName(d.id)}?`} description="La sessione Management sarà revocata. Lo storico resta disponibile. Il browser ricomparirà se torna in uso." okText="Rimuovi" cancelText="Annulla" okButtonProps={{ danger: true }} onConfirm={() => removeDevice(d)}>
               <Button type="link" danger size="small" disabled={saving || busy}>Rimuovi</Button>
             </Popconfirm>}</> },
@@ -163,6 +171,7 @@ function ManagementPronto() {
           { title: 'Identificativo', dataIndex: 'id', render: (s: string) => <Text copyable={{ text: s }}>{s.slice(0, 8)}…</Text> },
         ]} />
       </> },
+      { key: 'riepilogo', label: 'Riepilogo', children: scheda === 'riepilogo' && <Riepilogo key={refresh} nome={deviceName} inattivi={inattivi.length} /> },
     ]} />}
     <Paragraph type="secondary" className="management-note">Lo storico parte dall’attivazione dello script aggiornato. Include le modifiche effettuate dall’app e le esportazioni registrate. Per le stampe indica la generazione o l’apertura del PDF. L’accesso al Management resta attivo su questo browser fino alla disconnessione.</Paragraph>
   </>
