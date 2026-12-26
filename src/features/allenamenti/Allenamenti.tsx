@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useMemo, useState } from 'react'
 import { ProgrammaSeduta } from './ProgrammaSeduta'
 import { useFiltro } from '../../shared/hooks/useFiltro'
@@ -334,7 +335,6 @@ export function Allenamenti() {
           <Col xs={24} lg={14}>
             <Card
               title="Affluenza per seduta"
-              style={{ height: '100%' }}
               extra={
                 <Space wrap>
                   <Select
@@ -363,14 +363,13 @@ export function Allenamenti() {
             <Card
               title="Classifica presenze"
               style={{ height: '100%' }}
-              styles={{ body: { maxHeight: 308, overflowY: 'auto' } }}
               extra={
                 <Button size="small" icon={<FilePdfOutlined />} onClick={esporta} loading={esportando}>
                   PDF
                 </Button>
               }
             >
-              <ClassificaPresenze righe={classifica} totale={svolte.length} />
+              <ListaSezione nome="Tesserati" totale={classifica.length}><ClassificaPresenze righe={classifica} totale={svolte.length} /></ListaSezione>
             </Card>
           </Col>
         </Row>
@@ -382,7 +381,7 @@ export function Allenamenti() {
             <Empty description="Nessuna seduta registrata. Creane una per iniziare a segnare le presenze." />
           </div>
         ) : (
-          <List
+          <ListaSezione nome="Sedute registrate" totale={sedute.length}><List
             dataSource={sedute}
             renderItem={(s) => {
               const { presenti: p, totale, percentuale: perc } = affluenza.get(s.id)!
@@ -411,7 +410,7 @@ export function Allenamenti() {
                 </List.Item>
               )
             }}
-          />
+          /></ListaSezione>
         )}
       </Card>
 

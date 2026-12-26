@@ -32,7 +32,7 @@ Le cartelle sono sotto [src/features](src/features/). Le funzioni di dominio riu
 
 1. **Dirigenza.** La pagina usa useCollection. DataProvider coordina caricamento, aggiornamento ottimistico e scritture. driveStore invia le richieste a Apps Script. Controlla se una tabella è globale o stagionale prima di cambiare chiavi o formati.
 2. **Tesserati.** La rotta `#/tesserati` usa `tesseratoLeggi` separatamente dai provider della dirigenza. Il server determina giocatore e stagione dal codice. Mantieni espliciti i campi restituiti e prova revoca, scadenza e separazione dei profili. La visibilità nel menu non concede permessi.
-3. **Backend.** In [backend/apps-script](backend/apps-script/) trovi il sorgente base e i blocchi storici. Modifica i moduli delta-opzionale, conflitti-opzionale, backup-tabelle, tesserati o classifica. Esegui `npm run backend:build` e `npm run backend:check` e includi nella modifica anche il file generato `Aggiornamento-US.gs`. Questo file sostituisce il blocco V2 in fondo al sorgente completo. Evita duplicati. Conserva chiavi e ID privati fuori da Git.
+3. **Backend.** In [backend/apps-script](backend/apps-script/) trovi il sorgente base e i blocchi storici. Modifica i moduli delta-opzionale, conflitti-opzionale, backup-tabelle, tesserati, management o classifica. Esegui `npm run backend:build` e `npm run backend:check` e includi nella modifica anche il file generato `Aggiornamento-US.gs`. Questo file sostituisce il blocco V2 in fondo al sorgente completo. Evita duplicati. Conserva chiavi e ID privati fuori da Git.
 
 ## Prove e rilascio
 
@@ -45,3 +45,18 @@ Aggiorna questa mappa quando sposti un modulo, cambi il flusso dei dati o introd
 
 ### Rosa attiva e archivio storico
 Il comando di [archiviazione](src/features/rosa/AzioneArchiviazione.tsx) usa lo stesso record/ID del giocatore. La categoria tecnica `archiviato` esclude il profilo anche dall'accesso tesserati nel backend esistente; la categoria precedente e i periodi di inattività restano nel JSON. Il DataProvider separa rosa, ospiti, archivio e storico: nuove attività usano la rosa attiva; classifiche, tabellini e documenti usano i dati storici. Le presenze già registrate rimangono valide, i periodi archiviati sono esclusi dalle sedute attese. La cancellazione dalla UI è bloccata quando rimangono riferimenti storici; non sostituisce le autorizzazioni lato server.
+
+### Liste e accessi
+
+- [ListaSezione](src/shared/ui/ListaSezione.tsx) raccoglie gli elenchi secondari in sezioni richiudibili con conteggio e scorrimento. Le pagine dedicate a una lista mantengono lo scorrimento naturale.
+- [management.gs](backend/apps-script/management.gs) registra gli ingressi dei tesserati e gestisce managementRemoveDevice. Rigenerare e sostituire il blocco [Aggiornamento-US.gs](backend/apps-script/Aggiornamento-US.gs) nel progetto Google e aggiornare il deployment esistente.
+- In Management, **Accessi tesserati** filtra il registro per nome associato al codice, data e stagione. La lettura ripetuta della scheda non genera un nuovo ingresso. Il registro identifica il codice usato, non prova chi lo abbia digitato.
+- **Rimuovi** revoca la sessione Management dell'altro browser e rimuove la registrazione. Conserva lo storico e consente una nuova registrazione in caso di riutilizzo. Non revoca la password condivisa.
+
+### Punto di partenza del 26 dicembre 2026
+
+Il sorgente Google fornito corrispondeva ad apps-script.gs e al blocco V2 bc9c5972e112. Il nuovo blocco e1e29146711e include [management.gs](backend/apps-script/management.gs). Lo stato del deployment Google va verificato separatamente. Per confrontare una copia futura separare la base dal commento BEGIN GESTIONALE US V2. Non sovrascrivere eventuali personalizzazioni o proprietà private. Testare con node --test tests/management-script.test.mjs e npm run backend:check. Sostituire una sola volta il blocco V2 e aggiornare il deployment esistente.
+
+- [Riepilogo](src/features/management/Riepilogo.tsx) richiede managementOverview solo quando aperto. Legge al massimo le ultime 500 attività e mostra fino a 6 accessi. Le aperture sono eventi, non utenti distinti. La soglia di inattività è 90 giorni e non comporta eliminazioni automatiche.
+- [useSezioni](src/shared/hooks/useSezioni.ts) conserva le preferenze nel browser. Per mantenere lo stato usare un nome stabile per ogni lista della pagina. Le pagine di sola consultazione di un elenco restano a scorrimento naturale.
+- Panoramica riusa le anomalie della Rosa. Classifica segnala dati assenti o più vecchi di 14 giorni. Controllare questi percorsi con npm run test:layout e npm run test:browser.

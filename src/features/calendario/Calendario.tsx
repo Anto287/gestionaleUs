@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { clubName, clubSlug, clubLabel } from '../../club.ts'
 import { registraAzioneLocale } from '../../management/azioniLocali'
 import { useMemo, useState } from 'react'
@@ -247,7 +248,7 @@ export function Calendario() {
       </Card>
 
       <Card title={`Impegni di ${mese.format('MMMM YYYY')}`} styles={{ body: { padding: 0 } }}>
-        <List
+        <ListaSezione nome="Eventi del mese" totale={delMese.length}><List
           locale={{ emptyText: 'Nessun impegno in questo mese' }}
           dataSource={delMese}
           renderItem={(e) => (
@@ -268,7 +269,7 @@ export function Calendario() {
               </Space>
             </List.Item>
           )}
-        />
+        /></ListaSezione>
       </Card>
 
       <ImpegnoModale selezione={selezione} onClose={() => setSelezione(null)} onSalvato={(d) => setMese(dayjs(d))} />

@@ -1,3 +1,4 @@
+import { useSezioni } from '../../shared/hooks/useSezioni'
 import { createElement, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -89,7 +90,7 @@ export function Dashboard() {
   const saldiPerServizio = usePromemoriaIncassi()
   const eliminaConUndo = useEliminaUndo()
   const [dettaglio, setDettaglio] = useState<VistaDettaglio | null>(null)
-  const [sezioniDaFare, setSezioniDaFare] = useState<string[]>([])
+  const [sezioniDaFare, setSezioniDaFare] = useSezioni('da-fare')
   const [modalePromemoria, setModalePromemoria] = useState(false)
   const [formP] = Form.useForm()
 
@@ -115,7 +116,7 @@ export function Dashboard() {
       assegnatoA: v.assegnatoA?.trim() || undefined,
       creato: oggiIso(),
     })
-    setSezioniDaFare((sezioni) => sezioni.includes('manuali') ? sezioni : [...sezioni, 'manuali'])
+    if (!sezioniDaFare.includes('manuali')) setSezioniDaFare([...sezioniDaFare, 'manuali'])
     setModalePromemoria(false)
   }
 
@@ -301,6 +302,7 @@ export function Dashboard() {
       ? `Ultimo allenamento: ${formatData(ultimoAllenamento, true)}`
       : ''
 
+  const controlli = daFare.filter((v) => ['cert', 'doc', 'tessere'].includes(v.key))
   return (
     <>
       <div className="page-header">
@@ -371,6 +373,20 @@ export function Dashboard() {
         </Col>
       </Row>
 
+      {controlli.length > 0 && (
+        <Card size="small" title="Dati da verificare" style={{ marginBottom: 16 }}>
+          <Row gutter={[12, 12]}>
+            {controlli.map((v) => (
+              <Col key={v.key} xs={24} md={8}>
+                <Link to={v.to} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44 }}>
+                  <strong style={{ color: 'var(--rosso-testo)', fontSize: 20 }}>{v.n}</strong>
+                  <span>{v.key === 'cert' ? 'Certificati da verificare' : v.key === 'doc' ? 'Documenti scaduti' : 'Tessere mancanti'}</span>
+                </Link>
+              </Col>
+            ))}
+          </Row>
+        </Card>
+      )}
       <SqualificheHome />
 
       <Card
@@ -396,7 +412,7 @@ export function Dashboard() {
             Tutto in ordine: certificati, documenti, quote, tessere e borsa medica sono a posto.
           </Text>
         ) : (
-          <Collapse ghost activeKey={sezioniDaFare} onChange={setSezioniDaFare} items={[
+          <Collapse className="scadenze-home" ghost activeKey={sezioniDaFare} onChange={setSezioniDaFare} items={[
               ...saldiPerServizio,
               ...(promemoriaOrdinati.length ? [{
                 key: 'manuali',

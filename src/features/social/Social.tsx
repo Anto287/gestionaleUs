@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { clubName, logoUrl, slogan } from '../../club.ts'
 import { slug, righe, doveLabel, labelAppuntamento, chiaveVoce } from './testi'
 import { prefix as clubPrefix } from '../../club'
@@ -772,7 +773,7 @@ export function Social() {
           </Button>
         </Form>
 
-        <List
+        <ListaSezione nome="Appuntamenti" totale={apptOrdinati.length}><List
           style={{ marginTop: 16 }}
           size="small"
           locale={{ emptyText: 'Ancora nessun appuntamento' }}
@@ -795,7 +796,7 @@ export function Social() {
               {labelAppuntamento(a)}
             </List.Item>
           )}
-        />
+        /></ListaSezione>
       </Modal>
     </>
   )

@@ -93,15 +93,3 @@ function usLeggiTesserato_(codice) {
   if (props.getProperty(key)!==raw || grant.scadenza<=Date.now()) throw Error();
   return {ok:true,stagione:season,allenamenti:allenamenti,scheda:{nome:testo(g.nome),cognome:testo(g.cognome),ruolo:testo(g.ruoloPreferito),maglia:numero(g.numeroMaglia)},stats:stats,partite:partite,classifica:classifica};
 }
-
-route = (function(original){
-  return function(p){
-    if (!p || (p.action !== 'tesseratoLeggi' && p.action !== 'managementTesserati')) return original(p);
-    try {
-      if (p.action === 'tesseratoLeggi') return json(usLeggiTesserato_(p.codice));
-      function denied(){return json({ok:false,code:'ADMIN_AUTH',error:'Accesso Management richiesto'})}
-      if (!SECRET || !secretOk_(p.secret) || !mgmtSession_(p)) return denied();
-      return withLock_(function(){return mgmtSession_(p) ? json(usGestisciTesserati_(p)) : denied()});
-    } catch(e) {return json({ok:false,error:'Accesso o operazione non disponibile'})}
-  };
-})(route);

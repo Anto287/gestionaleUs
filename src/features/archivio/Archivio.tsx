@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useEffect, useMemo, useState } from 'react'
 import { useFiltro } from '../../shared/hooks/useFiltro'
 import { useNavigate } from 'react-router-dom'
@@ -160,7 +161,7 @@ export function Archivio() {
             filtrati.length === 0 ? (
               <Empty description="Nessun tesserato" />
             ) : (
-              <div className="lista-mobile">
+              <ListaSezione nome="Schede" totale={filtrati.length}><div className="lista-mobile">
                 {filtrati.map((g) => {
                   const s = scheda(g.id)
                   return (
@@ -209,7 +210,7 @@ export function Archivio() {
                     </div>
                   )
                 })}
-              </div>
+              </div></ListaSezione>
             )
           ) : orfani.length === 0 ? (
             <Empty description="Tutti i file dell'archivio sono agganciati a un tesserato" />
@@ -219,7 +220,7 @@ export function Archivio() {
                 File che non corrispondono a nessuno in rosa: gente di altri anni, oppure nomi scritti in
                 modo diverso. Restano dove sono, l'app non li tocca.
               </Paragraph>
-              <div className="lista-mobile">
+              <ListaSezione nome="File da associare" totale={orfani.length}><div className="lista-mobile">
                 {orfani.map((o) => (
                   <div key={o.file.id} className="lista-card archivio-riga">
                     <button
@@ -235,7 +236,7 @@ export function Archivio() {
                     </Space>
                   </div>
                 ))}
-              </div>
+              </div></ListaSezione>
             </>
           )}
         </>

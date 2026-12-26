@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useManagement } from '../../management/useManagement'
 import { App, Popconfirm } from 'antd'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -142,14 +143,21 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
   const pulsanteCarica = (testo: string) => fonteUisp && <Upload accept="application/pdf,.pdf" showUploadList={false} beforeUpload={(f) => { void caricaPdf(f); return false }}>
     <Button type="link" size="small" icon={<UploadOutlined aria-hidden />} loading={caricando}>{testo}</Button>
   </Upload>
+  const lettura = data?.tipo === 'uisp' ? data.comunicato : data?.aggiornato
+  const istante = lettura ? new Date(lettura).getTime() : NaN
+  const vecchia = Number.isFinite(istante) && new Date(oggiIso()).getTime() - istante > 14 * 86400000
   return <div className="classifica-page">
     <PageHeader titolo="Classifica" sottotitolo={`Campionato · ${stagione}`} azioni={<Space><Button aria-label="Aggiorna classifica" icon={<ReloadOutlined aria-hidden />} loading={busy} onClick={() => setRefresh((n) => n + 1)}>Aggiorna classifica</Button><Button aria-label="Esporta classifica" icon={<ShareAltOutlined aria-hidden />} type="primary" disabled={!data?.righe?.length} onClick={() => setEsporta((v) => !v)} aria-expanded={esporta}>Esporta classifica</Button></Space>} />
     {error && data && <Alert type="warning" showIcon message="Mostriamo l’ultima copia salvata" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} style={{ marginBottom: 16 }} />}
     {!error && data?.avviso && <Alert type="warning" showIcon message="Classifica salvata" description={<>{data.avviso}{pulsanteCarica('Carica il PDF del comunicato')}</>} style={{ marginBottom: 16 }} />}
     {busy && !data ? <Skeleton active /> : error && !data ? <Alert type="error" message="Impossibile caricare la classifica" description={<>{error}{pulsanteCarica('Carica il PDF del comunicato')}</>} /> : data?.tipo === 'widget' ? <Alert type="warning" showIcon message="La fonte di questa stagione usa ancora un widget" description="Per visualizzare la classifica interna con i loghi, configura UISP Modena oppure una fonte API JSON in Impostazioni → Classifica. Un collegamento al widget non fornisce i dati della tabella." />
     : (data?.tipo === 'api' || data?.tipo === 'uisp') ? <>
+      {!busy && (!data.righe?.length || !Number.isFinite(istante) || vecchia) &&
+        <Alert style={{ marginBottom: 12 }} type="warning" showIcon message={!data.righe?.length
+          ? 'Classifica senza squadre' : vecchia ? 'Dati di oltre 14 giorni fa' : 'Data della classifica mancante'}
+          description="Verifica la fonte prima di condividere la classifica." />}
       <div className="classifica-fonte">
-        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${new Date(data.aggiornato!).toLocaleString('it-IT')}`}</p></div>
+        <div><span className="classifica-eyebrow">{data.tipo === 'uisp' ? `UISP Modena · Categoria ${data.categoria}, Girone ${data.girone}` : 'Campionato'}</span><p>{data.tipo === 'uisp' ? `${data.manuale ? 'Comunicato caricato a mano il' : 'Comunicato del'} ${data.comunicato?.split('-').reverse().join('/')}` : `Ultima lettura: ${Number.isFinite(istante) ? new Date(istante).toLocaleString('it-IT') : 'data non disponibile'}`}</p></div>
         <span className="classifica-stato" role="status">{busy ? 'Verifica aggiornamenti…' : error || data.avviso ? 'Copia salvata' : data.manuale ? 'PDF caricato a mano' : 'Fonte verificata'}</span>
         {data.tipo === 'uisp' && <div className="classifica-source-note"><span>Aggiornamento settimanale, non in tempo reale.</span> {data.pdfUrl && <a href={data.pdfUrl} target="_blank" rel="noopener noreferrer">Comunicato ufficiale ↗</a>}<Button type="link" size="small" disabled={busy} onClick={() => { forza.current = true; setRefresh((n) => n + 1) }}>Rileggi PDF</Button>{pulsanteCarica('Carica PDF')}</div>}
       </div>
@@ -165,19 +173,19 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
       {(() => {
         const tabella = <>
         <div className="classifica-toolbar"><h2>Classifica del campionato</h2><label><Switch size="small" checked={dettagli} onChange={setDettagli} /> Tutte le statistiche</label></div>
-        <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
+        <ListaSezione nome="Squadre" totale={data.righe?.length ?? 0}><Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
           { title: '#', width: 36, render: (_, _r, i) => i + 1 }, { title: 'Squadra', className: 'classifica-team-cell', dataIndex: 'squadra', render: (nome: string) => { const logo = logoSquadra(loghi, nome); return <span className="classifica-team"><span className="classifica-crest">{logo ? <img src={logo.dataUrl} alt={`Logo ${nome}`} style={{ width: 32, height: 32, objectFit: 'contain' }} /> : <span aria-hidden>{nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</span>}</span><span>{nome}</span></span> } },
           ...[['punti', 'Pt'], ['giocate', 'G'], ...(dettagli ? [['vinte', 'V'], ['pareggiate', 'N'], ['perse', 'P'], ['golFatti', 'GF'], ['golSubiti', 'GS']] : [])].map(([dataIndex, title]) => ({ title, dataIndex, width: 46, className: dataIndex === 'punti' ? 'classifica-punti' : 'classifica-numero', render: (v: number | undefined) => v ?? '—' })),
-        ]} />
+        ]} /></ListaSezione>
         {data.tipo === 'uisp' && <>
           <div className="classifica-toolbar classifica-results-title"><h2>Risultati del girone</h2><span>{data.manuale ? 'Dal PDF caricato il' : 'Dal comunicato del'} {data.comunicato?.split('-').reverse().join('/')}</span></div>
           {data.avvisoRisultati && <Alert type="warning" showIcon message={data.avvisoRisultati} style={{ marginBottom: 12 }} />}
-          <div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
+          <ListaSezione nome="Partite del girone" totale={data.risultati?.length ?? 0}><div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
           <Table<RisultatoUisp> className="classifica-desktop-results" size="small" rowKey="id" pagination={false} scroll={{ x: 600 }} dataSource={data.risultati} locale={{ emptyText: 'Nessun risultato del girone pubblicato in questo comunicato.' }} columns={[
             { title: 'Data', dataIndex: 'data', render: (s: string) => s.split('-').reverse().join('/') },
             { title: 'Giornata', dataIndex: 'giornata' }, { title: 'Casa', dataIndex: 'casa' },
             { title: 'Risultato', render: (_, r) => <strong>{r.golCasa} – {r.golOspite}</strong> }, { title: 'Trasferta', dataIndex: 'ospite' },
-          ]} />
+          ]} /></ListaSezione>
         </>}
         </>
         if (data.tipo !== 'uisp') return tabella

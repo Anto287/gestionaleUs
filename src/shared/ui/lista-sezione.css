@@ -1,0 +1,74 @@
+.lista-sezione {
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 8px;
+  color: var(--inchiostro);
+}
+.lista-sezione > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--carta);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.lista-sezione > summary::-webkit-details-marker { display: none; }
+.lista-sezione > summary b {
+  font-variant-numeric: tabular-nums;
+  background: var(--cartoncino);
+  border: 1px solid var(--linea);
+  padding: 2px 8px;
+  border-radius: 20px;
+}
+.lista-riduci, .lista-apri { margin-left: auto; font-size: 12px; }
+.lista-sezione[open] > summary .lista-apri,
+.lista-sezione:not([open]) > summary .lista-riduci { display: none; }
+.lista-finestra, .scadenze-home .ant-collapse-content-box {
+  max-height: clamp(220px, 48dvh, 480px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scroll-padding: 10px;
+  margin-top: 6px;
+}
+.lista-sezione > :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.lista-finestra .ant-list-item-meta-content { min-width: 0; }
+.lista-finestra .ant-list-item-action { flex-wrap: wrap; }
+.lista-finestra .ant-table-cell { font-variant-numeric: tabular-nums; }
+
+.disciplina-home .ant-collapse-content-box,
+.ospiti-allenamento .ant-collapse-content-box {
+  max-height: clamp(220px, 42dvh, 400px);
+  overflow: auto;
+}
+.app-container .page-header > :first-child,
+.app-container .page-actions > .ant-space > .ant-space-item,
+.app-container .ant-card-head-wrapper > * { min-width: 0; }
+.app-container .page-title, .app-container .page-sub,
+.app-container .ant-card-head-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-container .stat-card .ant-statistic-content,
+.app-container .ant-table-cell, .app-container .ant-descriptions-item-content {
+  font-variant-numeric: tabular-nums;
+}
+.app-container .ant-descriptions-item-content { overflow-wrap: anywhere; }
+.lista-finestra .classifica-table .ant-table-thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--cartoncino);
+}
+@media (max-width: 575px) {
+  .lista-finestra .ant-list-item { flex-wrap: wrap; gap: 8px; }
+  .lista-finestra .ant-list-item-action { margin-inline-start: 0; }
+  .management-filters .ant-btn { width: 100%; }
+}

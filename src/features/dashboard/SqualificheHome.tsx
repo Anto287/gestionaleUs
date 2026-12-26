@@ -1,3 +1,4 @@
+import { useSezioni } from '../../shared/hooks/useSezioni'
 import { isArchiviato } from '../../lib/categoria'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
@@ -8,6 +9,7 @@ import { calcolaDisciplina, descriviStato, regoleDi, type StatoDisciplina } from
 
 /** In home: chi salta la prossima partita e chi è diffidato. Nascosta se non c'è nessuno. */
 export function SqualificheHome() {
+  const [aperte, salva] = useSezioni('disciplina')
   const partite = useCollection('partite')
   const giocatori = useCollection('giocatori', 'storico')
   const tornei = useCollection('tornei')
@@ -62,7 +64,7 @@ export function SqualificheHome() {
       styles={{ body: { padding: '4px 0' } }}
       extra={<Link to="/impostazioni">Regole</Link>}
     >
-      <Collapse ghost defaultActiveKey={[]} className="disciplina-home" items={gruppi.map((g) => ({
+      <Collapse ghost activeKey={[...aperte]} onChange={salva} className="disciplina-home" items={gruppi.map((g) => ({
         key: g.key,
         label: `${g.titolo} · ${g.righe.length}`,
         children: elenco(g.titolo, g.righe),
