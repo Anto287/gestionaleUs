@@ -20,8 +20,6 @@ export function ListaSezione({ nome, totale, children }: {
       <summary aria-label={nome + ' · ' + totale}>
         <span>{nome}</span>
         <b>{totale}</b>
-        <span className="lista-riduci">Chiudi</span>
-        <span className="lista-apri">Apri</span>
       </summary>
       <div className="lista-finestra" role="region" aria-label={nome} tabIndex={0}>
         {children}

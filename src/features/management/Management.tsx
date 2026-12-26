@@ -1,8 +1,9 @@
+import './management.css'
 import { useEffect, useState } from 'react'
 import { Riepilogo } from './Riepilogo'
 import { Navigate } from 'react-router-dom'
-import { Alert, App, Button, Empty, Form, Input, Select, Skeleton, Space, Popconfirm, Table, Tabs, Tag, Typography } from 'antd'
-import { LockOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Empty, Form, Grid, Input, Select, Skeleton, Space, Popconfirm, Table, Tabs, Tag, Typography } from 'antd'
+import { LockOutlined, ReloadOutlined, DeleteOutlined, SearchOutlined, TeamOutlined, FilterOutlined } from '@ant-design/icons'
 import { PageHeader } from '../../shared/ui/PageHeader'
 import { useManagement } from '../../management/useManagement'
 import { getDevice } from '../../management/device'
@@ -38,6 +39,8 @@ function ManagementPronto() {
   const [scheda, setScheda] = useState('attivita')
   const inattivo = (d: Device) => Date.parse(updated) - Date.parse(d.ultimoAccesso) > 90 * 86400000
   const inattivi = devices.filter(inattivo)
+  const compatto = !Grid.useBreakpoint().md
+  const filtriAttivi = Object.values(filters).filter(Boolean).length
   const currentDevice = getDevice().id
 
   useEffect(() => {
@@ -93,32 +96,51 @@ function ManagementPronto() {
     finally { setSaving(false) }
   }
   const activityTable = <>
-    <Popconfirm title="Eliminare tutti i LOG?" description="Elimina tutto il registro, anche le attività escluse dai filtri. Operazione irreversibile." onConfirm={eliminaLog} okText="Elimina tutti" cancelText="Annulla" okButtonProps={{ danger: true }}>
-      <Button danger loading={saving} disabled={busy}>Elimina tutti i LOG</Button>
-    </Popconfirm>
-    <Space wrap style={{ marginInlineStart: 8 }}>
-      <Button type={filters.sezione === 'tesserati' ? 'primary' : 'default'} onClick={() => {
+    <div className="registro-comandi">
+      <Button icon={<TeamOutlined />} aria-label="Accessi tesserati" aria-pressed={filters.sezione === 'tesserati'} type={filters.sezione === 'tesserati' ? 'primary' : 'default'} onClick={() => {
         formFiltri.resetFields()
         formFiltri.setFieldsValue({ sezione: 'tesserati' })
         setPage(1)
         setFilters({ sezione: 'tesserati' })
       }}>Accessi tesserati</Button>
       <Button onClick={() => { formFiltri.resetFields(); setFilters({}); setPage(1) }}>Azzera filtri</Button>
-    </Space>
-    <Form form={formFiltri} layout="vertical" className="management-filters" onFinish={(values) => { setPage(1); setFilters(values) }}>
-      <Form.Item name="ricerca" label="Cerca attività"><Input placeholder="Operazione o elemento" allowClear maxLength={100} /></Form.Item>
+    </div>
+    <Form form={formFiltri} layout="vertical" className="registro-ricerca" onFinish={(values) => { setPage(1); setFilters(values) }}>
+      <div className="registro-cerca">
+      <Form.Item name="ricerca" noStyle>
+        <Input aria-label="Cerca attività" placeholder="Cerca operazione o elemento" allowClear maxLength={100}
+          />
+      </Form.Item>
+      <Button htmlType="submit" icon={<SearchOutlined />} aria-label="Cerca nel registro" loading={busy} />
+      </div>
+      <details className="registro-filtri">
+        <summary><FilterOutlined aria-hidden />Filtri{filtriAttivi > 0 && <b>{filtriAttivi} {filtriAttivi === 1 ? 'attivo' : 'attivi'}</b>}</summary>
+        <div className="registro-griglia">
       <Form.Item name="deviceId" label="Dispositivo"><Select allowClear placeholder="Tutti" options={devices.map((d) => ({ value: d.id, label: deviceName(d.id) }))} /></Form.Item>
       <Form.Item name="dal" label="Dal"><Input type="date" /></Form.Item>
       <Form.Item name="al" label="Al"><Input type="date" /></Form.Item>
       <Form.Item name="sezione" label="Sezione"><Select allowClear placeholder="Tutte" options={Object.entries(sectionNames).map(([value, label]) => ({ value, label }))} /></Form.Item>
       <Form.Item name="stagione" label="Stagione"><Input placeholder="Es. 2026/27" maxLength={30} /></Form.Item>
       <Form.Item name="esito" label="Esito"><Select allowClear placeholder="Tutti" options={[{ value: 'riuscita', label: 'Riuscita' }, { value: 'fallita', label: 'Fallita' }, { value: 'in_corso', label: 'Da verificare' }]} /></Form.Item>
-      <Form.Item label=" "><Button htmlType="submit" type="primary" loading={busy}>Applica filtri</Button></Form.Item>
+        </div>
+        <Button block htmlType="submit" type="primary" loading={busy}>Applica filtri</Button>
+      </details>
     </Form>
-    <Table<Activity> rowKey="id" dataSource={error ? [] : activities} loading={busy} scroll={{ x: 850 }}
+    <Table<Activity> size={compatto ? "small" : "middle"} rowKey="id" dataSource={error ? [] : activities} loading={busy} scroll={compatto ? undefined : { x: 850 }}
       locale={{ emptyText: <Empty description="Nessuna attività per i filtri selezionati" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-      pagination={{ current: page, pageSize: 25, total, showSizeChanger: false, onChange: setPage, showTotal: (n) => `${n} attività` }}
-      columns={[
+      pagination={{ simple: compatto, current: page, pageSize: 25, total, showSizeChanger: false, onChange: setPage, showTotal: (n) => `${n} attività` }}
+      columns={compatto ? [{
+        title: 'Attività',
+        render: (_, a) => <div className="registro-voce">
+          <div><Text strong>{a.azione}</Text>
+            <Tag color={a.esito === 'riuscita' ? 'success' : a.esito === 'fallita' ? 'error' : 'warning'}>
+              {a.esito === 'riuscita' ? 'Riuscita' : a.esito === 'fallita' ? 'Fallita' : 'Da verificare'}
+            </Tag>
+          </div>
+          {a.elemento && <span>{a.elemento}</span>}
+          <Text type="secondary">{date(a.data)} · {deviceName(a.deviceId)}</Text>
+        </div>,
+      }] : [
         { title: 'Quando', dataIndex: 'data', width: 180, render: (value: string, a) => <>
           {date(value)}
           {a.sezione === 'tesserati' && <div><Text strong>{a.elemento}</Text></div>}
@@ -131,6 +153,7 @@ function ManagementPronto() {
         { title: 'Esito', dataIndex: 'esito', render: (s: string) => <Tag color={s === 'riuscita' ? 'success' : s === 'fallita' ? 'error' : 'warning'}>{s === 'riuscita' ? 'Riuscita' : s === 'fallita' ? 'Fallita' : 'Da verificare'}</Tag> },
       ]}
       expandable={{ expandedRowRender: (a) => <div className="management-detail">
+        {compatto && <Paragraph>{sectionNames[a.sezione] || a.sezione} · {a.stagione || 'Generale'}</Paragraph>}
         <Paragraph type="secondary">Richiesta: {a.id}{a.tentativi && a.tentativi > 1 ? ` · ${a.tentativi} tentativi` : ''}</Paragraph>
         {a.esito === 'in_corso' && <Alert type="warning" message="Operazione avviata: l’esito non è stato confermato. Verifica i dati prima di ripeterla." />}
         {a.errore && <Alert type="error" message={a.errore} />}
@@ -138,19 +161,24 @@ function ManagementPronto() {
           { title: 'Campo', dataIndex: 'campo' }, { title: 'Prima', dataIndex: 'prima', render: (s: string) => <span className="management-value">{s || '—'}</span> }, { title: 'Dopo', dataIndex: 'dopo', render: (s: string) => <span className="management-value">{s || '—'}</span> },
         ]} /> : <Text type="secondary">Nessun dettaglio aggiuntivo.</Text>}
       </div> }} />
+    <div className="registro-elimina">
+    <Popconfirm title="Eliminare tutti i LOG?" description="Elimina tutto il registro, anche le attività escluse dai filtri. Operazione irreversibile." onConfirm={eliminaLog} okText="Elimina tutti" cancelText="Annulla" okButtonProps={{ danger: true }}>
+      <Button type="text" icon={<DeleteOutlined />} danger loading={saving} disabled={busy}>Svuota registro</Button>
+    </Popconfirm>
+    </div>
   </>
 
   return <>
     <PageHeader titolo="Management" sottotitolo="Dispositivi e registro delle attività" azioni={<Space wrap>
       <Button icon={<ReloadOutlined />} loading={busy} onClick={() => setRefresh((n) => n + 1)}>Aggiorna</Button>
-      <Button icon={<LockOutlined />} onClick={chiudi}>Disconnetti Management</Button>
+      <Button aria-label="Disconnetti Management" icon={<LockOutlined />} onClick={chiudi}>Disconnetti</Button>
     </Space>} />
     <div className="management-overview">
       <Text strong>{devices.length} {devices.length === 1 ? 'dispositivo registrato' : 'dispositivi registrati'}</Text>
       <Text type="secondary">{updated ? `Aggiornato il ${date(updated)} · Orari di Roma` : 'Caricamento del registro'}</Text>
     </div>
     {error && <Alert type="error" showIcon message="Impossibile aggiornare il Management" description={error} action={<Button onClick={() => setRefresh((n) => n + 1)}>Riprova</Button>} style={{ marginBottom: 16 }} />}
-    {!ready && busy ? <Skeleton active paragraph={{ rows: 8 }} /> : <Tabs activeKey={scheda} onChange={setScheda} items={[
+    {!ready && busy ? <Skeleton active paragraph={{ rows: 8 }} /> : <Tabs className="management-tabs" tabBarGutter={compatto ? 12 : 32} activeKey={scheda} onChange={setScheda} items={[
       { key: 'attivita', label: 'Registro attività', children: activityTable },
       { key: 'dispositivi', label: 'Dispositivi', children: <>
         <Paragraph type="secondary">Ogni browser ha un identificativo proprio. Cancellando i dati del browser verrà registrato un nuovo dispositivo. L’ultimo contatto può aggiornarsi con alcuni minuti di ritardo.</Paragraph>

@@ -2966,14 +2966,9 @@ body {
 /* Management: stessi temi e componenti delle altre sezioni. */
 .brand-logo[role='button'], .topbar-logo[role='button'] { cursor: pointer; touch-action: manipulation; }
 .brand-logo[role='button']:focus-visible, .topbar-logo[role='button']:focus-visible { outline: 2px solid var(--rosso); outline-offset: 4px; border-radius: 4px; }
-.management-overview { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--linea); }
-.management-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; margin: 16px 0 8px; }
-.management-filters .ant-form-item { margin-bottom: 16px; min-width: 0; }
 .management-detail { max-width: 960px; }
 .management-value { white-space: pre-wrap; overflow-wrap: anywhere; }
 .management-note { margin-top: 24px; max-width: 75ch; }
-@media (max-width: 767px) { .management-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; } }
-@media (max-width: 380px) { .management-filters { grid-template-columns: minmax(0, 1fr); } }
 
 /* Ogni popup mantiene lo scroll nella propria lista, anche ai bordi. */
 .ant-select-dropdown, .ant-dropdown, .ant-picker-dropdown,
@@ -3239,8 +3234,6 @@ body {
 .elenco-compatto summary::-webkit-details-marker { display: none; }
 .elenco-compatto summary > span:first-child { flex: 1 1 160px; color: var(--inchiostro); }
 .elenco-compatto summary b { font-variant-numeric: tabular-nums; color: var(--ocra); }
-.elenco-invito { font-size: 11px; text-decoration: underline; }
-.elenco-compatto[open] .elenco-invito { display: none; }
 .elenco-compatto ul { padding-inline-start: 20px; line-height: 1.7; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
 .elenco-compatto li { overflow-wrap: anywhere; }
 .rosa-card { padding: 16px !important; cursor: default; }
@@ -3263,10 +3256,6 @@ body {
 .social-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
 .social-kind .ant-radio-button-wrapper { border: 1px solid var(--linea) !important; border-radius: 7px !important; height: auto; min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 8px; white-space: normal; line-height: 1.35; text-align: center; font-size: 13px; transition: none; }
 .social-kind .ant-radio-button-wrapper::before { display: none !important; }
-.elenco-compatto .elenco-nascondi { display: none; }
-.elenco-compatto[open] .elenco-invito { display: inline; }
-.elenco-compatto[open] .elenco-mostra { display: none; }
-.elenco-compatto[open] .elenco-nascondi { display: inline; }
 .rosa-card:hover { transform: none; }
 /* La card della Rosa gestisce le proprie spaziature, senza sommare il gap
    delle vecchie card ai margini delle nuove righe. */

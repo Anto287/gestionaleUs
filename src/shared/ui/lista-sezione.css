@@ -4,33 +4,51 @@
   margin-block: 8px;
   color: var(--inchiostro);
 }
-.lista-sezione > summary {
+.lista-sezione > summary,
+.elenco-compatto > summary,
+.registro-filtri > summary {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
   min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid var(--linea);
-  border-radius: 12px;
-  background: var(--carta);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
+  padding: 6px 4px;
+  color: inherit;
+  background: transparent;
   cursor: pointer;
   list-style: none;
   overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
 }
-.lista-sezione > summary::-webkit-details-marker { display: none; }
-.lista-sezione > summary b {
+.lista-sezione > summary, .registro-filtri > summary {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+:is(.lista-sezione,.elenco-compatto,.registro-filtri) > summary::-webkit-details-marker { display: none; }
+:is(.lista-sezione,.elenco-compatto,.registro-filtri) > summary::after {
+  content: '';
+  flex: 0 0 8px;
+  height: 8px;
+  margin: 0 6px 0 auto;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(-45deg);
+}
+:is(.lista-sezione,.elenco-compatto,.registro-filtri)[open] > summary::after {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lista-sezione,.elenco-compatto,.registro-filtri) > summary::after {
+    transition: transform 180ms ease;
+  }
+}
+.lista-sezione > summary b, .registro-filtri > summary b {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--testo-2);
   font-variant-numeric: tabular-nums;
-  background: var(--cartoncino);
-  border: 1px solid var(--linea);
-  padding: 2px 8px;
-  border-radius: 20px;
 }
-.lista-riduci, .lista-apri { margin-left: auto; font-size: 12px; }
-.lista-sezione[open] > summary .lista-apri,
-.lista-sezione:not([open]) > summary .lista-riduci { display: none; }
 .lista-finestra, .scadenze-home .ant-collapse-content-box {
   max-height: clamp(220px, 48dvh, 480px);
   overflow: auto;
@@ -70,5 +88,4 @@
 @media (max-width: 575px) {
   .lista-finestra .ant-list-item { flex-wrap: wrap; gap: 8px; }
   .lista-finestra .ant-list-item-action { margin-inline-start: 0; }
-  .management-filters .ant-btn { width: 100%; }
 }
