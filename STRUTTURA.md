@@ -45,3 +45,10 @@ Aggiorna questa mappa quando sposti un modulo, cambi il flusso dei dati o introd
 
 ### Rosa attiva e archivio storico
 Il comando di [archiviazione](src/features/rosa/AzioneArchiviazione.tsx) usa lo stesso record/ID del giocatore. La categoria tecnica `archiviato` esclude il profilo anche dall'accesso tesserati nel backend esistente; la categoria precedente e i periodi di inattività restano nel JSON. Il DataProvider separa rosa, ospiti, archivio e storico: nuove attività usano la rosa attiva; classifiche, tabellini e documenti usano i dati storici. Le presenze già registrate rimangono valide, i periodi archiviati sono esclusi dalle sedute attese. La cancellazione dalla UI è bloccata quando rimangono riferimenti storici; non sostituisce le autorizzazioni lato server.
+
+### Liste e accessi
+
+- [ListaSezione](src/shared/ui/ListaSezione.tsx) raccoglie gli elenchi secondari in sezioni richiudibili con conteggio e scorrimento. Le pagine dedicate a una lista mantengono lo scorrimento naturale.
+- [tesserati.gs](backend/apps-script/tesserati.gs) registra gli ingressi dei tesserati e gestisce managementRemoveDevice. Rigenerare e sostituire il blocco [Aggiornamento-US.gs](backend/apps-script/Aggiornamento-US.gs) nel progetto Google e aggiornare il deployment esistente.
+- In Management, **Accessi tesserati** filtra il registro per nome associato al codice, data e stagione. La lettura ripetuta della scheda non genera un nuovo ingresso. Il registro identifica il codice usato, non prova chi lo abbia digitato.
+- **Rimuovi** revoca la sessione Management dell'altro browser e rimuove la registrazione. Conserva lo storico e consente una nuova registrazione in caso di riutilizzo. Non revoca la password condivisa.

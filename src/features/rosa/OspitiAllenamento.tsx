@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { AzioneArchiviazione } from './AzioneArchiviazione'
 import { haStoricoGiocatore } from '../../lib/archiviazioneRosa'
 import { useState } from 'react'
@@ -51,7 +52,7 @@ export function OspitiAllenamento() {
           <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={() => apri()}>Aggiungi ospite</Button>
         </header>
         {ospiti.items.length > 0 ? (
-          <List
+          <ListaSezione nome="Ospiti registrati" totale={ospiti.items.length}><List
             className="ospiti-allenamento-list"
             rowKey="id"
             dataSource={[...ospiti.items].sort((a, b) =>
@@ -84,7 +85,7 @@ export function OspitiAllenamento() {
                 </div>
               </List.Item>
             )}
-          />
+          /></ListaSezione>
         ) : (
           <p className="ospiti-allenamento-vuota">Nessun ospite nella lista.</p>
         )}

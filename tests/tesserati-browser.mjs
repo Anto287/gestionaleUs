@@ -90,7 +90,7 @@ try {
       })
     } else await page.getByText('Aggiorna', { exact: true }).click()
     await page.getByText(/Codice non valido/).waitFor()
-    assert.deepEqual(calls, Array(2).fill({ action: 'tesseratoLeggi', codice }))
+    assert.deepEqual(calls, [true, false].map((ingresso) => ({ action: 'tesseratoLeggi', codice, ingresso })))
     await page.goto(root + '#/conti')
     await page.getByText('Entra', { exact: true }).waitFor()
     assert.deepEqual(errors, [])

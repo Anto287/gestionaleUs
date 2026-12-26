@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Col, Divider, Empty, List, Row, Statistic, Tag, Tooltip, Typography } from 'antd'
 import {
@@ -211,7 +212,7 @@ function SezioneAmichevoli({ a }: { a: AlboAmichevoli }) {
             </Col>
           </Row>
           <Card size="small" title="Tutte le amichevoli" styles={{ body: { padding: 0 } }}>
-            <List
+            <ListaSezione nome="Amichevoli disputate" totale={a.partite.length}><List
               dataSource={a.partite}
               renderItem={(x) => (
                 <List.Item style={{ padding: '8px 16px' }}>
@@ -228,7 +229,7 @@ function SezioneAmichevoli({ a }: { a: AlboAmichevoli }) {
                   </b>
                 </List.Item>
               )}
-            />
+            /></ListaSezione>
           </Card>
         </>
       )}
@@ -427,13 +428,13 @@ export function AlboDoro() {
       </Card>
 
       {/* l'albo, stagione per stagione */}
-      <Row gutter={[16, 16]}>
+      <ListaSezione nome="Stagioni" totale={albo.perStagione.length}><Row gutter={[16, 16]}>
         {albo.perStagione.map((a) => (
           <Col xs={24} md={12} key={a.stagione}>
             <SchedaStagione a={a} />
           </Col>
         ))}
-      </Row>
+      </Row></ListaSezione>
 
       {amichevoli && <SezioneAmichevoli a={amichevoli} />}
     </>

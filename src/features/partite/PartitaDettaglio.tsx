@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { attivoAllaData, riferimentiPartita } from '../../lib/archiviazioneRosa'
 import { isArchiviato } from '../../lib/categoria'
 import { clubName } from '../../club.ts'
@@ -247,7 +248,7 @@ export function PartitaDettaglio() {
 
       {!!p.rinvii?.length && (
         <Card title="Storico rinvii" size="small" style={{ marginBottom: 16 }}>
-          <ol style={{ margin: 0, paddingInlineStart: 20 }}>
+          <ListaSezione nome="Rinvii" totale={p.rinvii.length}><ol style={{ margin: 0, paddingInlineStart: 20 }}>
             {p.rinvii.map((r, indice) => (
               <li key={indice} style={{ overflowWrap: 'anywhere' }}>
                 <Text strong>
@@ -260,7 +261,7 @@ export function PartitaDettaglio() {
                 {r.motivo && <div><Text type="secondary">{r.motivo}</Text></div>}
               </li>
             ))}
-          </ol>
+          </ol></ListaSezione>
         </Card>
       )}
 

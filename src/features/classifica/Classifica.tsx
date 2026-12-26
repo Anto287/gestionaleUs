@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useManagement } from '../../management/useManagement'
 import { App, Popconfirm } from 'antd'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -165,19 +166,19 @@ function ClassificaStagione({ stagione }: { stagione: string }) {
       {(() => {
         const tabella = <>
         <div className="classifica-toolbar"><h2>Classifica del campionato</h2><label><Switch size="small" checked={dettagli} onChange={setDettagli} /> Tutte le statistiche</label></div>
-        <Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
+        <ListaSezione nome="Squadre" totale={data.righe?.length ?? 0}><Table<Riga> className={dettagli ? "classifica-table classifica-table-full" : "classifica-table"} rowClassName={(r) => nostraSquadra(r.squadra) ? "classifica-own" : ""} size="small" rowKey="squadra" dataSource={data.righe} pagination={false} scroll={dettagli ? { x: 720 } : undefined} columns={[
           { title: '#', width: 36, render: (_, _r, i) => i + 1 }, { title: 'Squadra', className: 'classifica-team-cell', dataIndex: 'squadra', render: (nome: string) => { const logo = logoSquadra(loghi, nome); return <span className="classifica-team"><span className="classifica-crest">{logo ? <img src={logo.dataUrl} alt={`Logo ${nome}`} style={{ width: 32, height: 32, objectFit: 'contain' }} /> : <span aria-hidden>{nome.split(/\s+/).slice(0, 2).map((p) => p[0]).join('')}</span>}</span><span>{nome}</span></span> } },
           ...[['punti', 'Pt'], ['giocate', 'G'], ...(dettagli ? [['vinte', 'V'], ['pareggiate', 'N'], ['perse', 'P'], ['golFatti', 'GF'], ['golSubiti', 'GS']] : [])].map(([dataIndex, title]) => ({ title, dataIndex, width: 46, className: dataIndex === 'punti' ? 'classifica-punti' : 'classifica-numero', render: (v: number | undefined) => v ?? '—' })),
-        ]} />
+        ]} /></ListaSezione>
         {data.tipo === 'uisp' && <>
           <div className="classifica-toolbar classifica-results-title"><h2>Risultati del girone</h2><span>{data.manuale ? 'Dal PDF caricato il' : 'Dal comunicato del'} {data.comunicato?.split('-').reverse().join('/')}</span></div>
           {data.avvisoRisultati && <Alert type="warning" showIcon message={data.avvisoRisultati} style={{ marginBottom: 12 }} />}
-          <div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
+          <ListaSezione nome="Partite del girone" totale={data.risultati?.length ?? 0}><div className="classifica-mobile-results">{data.risultati?.length ? data.risultati.map((r) => <article key={r.id}><small>{r.data.split('-').reverse().join('/')} · {r.giornata}</small><div><span>{r.casa}</span><strong>{r.golCasa} – {r.golOspite}</strong><span>{r.ospite}</span></div></article>) : <p>Nessun risultato pubblicato in questo comunicato.</p>}</div>
           <Table<RisultatoUisp> className="classifica-desktop-results" size="small" rowKey="id" pagination={false} scroll={{ x: 600 }} dataSource={data.risultati} locale={{ emptyText: 'Nessun risultato del girone pubblicato in questo comunicato.' }} columns={[
             { title: 'Data', dataIndex: 'data', render: (s: string) => s.split('-').reverse().join('/') },
             { title: 'Giornata', dataIndex: 'giornata' }, { title: 'Casa', dataIndex: 'casa' },
             { title: 'Risultato', render: (_, r) => <strong>{r.golCasa} – {r.golOspite}</strong> }, { title: 'Trasferta', dataIndex: 'ospite' },
-          ]} />
+          ]} /></ListaSezione>
         </>}
         </>
         if (data.tipo !== 'uisp') return tabella

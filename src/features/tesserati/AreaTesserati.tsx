@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Alert, Button, Card, Input } from 'antd'
 import { RUOLO_BY_CODE } from '../../ruoli'
@@ -189,7 +190,7 @@ export default function AreaTesserati() {
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
         signal: AbortSignal.any([task.signal, AbortSignal.timeout(45000)]),
-        body: JSON.stringify({ action: 'tesseratoLeggi', codice: code.trim() }),
+        body: JSON.stringify({ action: 'tesseratoLeggi', codice: code.trim(), ingresso: !data }),
       })
       const r = await response.json()
       if (task.signal.aborted) return
@@ -319,7 +320,7 @@ export default function AreaTesserati() {
           ) : (
             <>
               <p>{a.totale} sedute fino a oggi · Rosa della stagione</p>
-              {a.righe.map((r, i) => (
+              <ListaSezione nome="Giocatori" totale={a.righe.length}>{a.righe.map((r, i) => (
                 <div className={'ts-rank' + (r.io ? ' ts-me' : '')} key={i}>
                   <b>{posizione(r.presenze)}°</b>
                   <div>
@@ -333,7 +334,7 @@ export default function AreaTesserati() {
                     <small>{Math.round((100 * r.presenze) / a.totale)}%</small>
                   </div>
                 </div>
-              ))}
+              ))}</ListaSezione>
             </>
           )}
         </Card>
@@ -346,18 +347,18 @@ export default function AreaTesserati() {
         <>
           <Card>
             <h2>In programma</h2>
-            <Gare gare={future} />
+            <ListaSezione nome="Prossime gare" totale={future.length}><Gare gare={future} /></ListaSezione>
           </Card>
           {!!rinviate.length && (
             <Card>
               <h2>In attesa di recupero</h2>
-              <Gare gare={rinviate} />
+              <ListaSezione nome="Gare rinviate" totale={rinviate.length}><Gare gare={rinviate} /></ListaSezione>
             </Card>
           )}
           <Card>
             <h2>Risultati</h2>
             <small>Gol in ordine casa – trasferta</small>
-            <Gare gare={finite} />
+            <ListaSezione nome="Gare disputate" totale={finite.length}><Gare gare={finite} /></ListaSezione>
           </Card>
         </>
       ),
@@ -371,7 +372,7 @@ export default function AreaTesserati() {
           {c ? (
             <>
               <p>Pubblicata il {new Date(c.data).toLocaleDateString('it-IT')}</p>
-              <table>
+              <ListaSezione nome="Squadre" totale={c.righe.length}><table>
                 <thead>
                   <tr>
                     <th>#</th>
@@ -392,7 +393,7 @@ export default function AreaTesserati() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></ListaSezione>
             </>
           ) : (
             'Classifica non ancora pubblicata.'

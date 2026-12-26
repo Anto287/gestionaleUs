@@ -9,7 +9,7 @@ import type { Activity, ActivityFilters, Device } from '../../management/types'
 
 const { Text, Paragraph } = Typography
 const date = (value: string) => value ? new Date(value).toLocaleString('it-IT', { timeZone: 'Europe/Rome' }) : 'Mai'
-const sectionNames: Record<string, string> = { giocatori: 'Rosa', allenamenti: 'Allenamenti', partite: 'Partite', appuntamenti: 'Calendario', promemoria: 'Promemoria', distinte: 'Distinte', calciPiazzati: 'Calci piazzati', magazzino: 'Bar', materiale: 'Materiale', manutenzione: 'Manutenzione', borsaMedica: 'Borsa medica', divise: 'Divise', tornei: 'Tornei', disciplina: 'Squalifiche e diffide', conti: 'Conti', speseCondivise: 'Spese condivise', avversari: 'Avversari', loghi: 'Loghi squadre', documenti: 'Documenti', archivio: 'Archivio', stagioni: 'Stagioni', liste: 'Liste', righeLista: 'Voci delle liste', grafica: 'Grafiche', statistiche: 'Statistiche', classifica: 'Classifica', datiSocieta: 'Dati società', accessi: 'Accessi', management: 'Management' }
+const sectionNames: Record<string, string> = { tesserati: 'Accessi tesserati', giocatori: 'Rosa', allenamenti: 'Allenamenti', partite: 'Partite', appuntamenti: 'Calendario', promemoria: 'Promemoria', distinte: 'Distinte', calciPiazzati: 'Calci piazzati', magazzino: 'Bar', materiale: 'Materiale', manutenzione: 'Manutenzione', borsaMedica: 'Borsa medica', divise: 'Divise', tornei: 'Tornei', disciplina: 'Squalifiche e diffide', conti: 'Conti', speseCondivise: 'Spese condivise', avversari: 'Avversari', loghi: 'Loghi squadre', documenti: 'Documenti', archivio: 'Archivio', stagioni: 'Stagioni', liste: 'Liste', righeLista: 'Voci delle liste', grafica: 'Grafiche', statistiche: 'Statistiche', classifica: 'Classifica', datiSocieta: 'Dati società', accessi: 'Accessi', management: 'Management' }
 
 export function Management() {
   const { sbloccato } = useManagement()
@@ -21,6 +21,7 @@ function ManagementPronto() {
   const { message } = App.useApp()
   const [devices, setDevices] = useState<Device[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
+  const [formFiltri] = Form.useForm<ActivityFilters>()
   const [filters, setFilters] = useState<ActivityFilters>({})
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
@@ -53,6 +54,17 @@ function ManagementPronto() {
     return () => { active = false }
   }, [request, filters, page, refresh])
 
+  async function removeDevice(d: Device) {
+    setSaving(true)
+    try {
+      await request('managementRemoveDevice', { id: d.id, ultimoAccesso: d.ultimoAccesso })
+      setDevices((items) => items.filter((item) => item.id !== d.id))
+      setRefresh((n) => n + 1)
+      message.success('Dispositivo rimosso')
+    } catch (e) { message.error((e as Error).message) }
+    finally { setSaving(false) }
+  }
+
   async function rename(id: string) {
     setSaving(true)
     try {
@@ -65,7 +77,7 @@ function ManagementPronto() {
     finally { setSaving(false) }
   }
 
-  const deviceName = (id: string) => devices.find((d) => d.id === id)?.nome || (id === 'legacy' ? 'Dispositivo non identificato' : `Dispositivo ${id.slice(0, 8)}`)
+  const deviceName = (id: string) => id === 'tesserato' ? 'Area tesserati' : devices.find((d) => d.id === id)?.nome || (id === 'legacy' ? 'Dispositivo non identificato' : `Dispositivo ${id.slice(0, 8)}`)
   async function eliminaLog() {
     setSaving(true)
     try {
@@ -79,7 +91,16 @@ function ManagementPronto() {
     <Popconfirm title="Eliminare tutti i LOG?" description="Elimina tutto il registro, anche le attività escluse dai filtri. Operazione irreversibile." onConfirm={eliminaLog} okText="Elimina tutti" cancelText="Annulla" okButtonProps={{ danger: true }}>
       <Button danger loading={saving} disabled={busy}>Elimina tutti i LOG</Button>
     </Popconfirm>
-    <Form layout="vertical" className="management-filters" onFinish={(values) => { setPage(1); setFilters(values) }}>
+    <Space wrap style={{ marginInlineStart: 8 }}>
+      <Button type={filters.sezione === 'tesserati' ? 'primary' : 'default'} onClick={() => {
+        formFiltri.resetFields()
+        formFiltri.setFieldsValue({ sezione: 'tesserati' })
+        setPage(1)
+        setFilters({ sezione: 'tesserati' })
+      }}>Accessi tesserati</Button>
+      <Button onClick={() => { formFiltri.resetFields(); setFilters({}); setPage(1) }}>Azzera filtri</Button>
+    </Space>
+    <Form form={formFiltri} layout="vertical" className="management-filters" onFinish={(values) => { setPage(1); setFilters(values) }}>
       <Form.Item name="ricerca" label="Cerca attività"><Input placeholder="Operazione o elemento" allowClear maxLength={100} /></Form.Item>
       <Form.Item name="deviceId" label="Dispositivo"><Select allowClear placeholder="Tutti" options={devices.map((d) => ({ value: d.id, label: deviceName(d.id) }))} /></Form.Item>
       <Form.Item name="dal" label="Dal"><Input type="date" /></Form.Item>
@@ -93,7 +114,10 @@ function ManagementPronto() {
       locale={{ emptyText: <Empty description="Nessuna attività per i filtri selezionati" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
       pagination={{ current: page, pageSize: 25, total, showSizeChanger: false, onChange: setPage, showTotal: (n) => `${n} attività` }}
       columns={[
-        { title: 'Quando', dataIndex: 'data', width: 170, render: date },
+        { title: 'Quando', dataIndex: 'data', width: 180, render: (value: string, a) => <>
+          {date(value)}
+          {a.sezione === 'tesserati' && <div><Text strong>{a.elemento}</Text></div>}
+        </> },
         { title: 'Dispositivo', dataIndex: 'deviceId', render: deviceName },
         { title: 'Operazione', dataIndex: 'azione' },
         { title: 'Sezione', dataIndex: 'sezione', render: (s: string) => sectionNames[s] || s },
@@ -129,7 +153,10 @@ function ManagementPronto() {
           { title: 'Nome', key: 'nome', width: 280, render: (_, d) => editing === d.id ? <Space direction="vertical">
             <Input aria-label="Nome dispositivo" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onPressEnter={() => { if (!saving) void rename(d.id) }} disabled={saving} />
             <Space><Button size="small" type="primary" loading={saving} onClick={() => rename(d.id)}>Salva</Button><Button size="small" disabled={saving} onClick={() => setEditing('')}>Annulla</Button></Space>
-          </Space> : <><Text strong>{deviceName(d.id)}</Text> {d.id === currentDevice && <Tag>Questo dispositivo</Tag>}<br /><Button type="link" size="small" onClick={() => { setEditing(d.id); setName(d.nome) }}>Rinomina</Button></> },
+          </Space> : <><Text strong>{deviceName(d.id)}</Text> {d.id === currentDevice && <Tag>Questo dispositivo</Tag>}<br /><Button type="link" size="small" onClick={() => { setEditing(d.id); setName(d.nome) }}>Rinomina</Button>
+            {d.id !== currentDevice && <Popconfirm title={`Rimuovere ${deviceName(d.id)}?`} description="La sessione Management sarà revocata. Lo storico resta disponibile. Il browser ricomparirà se torna in uso." okText="Rimuovi" cancelText="Annulla" okButtonProps={{ danger: true }} onConfirm={() => removeDevice(d)}>
+              <Button type="link" danger size="small" disabled={saving || busy}>Rimuovi</Button>
+            </Popconfirm>}</> },
           { title: 'Browser / sistema', key: 'browser', render: (_, d) => `${d.browser} · ${d.sistema}` },
           { title: 'Primo contatto', dataIndex: 'primoAccesso', render: date },
           { title: 'Ultimo contatto', dataIndex: 'ultimoAccesso', render: date },

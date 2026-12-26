@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { registraAzioneLocale } from '../../management/azioniLocali'
 import { useMemo, useState } from 'react'
 import { useFiltro } from '../../shared/hooks/useFiltro'
@@ -322,7 +323,7 @@ export function Statistiche() {
             {marcatori.length === 0 ? (
               <Text type="secondary">Ancora nessun gol registrato.</Text>
             ) : (
-              <ClassificaPresenze righe={marcatori} />
+              <ListaSezione nome="Marcatori" totale={marcatori.length}><ClassificaPresenze righe={marcatori} /></ListaSezione>
             )}
           </Card>
         </Col>
@@ -331,7 +332,7 @@ export function Statistiche() {
             {assist.length === 0 ? (
               <Text type="secondary">Ancora nessun assist registrato.</Text>
             ) : (
-              <ClassificaPresenze righe={assist} />
+              <ListaSezione nome="Autori di assist" totale={assist.length}><ClassificaPresenze righe={assist} /></ListaSezione>
             )}
           </Card>
         </Col>
@@ -348,7 +349,7 @@ export function Statistiche() {
                 </Text>
               }
             >
-              <ClassificaPresenze righe={presenzePartita} totale={nConPresenze} />
+              <ListaSezione nome="Giocatori impiegati" totale={presenzePartita.length}><ClassificaPresenze righe={presenzePartita} totale={nConPresenze} /></ListaSezione>
             </Card>
           </Col>
         </Row>
@@ -356,7 +357,7 @@ export function Statistiche() {
 
       {disciplina.length > 0 && (
         <Card title="Disciplina" size="small">
-          <Space size={[14, 8]} wrap>
+          <ListaSezione nome="Giocatori sanzionati" totale={disciplina.length}><Space size={[14, 8]} wrap>
             {disciplina.map((x) => (
               <Text key={x.g.id}>
                 {x.nome}{' '}
@@ -364,7 +365,7 @@ export function Statistiche() {
                 {x.s.espulsioni > 0 && <Tag color="red">🟥 {x.s.espulsioni}</Tag>}
               </Text>
             ))}
-          </Space>
+          </Space></ListaSezione>
         </Card>
       )}
     </>
