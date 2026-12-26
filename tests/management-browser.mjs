@@ -8,7 +8,7 @@ await server.listen()
 let browser
 try {
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, headless: true })
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 768, 390, 320]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
     const page = await context.newPage(), data = fixtures(), errors = [], calls = []
     const old = { id: '00000000-0000-4000-8000-000000000001', nome: 'Vecchio tablet', browser: 'Safari', sistema: 'iOS', primoAccesso: '2025-01-01T10:00:00Z', ultimoAccesso: '2025-02-01T10:00:00Z' }
@@ -95,6 +95,11 @@ try {
     await dialog.getByRole('button', { name: 'Accedi', exact: true }).click()
     await page.getByRole('tab', { name: 'Dispositivi', exact: true }).waitFor()
     await page.getByText('Movimento di prova', { exact: true }).waitFor()
+    const filtri = page.locator('.registro-filtri > summary')
+    await filtri.click()
+    await page.getByRole('button', { name: 'Applica filtri' }).waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true)
+    await filtri.click()
     await page.locator('.ant-table-row-expand-icon').first().click()
     await page.getByText('importo', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Accessi tesserati', exact: true }).click()

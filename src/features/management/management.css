@@ -1,0 +1,60 @@
+.management-overview {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-bottom: 12px;
+}
+.management-overview .ant-typography-secondary { font-size: 12px; }
+.registro-comandi, .registro-cerca, .registro-griglia {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+}
+.registro-comandi {
+  grid-template-columns: max-content max-content;
+  margin-bottom: 12px;
+}
+.registro-ricerca { margin-bottom: 16px; }
+.registro-cerca { grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; }
+.registro-filtri { margin-top: 6px; border-bottom: 1px solid var(--linea); }
+.registro-filtri[open] { padding-bottom: 16px; }
+.registro-griglia {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 4px 0 16px;
+}
+.registro-griglia .ant-form-item { margin: 0; min-width: 0; }
+.registro-griglia .ant-form-item-label { padding-bottom: 4px; }
+.registro-griglia .ant-form-item-label > label { font-size: 13px; }
+.registro-griglia input, .registro-griglia .ant-select { width: 100%; min-width: 0; }
+.registro-ricerca :is(.ant-input-affix-wrapper, .ant-select-single, input[type=date], .ant-form-item-control-input-content > input, .ant-btn),
+.registro-comandi .ant-btn { min-height: 42px; }
+.registro-elimina {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--linea);
+  padding-top: 10px;
+  margin-top: 12px;
+}
+.registro-voce { display: grid; gap: 4px; overflow-wrap: anywhere; padding-block: 4px; }
+.registro-voce > div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.registro-voce .ant-tag { margin: 0; }
+.registro-voce .ant-typography-secondary { font-size: 12px; }
+.management-detail { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .management-tabs .ant-tabs-tab { font-size: clamp(12px, 3.5vw, 14px); }
+  .management-tabs .ant-tabs-nav-list { width: 100%; justify-content: space-between; }
+  .registro-comandi { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+  .registro-comandi .ant-btn { padding-inline: 5px; font-size: 13px; }
+  .registro-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .registro-griglia .ant-form-item:first-child,
+  .registro-griglia .ant-form-item:last-child { grid-column: 1 / -1; }
+  .registro-ricerca input[type=date] { padding-inline: 6px; }
+  .registro-cerca .ant-input-affix-wrapper { min-width: 0; }
+  .registro-ricerca .ant-btn, .registro-comandi .ant-btn { min-height: 44px; }
+}
+@media (max-width: 359px) {
+  .registro-griglia { grid-template-columns: minmax(0, 1fr); }
+  .registro-comandi .ant-btn-icon { display: none; }
+}
