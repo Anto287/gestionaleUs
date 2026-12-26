@@ -1,0 +1,74 @@
+/* Solo accesso e caricamento iniziale. */
+:root.natale :is(.gate, .startup-screen) {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding-block: 48px;
+  color: #fff;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 58'%3E%3Cpath d='M0 0Q150 74 300 0' fill='none' stroke='%237c8779'/%3E%3Cg fill='%23ffde8a'%3E%3Ccircle cx='30' cy='16' r='4'/%3E%3Ccircle cx='150' cy='40' r='4'/%3E%3Ccircle cx='270' cy='16' r='4'/%3E%3C/g%3E%3Cg fill='%23fff8da'%3E%3Ccircle cx='90' cy='34' r='4'/%3E%3Ccircle cx='210' cy='34' r='4'/%3E%3C/g%3E%3C/svg%3E") center top / 260px auto repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 190'%3E%3Cdefs%3E%3Cpath id='p' d='M0 0l-18 37 8-3-17 32 12-4-21 38h72L15 62l12 4-17-32 8 3Z'/%3E%3Cg id='wood'%3E%3Cuse href='%23p' x='40' y='60'/%3E%3Cuse href='%23p' x='90' y='24'/%3E%3Cuse href='%23p' x='131' y='56'/%3E%3Cuse href='%23p' x='187' y='40'/%3E%3Cuse href='%23p' x='238' y='68'/%3E%3Cuse href='%23p' x='290' y='49'/%3E%3C/g%3E%3C/defs%3E%3Cg fill='%23256770'%3E%3Cuse href='%23wood'/%3E%3Cuse href='%23wood' x='320'/%3E%3Cpath d='M0 120Q160 90 320 120T640 120V190H0Z'/%3E%3C/g%3E%3Cg fill='%2309303e'%3E%3Cuse href='%23wood' transform='translate(0 20) scale(1.25)'/%3E%3Cuse href='%23wood' x='335' y='34'/%3E%3Cpath d='M0 145Q160 174 320 145T640 145V190H0Z'/%3E%3C/g%3E%3Cpath fill='%23d4eef5' d='M0 166Q160 139 320 166T640 166V190H0Z'/%3E%3C/svg%3E") center bottom / clamp(340px, 85vmin, 760px) auto repeat-x,
+    radial-gradient(ellipse at 50% 110%, #4b999c, transparent 70%),
+    linear-gradient(#07182c, #10455a);
+}
+
+:root.natale :is(.gate, .startup-screen)::before,
+:root.natale :is(.gate, .startup-screen)::after {
+  content: '';
+  position: absolute;
+  inset: -240px -40px 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 12% 18%, white 1px, transparent 2px),
+    radial-gradient(circle at 58% 34%, white 2px, transparent 3px),
+    radial-gradient(circle at 86% 74%, white 1px, transparent 2px),
+    radial-gradient(circle at 35% 91%, white 1.5px, transparent 2.5px),
+    radial-gradient(circle at 22% 52%, white 1px, transparent 1.8px);
+  background-size: 210px 240px;
+  opacity: .8;
+}
+:root.natale :is(.gate, .startup-screen)::after {
+  background-size: 133px 120px;
+  opacity: .38;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root.natale :is(.gate, .startup-screen)::before { animation: nevicata 7s linear infinite; }
+  :root.natale :is(.gate, .startup-screen)::after { animation: nevicata 15s linear infinite; }
+}
+@keyframes nevicata {
+  0% { transform: translateY(0); }
+  50% { transform: translate(22px, 120px); }
+  100% { transform: translateY(240px); }
+}
+
+.natale :is(.gate-card, .startup-card) {
+  position: relative;
+  min-width: 0;
+  color: var(--inchiostro);
+  overflow-wrap: anywhere;
+  box-shadow: 0 20px 60px #020f2280, 0 0 0 1px #ffdf97;
+}
+.natale .gate-bar { display: none; }
+.natale :is(.gate-card, .startup-card)::before {
+  content: '✦  Buone feste  ✦';
+  display: block;
+  background: linear-gradient(110deg, #90142a, #c22026, #90142a);
+  color: #fff1c8;
+  font: 700 12px/32px system-ui, sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  border-radius: 20px;
+  width: min(100%, 200px);
+  margin: 16px auto 0;
+  box-shadow: 0 3px 0 #e9b955;
+}
+.natale .startup-card::before { margin: 0 auto 20px; }
+.natale .gate .gate-foot {
+  color: white;
+  background: #07182cde;
+  border-radius: 20px;
+  padding: 6px 14px;
+}
