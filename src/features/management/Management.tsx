@@ -163,7 +163,7 @@ function ManagementPronto() {
       </div> }} />
     <div className="registro-elimina">
     <Popconfirm title="Eliminare tutti i LOG?" description="Elimina tutto il registro, anche le attività escluse dai filtri. Operazione irreversibile." onConfirm={eliminaLog} okText="Elimina tutti" cancelText="Annulla" okButtonProps={{ danger: true }}>
-      <Button type="text" icon={<DeleteOutlined />} danger loading={saving} disabled={busy}>Svuota registro</Button>
+      <Button type="text" aria-label="Svuota registro" icon={<DeleteOutlined />} danger loading={saving} disabled={busy}>Svuota registro</Button>
     </Popconfirm>
     </div>
   </>

@@ -213,7 +213,7 @@ try {
     await page.getByRole('cell', { name: 'U.S. Riolunato', exact: true }).waitFor()
     assert.equal(await page.locator('iframe').count(), 0)
     await page.goto('http://127.0.0.1:5181/#/management')
-    await page.getByRole('button', { name: 'Elimina tutti i LOG', exact: true }).click()
+    await page.getByRole('button', { name: 'Svuota registro', exact: true }).click()
     await page.getByRole('button', { name: 'Elimina tutti', exact: true }).click()
     await page.waitForTimeout(500)
     assert.equal(cleared, true)
