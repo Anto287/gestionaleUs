@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -492,7 +493,7 @@ export function GiocatoreDettaglio() {
                     rate: lo stato «pagata» si calcolerà da solo.
                   </Text>
                 )}
-                <List
+                <ListaSezione nome="Versamenti" totale={(g.versamentiQuota ?? []).length}><List
                   size="small"
                   style={{ marginTop: 12 }}
                   locale={{ emptyText: 'Nessun versamento registrato' }}
@@ -524,7 +525,7 @@ export function GiocatoreDettaglio() {
                       </Space>
                     </List.Item>
                   )}
-                />
+                /></ListaSezione>
                 <Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 13 }}>
                   I versamenti non finiscono nei Conti: a fine anno chi raccoglie le quote registra il
                   totale come unica entrata (il totale della rosa è nel riepilogo in Rosa).

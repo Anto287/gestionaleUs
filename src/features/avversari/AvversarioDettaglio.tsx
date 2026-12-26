@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
@@ -350,7 +351,7 @@ export function AvversarioDettaglio() {
             {contro.length === 0 ? (
               <Text type="secondary">Nessuna partita in questa stagione con questo nome.</Text>
             ) : (
-              <ul className="avv-partite">
+              <ListaSezione nome="Incontri" totale={contro.length}><ul className="avv-partite">
                 {contro.map((p) => {
                   const programma = p.giocata === false
                   const rinviata = inAttesaDiRecupero(p)
@@ -372,7 +373,7 @@ export function AvversarioDettaglio() {
                     </li>
                   )
                 })}
-              </ul>
+              </ul></ListaSezione>
             )}
           </Card>
         </Col>
@@ -390,7 +391,7 @@ export function AvversarioDettaglio() {
             {giocatori.length === 0 ? (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Segna chi hai visto giocare e come." />
             ) : (
-              <div className="avv-giocatori">
+              <ListaSezione nome="Rosa avversaria" totale={giocatori.length}><div className="avv-giocatori">
                 {giocatori.map((g) => (
                   <div key={g.id} className="avv-giocatore" onClick={() => apriGiocatore(g)}>
                     <span className="token-disc avv-disc" style={{ background: areaHex(g.ruolo) }}>
@@ -430,7 +431,7 @@ export function AvversarioDettaglio() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </div></ListaSezione>
             )}
           </Card>
         </Col>

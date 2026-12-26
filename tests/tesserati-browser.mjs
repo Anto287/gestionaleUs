@@ -67,7 +67,15 @@ try {
       const t = page.getByRole('tab', { name: tab, exact: true })
       await t.click()
       assert.equal(await page.locator('input,textarea,[contenteditable=true]').count(), 0)
-      await page.getByRole('tabpanel').getByText(txt, { exact: true }).waitFor()
+      const voce = page.getByRole('tabpanel').getByText(txt, { exact: true })
+      await voce.waitFor()
+      if (tab === 'Allenamenti') {
+        const toggle = page.getByRole('tabpanel').locator('summary')
+        await toggle.click()
+        await voce.waitFor({ state: 'hidden' })
+        await toggle.click()
+        await voce.waitFor()
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
     }
     assert.equal(
@@ -90,7 +98,7 @@ try {
       })
     } else await page.getByText('Aggiorna', { exact: true }).click()
     await page.getByText(/Codice non valido/).waitFor()
-    assert.deepEqual(calls, Array(2).fill({ action: 'tesseratoLeggi', codice }))
+    assert.deepEqual(calls, [true, false].map((ingresso) => ({ action: 'tesseratoLeggi', codice, ingresso })))
     await page.goto(root + '#/conti')
     await page.getByText('Entra', { exact: true }).waitFor()
     assert.deepEqual(errors, [])

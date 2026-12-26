@@ -1,5 +1,5 @@
 // BEGIN GESTIONALE US V2
-// Versione bc9c5972e112
+// Versione 473f0ee7ff71
 // Facoltativo. Aggiungere una sola volta, dopo l'ottimizzazione di avvio.
 // La lettura autorizzata avviene sempre, anche per tabelle invariate.
 listAllItems = (function (leggi) {
@@ -293,14 +293,47 @@ function usLeggiTesserato_(codice) {
   return {ok:true,stagione:season,allenamenti:allenamenti,scheda:{nome:testo(g.nome),cognome:testo(g.cognome),ruolo:testo(g.ruoloPreferito),maglia:numero(g.numeroMaglia)},stats:stats,partite:partite,classifica:classifica};
 }
 
+function usEventoAccesso_(deviceId,azione,sezione,stagione,elemento) {
+  var id = Utilities.getUuid();
+  mgmtWrite_(mgmtSheet_('Attivita',true),0,id,{activity:{
+    id:id, deviceId:deviceId, data:new Date().toISOString(), azione:azione,
+    sezione:sezione, stagione:stagione, elemento:elemento, esito:'riuscita', dettagli:[]
+  }});
+}
+
+function usRimuoviDispositivo_(p) {
+  var id = String(p.id || '');
+  if (!/^[a-f0-9-]{36}$/i.test(id) || id === mgmtDeviceId_(p))
+    return json({ok:false,error:'Dispositivo non rimovibile'});
+  var sheet = mgmtSheet_('Dispositivi',false), row = sheet && mgmtRow_(sheet,id);
+  if (!row) return json({ok:false,error:'Dispositivo non trovato'});
+  var dispositivo = mgmtRead_(sheet,row);
+  if (dispositivo.ultimoAccesso !== p.ultimoAccesso)
+    return json({ok:false,error:'Il dispositivo è tornato attivo. Aggiorna la lista.'});
+  mgmtProps_().deleteProperty('MANAGEMENT_SESSION_' + id);
+  CacheService.getScriptCache().remove('mgmt-device-' + id);
+  sheet.deleteRows(row,1);
+  usEventoAccesso_(mgmtDeviceId_(p),'Rimozione dispositivo','management','',dispositivo.nome || id.slice(0,8));
+  return json({ok:true});
+}
+
 route = (function(original){
   return function(p){
-    if (!p || (p.action !== 'tesseratoLeggi' && p.action !== 'managementTesserati')) return original(p);
+    if (!p || (p.action !== 'tesseratoLeggi' && p.action !== 'managementTesserati' && p.action !== 'managementRemoveDevice')) return original(p);
     try {
-      if (p.action === 'tesseratoLeggi') return json(usLeggiTesserato_(p.codice));
+      if (p.action === 'tesseratoLeggi') {
+        var dati = usLeggiTesserato_(p.codice);
+        if (p.ingresso === true && dati.ok) {
+          withLock_(function(){
+            usEventoAccesso_('tesserato','Accesso tesserato','tesserati',dati.stagione,
+              (dati.scheda.nome + ' ' + dati.scheda.cognome).trim());
+          });
+        }
+        return json(dati);
+      }
       function denied(){return json({ok:false,code:'ADMIN_AUTH',error:'Accesso Management richiesto'})}
       if (!SECRET || !secretOk_(p.secret) || !mgmtSession_(p)) return denied();
-      return withLock_(function(){return mgmtSession_(p) ? json(usGestisciTesserati_(p)) : denied()});
+      return withLock_(function(){if (!mgmtSession_(p)) return denied(); return p.action === 'managementRemoveDevice' ? usRimuoviDispositivo_(p) : json(usGestisciTesserati_(p))});
     } catch(e) {return json({ok:false,error:'Accesso o operazione non disponibile'})}
   };
 })(route);

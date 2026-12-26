@@ -396,7 +396,7 @@ export function Dashboard() {
             Tutto in ordine: certificati, documenti, quote, tessere e borsa medica sono a posto.
           </Text>
         ) : (
-          <Collapse ghost activeKey={sezioniDaFare} onChange={setSezioniDaFare} items={[
+          <Collapse className="scadenze-home" ghost activeKey={sezioniDaFare} onChange={setSezioniDaFare} items={[
               ...saldiPerServizio,
               ...(promemoriaOrdinati.length ? [{
                 key: 'manuali',

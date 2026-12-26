@@ -1,3 +1,4 @@
+import { ListaSezione } from '../../shared/ui/ListaSezione'
 import { AccessiTesserati } from './AccessiTesserati'
 import { BackupTabelle } from './BackupTabelle'
 import { Moduli } from './Moduli'
@@ -116,7 +117,7 @@ function StagioniManager() {
 
   return (
     <Card title={<h2><CalendarOutlined aria-hidden="true" /> Stagioni</h2>}>
-      <List
+      <ListaSezione nome="Stagioni disponibili" totale={stagioni.length}><List
         dataSource={stagioni}
         renderItem={(s) => {
           const isAttiva = s === attiva
@@ -163,7 +164,7 @@ function StagioniManager() {
             </List.Item>
           )
         }}
-      />
+      /></ListaSezione>
       <Divider orientation="left" plain>Nuova stagione</Divider>
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
         <Text type="secondary">

@@ -32,6 +32,24 @@ class Sheet {
     }
   }
 }
+test('Management: rimuove solo altri browser, conservando lo storico', () => {
+  const s = setup()
+  vm.runInContext(readFileSync('backend/apps-script/Aggiornamento-US.gs','utf8'),s.context)
+  const adminToken = s.login().token
+  const device = {...s.device, id:randomUUID()}
+  s.call({ action:'deviceHello', device, requestId:randomUUID() })
+  const devices = () => s.call({ action:'managementDevices',adminToken }).devices
+  const {ultimoAccesso} = devices().find(d=>d.id===device.id)
+  const remove = extra=>s.call({action:'managementRemoveDevice',adminToken,id:device.id,ultimoAccesso,...extra})
+  assert.equal(remove({adminToken:''}).code,'ADMIN_AUTH')
+  assert.equal(remove({id:s.device.id}).ok,false)
+  assert.equal(remove({ultimoAccesso:'vecchio'}).ok,false)
+  const before = s.logs().length
+  assert.equal(remove({}).ok,true)
+  assert.equal(devices().some(d=>d.id===device.id),false)
+  assert.equal(s.logs().length,before+1)
+})
+
 function setup() {
   const props = new Map([['ADMIN_PASSWORD', 'admin-test-123456']]), cache = new Map(), sheets = [new Sheet('Sheet1')]
   const ss = { getId: () => 'private-management-id', getSheets: () => sheets, getSheetByName: (name) => sheets.find((s) => s.name === name), insertSheet: (name) => { const s = new Sheet(name); sheets.push(s); return s } }
@@ -725,7 +743,14 @@ test('Tesserati: scheda individuale, classifica pubblicata e sole statistiche co
   assert.equal(admin('crea',{id:'c'}).ok,false)
   const {codice}=admin('crea')
   assert.ok(codice)
+  const entra = codice => s.call({action:'tesseratoLeggi',codice,ingresso:true,secret:undefined,device:undefined})
+  assert.equal(entra('invalido').ok,false)
+  assert.equal(entra(codice).classifica,null)
   assert.equal(read(codice).classifica,null)
+  const accessi = s.logs().filter(e=>e.activity.sezione==='tesserati')
+  assert.equal(accessi.length,1)
+  assert.equal(accessi[0].activity.elemento,'Ada Rossi')
+  assert.equal(JSON.stringify(accessi).includes(codice),false)
   assert.equal(admin('pubblica',{righe:[{squadra:'Blu',punti:3,note:'privato'}]}).ok,true)
   const data=read(codice)
   assert.deepEqual(data.scheda,{nome:'Ada',cognome:'Rossi',ruolo:'DC',maglia:5})
