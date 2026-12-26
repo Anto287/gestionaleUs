@@ -67,7 +67,15 @@ try {
       const t = page.getByRole('tab', { name: tab, exact: true })
       await t.click()
       assert.equal(await page.locator('input,textarea,[contenteditable=true]').count(), 0)
-      await page.getByRole('tabpanel').getByText(txt, { exact: true }).waitFor()
+      const voce = page.getByRole('tabpanel').getByText(txt, { exact: true })
+      await voce.waitFor()
+      if (tab === 'Allenamenti') {
+        const toggle = page.getByRole('tabpanel').locator('summary')
+        await toggle.click()
+        await voce.waitFor({ state: 'hidden' })
+        await toggle.click()
+        await voce.waitFor()
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
     }
     assert.equal(

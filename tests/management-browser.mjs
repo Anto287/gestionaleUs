@@ -11,6 +11,8 @@ try {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 950 }, reducedMotion: 'reduce' })
     const page = await context.newPage(), data = fixtures(), errors = [], calls = []
+    const old = { id: '00000000-0000-4000-8000-000000000001', nome: 'Vecchio tablet', browser: 'Safari', sistema: 'iOS', primoAccesso: '2025-01-01T10:00:00Z', ultimoAccesso: '2025-02-01T10:00:00Z' }
+    let removed = false
     let device, nome = '', token = '', requestIds = []
     page.setDefaultTimeout(10000)
     page.on('pageerror', (e) => errors.push(e.message))
@@ -30,7 +32,16 @@ try {
       } else if (b.action.startsWith('management')) {
         if (!token || b.adminToken !== token) Object.assign(res, { ok: false, code: 'ADMIN_AUTH', error: 'Sessione scaduta' })
         else if (b.action === 'managementLogout') token = ''
-        else if (b.action === 'managementDevices') res.devices = [{ ...device, nome, primoAccesso: '2026-10-28T10:00:00Z', ultimoAccesso: '2026-10-28T12:00:00Z' }]
+        else if (b.action === 'managementDevices') res.devices = [...(removed ? [] : [old]), { ...device, nome, primoAccesso: '2026-10-28T10:00:00Z', ultimoAccesso: '2026-10-28T12:00:00Z' }]
+        else if (b.action === 'managementRemoveDevice') {
+          assert.equal(b.id, old.id)
+          assert.equal(b.ultimoAccesso, old.ultimoAccesso)
+          removed = true
+        }
+        else if (b.action === 'managementActivities' && b.filters.sezione === 'tesserati') {
+          res.total = 1
+          res.activities = [{ id: 'accesso', deviceId: 'tesserato', data: old.ultimoAccesso, azione: 'Accesso tesserato', sezione: 'tesserati', stagione: '2026-27', elemento: 'Ada Rossi', esito: 'riuscita', dettagli: [] }]
+        }
         else if (b.action === 'managementRenameDevice') { nome = b.nome; res.device = { ...device, nome, primoAccesso: '2026-10-28T10:00:00Z', ultimoAccesso: '2026-10-28T12:00:00Z' } }
         else if (b.action === 'managementActivities') { res.total = 1; res.activities = [{ id: 'activity-test', deviceId: device.id, data: '2026-10-28T12:00:00Z', azione: 'Modifica', sezione: 'conti', stagione: 'globale', elemento: 'Movimento di prova', esito: 'riuscita', dettagli: [{ campo: 'importo', prima: '100', dopo: '120' }] }] }
       } else if (b.action === 'put') {
@@ -82,8 +93,17 @@ try {
     await page.getByText('Movimento di prova', { exact: true }).waitFor()
     await page.locator('.ant-table-row-expand-icon').first().click()
     await page.getByText('importo', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Accessi tesserati', exact: true }).click()
+    await page.getByText('Accesso tesserato', { exact: true }).waitFor()
+    await page.getByText('Ada Rossi', { exact: true }).first().waitFor()
+    await page.getByRole('button', { name: 'Azzera filtri', exact: true }).click()
+    await page.getByText('Movimento di prova', { exact: true }).waitFor()
     await page.screenshot({ path: `/tmp/team-management-activities-${width}.png`, fullPage: true })
     await page.getByRole('tab', { name: 'Dispositivi', exact: true }).click()
+    await page.getByRole('button', { name: 'Rimuovi', exact: true }).click()
+    await page.locator('.ant-popconfirm').getByRole('button', { name: 'Rimuovi', exact: true }).click()
+    await page.getByText('Vecchio tablet', { exact: true }).waitFor({ state: 'hidden' })
+    assert.equal(removed, true)
     await page.getByRole('button', { name: 'Rinomina', exact: true }).click()
     await page.getByLabel('Nome dispositivo', { exact: true }).fill('PC Lavoro')
     await page.getByRole('button', { name: 'Salva', exact: true }).click()

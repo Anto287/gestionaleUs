@@ -234,7 +234,7 @@ export default function AreaTesserati() {
           <img className="gate-logo" src={config.logo} alt={config.clubName} />
           <h1 className="gate-title">Area tesserati</h1>
           <p>
-            {config.demo ? 'Codice di prova · demo' : 'Incolla il codice personale ricevuto dalla dirigenza.'}
+            {config.demo ? 'Codice di prova · demo' : 'Incolla il codice personale ricevuto dalla dirigenza. Al tuo ingresso il Management registra nome, data e ora.'}
           </p>
           <Input.Password
             aria-label="Codice personale"
