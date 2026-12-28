@@ -234,7 +234,12 @@ export function Rosa() {
   // le quote non passano dai Conti: qui si vede la cifra che a fine anno
   // chi le raccoglie registrerà come unica entrata
   const idMovimenti = useMemo(() => new Set(conti.items.map((m) => m.id)), [conti.items])
-  const quote = useMemo(() => riepilogoQuote(tutti.filter(g => !g.soloAllenamento), idMovimenti), [tutti, idMovimenti])
+  const quote = useMemo(() => riepilogoQuote(items, idMovimenti), [items, idMovimenti])
+  // Mantieni visibili i versamenti storici senza includerli nelle quote della rosa.
+  const archivio = useMemo(() => riepilogoQuote(
+    tutti.filter(g => g.categoria === 'archiviato' && !g.soloAllenamento), idMovimenti,
+  ), [tutti, idMovimenti])
+  const giaNeiConti = quote.giaNeiConti + archivio.giaNeiConti
 
   /**
    * I versamenti di prima del 2026-09-16 avevano il movimento gemello nei Conti:
@@ -545,45 +550,41 @@ export function Rosa() {
         </Empty>
       ) : (
         <>
-          {(quote.raccolto > 0 || quote.atteso > 0 || quote.saldati > 0 || quote.giaNeiConti > 0) && (
+          {(quote.totali + quote.esenti > 0 || quote.raccolto > 0 || archivio.raccolto > 0 || giaNeiConti > 0) && (
             <Card size="small" className="quote-riepilogo">
-              <div className="quote-riepilogo-cifre">
-                <div className="quote-riepilogo-voce">
-                  <span className="quote-riepilogo-etichetta">Raccolto finora</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <div className="quote-riepilogo-voce" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <span className="quote-riepilogo-etichetta">Raccolto in rosa</span>
                   <b className="quote-riepilogo-num">{formatEuro(quote.raccolto)}</b>
                 </div>
-                {quote.mancante > 0 && (
-                  <div className="quote-riepilogo-voce">
-                    <span className="quote-riepilogo-etichetta">Ancora da incassare</span>
-                    <b className="quote-riepilogo-num aperto">{formatEuro(quote.mancante)}</b>
+                <Button icon={<CopyOutlined />} onClick={copiaTotaleQuote}>Copia totale</Button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, marginTop: 14, textAlign: 'center' }}>
+                {[
+                  ['Saldate', `${quote.saldati}/${quote.totali}`],
+                  ['Da pagare', quote.aperte],
+                  ['Esenti', quote.esenti],
+                ].map(([label, valore]) => (
+                  <div key={label} className="quote-riepilogo-voce">
+                    <b className={label === 'Da pagare' && valore ? 'quote-riepilogo-num aperto' : 'quote-riepilogo-num'}>{valore}</b>
+                    <span style={{ fontSize: 13, color: 'var(--testo-2)' }}>{label}</span>
                   </div>
-                )}
-                <div className="quote-riepilogo-voce">
-                  <span className="quote-riepilogo-etichetta">Quote saldate</span>
-                  <b className="quote-riepilogo-num">
-                    {quote.saldati}/{quote.totali}
-                  </b>
-                  {quote.esenti > 0 && (
-                    <span className="quote-riepilogo-etichetta">
-                      + {quote.esenti} {quote.esenti === 1 ? 'esente' : 'esenti'}
-                    </span>
-                  )}
-                </div>
-                <Button size="small" icon={<CopyOutlined />} onClick={copiaTotaleQuote}>
-                  Copia totale
-                </Button>
+                ))}
               </div>
               <div className="quote-riepilogo-nota">
-                Le quote non entrano nei Conti da sole: a fine anno chi le raccoglie registra il totale
-                come unica entrata.
-                {quote.soloInterruttore > 0 &&
-                  ` Il raccolto esclude i pagati segnati solo con l'interruttore (${quote.soloInterruttore}).`}
-                {quote.giaNeiConti > 0 &&
-                  ` ${formatEuro(quote.giaNeiConti)} dei versamenti vecchi sono ancora come movimenti nei Conti.`}
-                {quote.giaNeiConti > 0 && (
+                {quote.mancante > 0 && <div>Da incassare sulle quote con importo indicato: {formatEuro(quote.mancante)}</div>}
+                {archivio.raccolto > 0 && <div>Versamenti archiviati esclusi dal totale: {formatEuro(archivio.raccolto)}</div>}
+                {quote.soloInterruttore > 0 && <div>Saldate con il solo interruttore: {quote.soloInterruttore}. Il raccolto somma solo i versamenti registrati.</div>}
+                <details>
+                  <summary style={{ cursor: 'pointer' }}>Come registrare le quote nei Conti</summary>
+                  A fine anno registra una sola entrata per le somme raccolte, inclusi eventuali versamenti archiviati ancora da registrare.
+                </details>
+                {giaNeiConti > 0 &&
+                  ` ${formatEuro(giaNeiConti)} dei versamenti vecchi sono ancora come movimenti nei Conti.`}
+                {giaNeiConti > 0 && (
                   <Popconfirm
                     title="Riportare queste quote nel raccolto?"
-                    description={`Toglie dai Conti i vecchi movimenti automatici delle quote (${formatEuro(quote.giaNeiConti)}).`}
+                    description={`Toglie dai Conti i vecchi movimenti automatici delle quote (${formatEuro(giaNeiConti)}).`}
                     okText="Riporta"
                     cancelText="Annulla"
                     onConfirm={riportaNelRaccolto}
