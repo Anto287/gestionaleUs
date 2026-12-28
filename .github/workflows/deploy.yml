@@ -55,7 +55,7 @@ jobs:
           VITE_TABLE_BACKUPS: ${{ vars.VITE_TABLE_BACKUPS || 'false' }}
         run: npm run build
       - run: npm run test:bundle
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
