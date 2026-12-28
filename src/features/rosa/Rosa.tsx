@@ -236,10 +236,10 @@ export function Rosa() {
   const idMovimenti = useMemo(() => new Set(conti.items.map((m) => m.id)), [conti.items])
   const quote = useMemo(() => riepilogoQuote(items, idMovimenti), [items, idMovimenti])
   // Mantieni visibili i versamenti storici senza includerli nelle quote della rosa.
-  const archivio = useMemo(() => riepilogoQuote(
+  const quoteArchivio = useMemo(() => riepilogoQuote(
     tutti.filter(g => g.categoria === 'archiviato' && !g.soloAllenamento), idMovimenti,
   ), [tutti, idMovimenti])
-  const giaNeiConti = quote.giaNeiConti + archivio.giaNeiConti
+  const giaNeiConti = quote.giaNeiConti + quoteArchivio.giaNeiConti
 
   /**
    * I versamenti di prima del 2026-09-16 avevano il movimento gemello nei Conti:
@@ -550,7 +550,7 @@ export function Rosa() {
         </Empty>
       ) : (
         <>
-          {(quote.totali + quote.esenti > 0 || quote.raccolto > 0 || archivio.raccolto > 0 || giaNeiConti > 0) && (
+          {(quote.totali + quote.esenti > 0 || quote.raccolto > 0 || quoteArchivio.raccolto > 0 || giaNeiConti > 0) && (
             <Card size="small" className="quote-riepilogo">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <div className="quote-riepilogo-voce" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -573,7 +573,7 @@ export function Rosa() {
               </div>
               <div className="quote-riepilogo-nota">
                 {quote.mancante > 0 && <div>Da incassare sulle quote con importo indicato: {formatEuro(quote.mancante)}</div>}
-                {archivio.raccolto > 0 && <div>Versamenti archiviati esclusi dal totale: {formatEuro(archivio.raccolto)}</div>}
+                {quoteArchivio.raccolto > 0 && <div>Versamenti archiviati esclusi dal totale: {formatEuro(quoteArchivio.raccolto)}</div>}
                 {quote.soloInterruttore > 0 && <div>Saldate con il solo interruttore: {quote.soloInterruttore}. Il raccolto somma solo i versamenti registrati.</div>}
                 <details>
                   <summary style={{ cursor: 'pointer' }}>Come registrare le quote nei Conti</summary>
